@@ -1,0 +1,128 @@
+{
+  "system": "P-BAC",
+  "scope": "React/Vite portal for Phuwiang Bundit Technological College, deployed as Web/PWA, Electron desktop, and Android Capacitor. Backend is Supabase Auth, Postgres, Storage, Realtime, and Edge Functions.",
+  "notation": {
+    "entity": "External actor or external service",
+    "process": "Application process inside P-BAC boundary",
+    "store": "Persistent or cache data store",
+    "flow": "from -> to with data payload"
+  },
+  "level0": {
+    "entities": [
+      "Public visitor / applicant",
+      "Student",
+      "Admin / teacher / staff",
+      "Facebook / Make.com webhook",
+      "Release hosting / Electron updater",
+      "Browser and OS APIs",
+      "External media and document hosts"
+    ],
+    "system": "P-BAC Portal (Web, PWA, Desktop, Android)",
+    "flows": [
+      { "from": "Public visitor / applicant", "to": "P-BAC Portal", "data": "Application form fields and uploaded documents (photo, ID card, house registration, transcript, parent ID, medical certificate)", "evidence": "src/pages/Register.tsx" },
+      { "from": "Public visitor / applicant", "to": "P-BAC Portal", "data": "13-digit national ID for application status check", "evidence": "src/pages/CheckApplicationStatus.tsx" },
+      { "from": "P-BAC Portal", "to": "Public visitor / applicant", "data": "Application status, resolved student credentials, news, calendar, public documents", "evidence": "src/pages/CheckApplicationStatus.tsx, src/pages/NewsPage.tsx, src/pages/DownloadsPage.tsx" },
+      { "from": "Student", "to": "P-BAC Portal", "data": "Student ID and password", "evidence": "src/pages/StudentLogin.tsx" },
+      { "from": "P-BAC Portal", "to": "Student", "data": "Schedule, attendance, grades, documents, notifications", "evidence": "src/pages/student/" },
+      { "from": "Admin / teacher / staff", "to": "P-BAC Portal", "data": "Credentials and CRUD payloads for students, teachers, rooms, subjects, schedules, attendance, grades, news, roles, calendar, hero slides", "evidence": "src/pages/admin/, src/pages/teacher/" },
+      { "from": "P-BAC Portal", "to": "Admin / teacher / staff", "data": "Dashboards, management screens, reports, alerts", "evidence": "src/App.tsx" },
+      { "from": "Facebook / Make.com webhook", "to": "P-BAC Portal", "data": "Facebook post payload and x-webhook-secret", "evidence": "supabase/functions/facebook-webhook/index.ts" },
+      { "from": "P-BAC Portal", "to": "Facebook / Make.com webhook", "data": "News sync result (201 / duplicate)", "evidence": "supabase/functions/facebook-webhook/index.ts" },
+      { "from": "Release hosting / Electron updater", "to": "P-BAC Portal", "data": "Release manifest and installer metadata", "evidence": "src/services/appUpdateService.ts, electron/main.cjs" },
+      { "from": "P-BAC Portal", "to": "Browser and OS APIs", "data": "Notification popup, sound, update dialog, installer trigger", "evidence": "src/contexts/NotificationContext.tsx, src/components/AppUpdateDialog.tsx" },
+      { "from": "Browser and OS APIs", "to": "P-BAC Portal", "data": "Notification permission and visibility events", "evidence": "src/contexts/NotificationContext.tsx, src/services/appUpdateService.ts" },
+      { "from": "P-BAC Portal", "to": "External media and document hosts", "data": "Open or download links", "evidence": "src/utils/fileDownload.ts, src/components/MessengerButton.tsx" },
+      { "from": "External media and document hosts", "to": "P-BAC Portal", "data": "External media, documents, embeds", "evidence": "src/utils/mediaUtils.ts, src/components/Footer.tsx" }
+    ]
+  },
+  "level1": {
+    "entities": [
+      { "id": "VIS", "name": "Public visitor / applicant", "type": "entity" },
+      { "id": "STU", "name": "Student", "type": "entity" },
+      { "id": "ADM", "name": "Admin / teacher / staff", "type": "entity" },
+      { "id": "FBM", "name": "Facebook / Make.com", "type": "entity" },
+      { "id": "REL", "name": "Release hosting / Electron updater", "type": "entity" },
+      { "id": "OSAPI", "name": "Browser and OS APIs", "type": "entity" },
+      { "id": "EXT", "name": "External media hosts", "type": "entity" }
+    ],
+    "processes": [
+      { "id": "P1", "name": "Auth and access control", "detail": "Supabase Auth, custom student/teacher credentials, roles, protected routes, profile editing" },
+      { "id": "P2", "name": "Admissions and public information", "detail": "Application form, document upload, status check, news/calendar/teachers/public pages" },
+      { "id": "P3", "name": "Master data and application approval", "detail": "CRUD for students, teachers, subjects, rooms, roles, applications, account provisioning" },
+      { "id": "P4", "name": "Schedule and academic calendar", "detail": "Weekly schedule entries, versions, calendar events, realtime refresh, local config cache" },
+      { "id": "P5", "name": "Attendance", "detail": "Mark, update, delete, bulk present, student attendance view and reports" },
+      { "id": "P6", "name": "Grades and GPA", "detail": "Grade entry/update, GPA recomputation, student grade view" },
+      { "id": "P7", "name": "News and notifications", "detail": "News CRUD, Facebook webhook, hero slides, notification feed, realtime alerts" },
+      { "id": "P8", "name": "Documents and reports", "detail": "Document metadata, uploads, download logs, PDF/Word/Text/Excel exports" },
+      { "id": "P9", "name": "Updates and runtime delivery", "detail": "Release manifest, version comparison, PWA/Electron/Android update paths" }
+    ],
+    "stores": [
+      { "id": "D1", "name": "Supabase Auth", "content": "users, sessions" },
+      { "id": "D2", "name": "Supabase Postgres", "content": "profiles, user_roles, departments, subjects, rooms, teachers, students, schedule_entries, attendance, grades, applications, news, hero_slides, notifications, academic_calendar" },
+      { "id": "D3", "name": "Supabase Storage", "content": "applications bucket, avatars bucket, news/hero/document/system files" },
+      { "id": "D4", "name": "Browser localStorage / sessionStorage", "content": "pbac_student_session, pbac_teacher_session, profile mirrors, notification state, schedule config, caches, UI preferences" },
+      { "id": "D5", "name": "External files", "content": "Google Drive, Dropbox, YouTube, Messenger links" },
+      { "id": "D6", "name": "Release manifest", "content": "version.json, applications/system/app-release.json, VITE_APP_UPDATE_URL" }
+    ],
+    "flows": [
+      { "from": "VIS", "to": "P2", "data": "application form + uploads; national ID", "evidence": "src/pages/Register.tsx, src/pages/CheckApplicationStatus.tsx" },
+      { "from": "P2", "to": "VIS", "data": "status; credentials; public content", "evidence": "src/pages/CheckApplicationStatus.tsx, src/pages/NewsPage.tsx, src/pages/About.tsx" },
+      { "from": "STU", "to": "P1", "data": "student ID + password", "evidence": "src/pages/StudentLogin.tsx, src/services/studentAuthService.ts" },
+      { "from": "ADM", "to": "P1", "data": "email/username + password", "evidence": "src/contexts/AuthContext.tsx, src/services/teacherAuthService.ts" },
+      { "from": "ADM", "to": "P3", "data": "CRUD payloads", "evidence": "src/pages/admin/" },
+      { "from": "FBM", "to": "P7", "data": "Facebook post payload + x-webhook-secret", "evidence": "supabase/functions/facebook-webhook/index.ts" },
+      { "from": "REL", "to": "P9", "data": "release metadata", "evidence": "src/services/appUpdateService.ts" },
+      { "from": "P9", "to": "OSAPI", "data": "update dialog / install", "evidence": "src/components/AppUpdateDialog.tsx, electron/main.cjs" },
+      { "from": "P7", "to": "OSAPI", "data": "notification + sound", "evidence": "src/contexts/NotificationContext.tsx" },
+      { "from": "P8", "to": "EXT", "data": "open / download links", "evidence": "src/utils/fileDownload.ts" },
+
+      { "from": "P1", "to": "D1", "data": "credentials", "evidence": "src/contexts/AuthContext.tsx" },
+      { "from": "D1", "to": "P1", "data": "session / user", "evidence": "src/integrations/supabase/client.ts" },
+      { "from": "P1", "to": "D2", "data": "roles and profiles", "evidence": "src/contexts/AuthContext.tsx, src/components/ProtectedRoute.tsx" },
+      { "from": "D2", "to": "P1", "data": "role / profile", "evidence": "src/contexts/AuthContext.tsx" },
+      { "from": "P1", "to": "D4", "data": "local session restore", "evidence": "src/services/studentAuthService.ts, src/services/teacherAuthService.ts" },
+
+      { "from": "P2", "to": "D3", "data": "uploaded application files", "evidence": "src/pages/Register.tsx" },
+      { "from": "P2", "to": "D2", "data": "applications insert; admin notification", "evidence": "src/pages/Register.tsx, src/utils/notifications.ts" },
+      { "from": "P3", "to": "D2", "data": "master data and application approval", "evidence": "src/pages/admin/AdminApplications.tsx, src/pages/admin/AdminStudents.tsx" },
+      { "from": "P3", "to": "D1", "data": "create-user Edge Function call", "evidence": "src/services/teacherAuthService.ts, supabase/functions/create-user/index.ts" },
+      { "from": "P3", "to": "P2", "data": "approved applicant converted to student record", "evidence": "src/pages/admin/AdminApplications.tsx" },
+
+      { "from": "P4", "to": "D2", "data": "schedule_entries and academic_calendar changes", "evidence": "src/components/schedule/ScheduleEntryModal.tsx, src/services/calendarService.ts" },
+      { "from": "D2", "to": "P4", "data": "realtime schedule changes", "evidence": "src/pages/admin/AdminSchedule.tsx, src/pages/teacher/TeacherSchedule.tsx, src/pages/student/StudentSchedule.tsx" },
+      { "from": "P4", "to": "D4", "data": "schedule config, versions, trash, calendar cache", "evidence": "src/services/scheduleService.ts, src/services/calendarService.ts" },
+      { "from": "P5", "to": "D2", "data": "attendance insert/update/delete/upsert", "evidence": "src/pages/admin/AdminAttendance.tsx, src/pages/teacher/TeacherAttendance.tsx" },
+      { "from": "D2", "to": "P5", "data": "attendance rows for admin/student views", "evidence": "src/pages/student/StudentAttendance.tsx" },
+      { "from": "P6", "to": "D2", "data": "grades insert/update; students.gpa recompute", "evidence": "src/pages/admin/AdminGrades.tsx" },
+
+      { "from": "P7", "to": "D2", "data": "news, hero_slides, notifications inserts/updates", "evidence": "src/pages/admin/AdminNews.tsx, src/pages/admin/AdminHeroSlides.tsx, src/utils/notifications.ts" },
+      { "from": "D2", "to": "P7", "data": "realtime notifications", "evidence": "src/contexts/NotificationContext.tsx" },
+      { "from": "P7", "to": "D3", "data": "news and hero media uploads", "evidence": "src/pages/admin/AdminNews.tsx, src/services/heroSlideService.ts" },
+      { "from": "P7", "to": "D4", "data": "hero slide and calendar cache", "evidence": "src/services/heroSlideService.ts, src/services/calendarService.ts" },
+
+      { "from": "P8", "to": "D4", "data": "document metadata and download logs", "evidence": "src/services/documentService.ts" },
+      { "from": "P8", "to": "D3", "data": "document uploads", "evidence": "src/services/documentService.ts" },
+      { "from": "P8", "to": "D5", "data": "files and embeds", "evidence": "src/utils/fileDownload.ts" },
+
+      { "from": "P9", "to": "D6", "data": "release check request", "evidence": "src/services/appUpdateService.ts" },
+      { "from": "D6", "to": "P9", "data": "latest version info", "evidence": "src/services/appUpdateService.ts" },
+      { "from": "P9", "to": "D4", "data": "dismissed update version", "evidence": "src/components/AppUpdateDialog.tsx" }
+    ],
+    "backgroundProcesses": [
+      { "name": "handle_new_user()", "trigger": "new Supabase Auth user", "effect": "insert default profiles row", "evidence": "setup_database.sql" },
+      { "name": "create_notification()", "trigger": "SQL/admin notification call", "effect": "insert notifications row", "evidence": "setup_database.sql" },
+      { "name": "facebook-webhook", "trigger": "POST from Facebook/Make.com", "effect": "deduplicate by facebook_post_id and insert news row", "evidence": "supabase/functions/facebook-webhook/index.ts" },
+      { "name": "create-user", "trigger": "teacher/admin account creation", "effect": "service-role Auth user creation", "evidence": "supabase/functions/create-user/index.ts" },
+      { "name": "Realtime channels", "trigger": "Postgres changes", "effect": "refresh schedules, notifications, about statistics", "evidence": "src/pages/admin/AdminSchedule.tsx, src/contexts/NotificationContext.tsx, src/pages/About.tsx" },
+      { "name": "PWA hourly update", "trigger": "setInterval every hour", "effect": "serviceWorker registration.update()", "evidence": "src/main.tsx" },
+      { "name": "Electron native updater", "trigger": "packaged app startup", "effect": "autoUpdater.checkForUpdates()", "evidence": "electron/main.cjs" }
+    ]
+  },
+  "notes": [
+    "The React frontend acts as the application server for most flows: it reads and writes Supabase directly using the publishable client.",
+    "Admin and teacher share most /dashboard/* management routes, so they are grouped as one privileged actor for many processes.",
+    "Several domains are DB-first with localStorage mirror/fallback: hero slides, academic calendar, schedule layout, documents, committees, and activities.",
+    "Student credentials are resolved from students.address payloads; teacher credentials are parsed from teachers.bio, while Supabase Auth provisioning is handled by the create-user Edge Function.",
+    "Notification delivery has two paths: direct notifications rows for UUID users and derived role-based feeds from live operational tables."
+  ]
+}

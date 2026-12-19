@@ -1,0 +1,31 @@
+flowchart LR
+  SYS(("P-BAC Portal<br/>Web · PWA · Desktop · Android<br/>Supabase Auth / Postgres / Storage / Realtime / Functions"))
+
+  VIS["Public visitor / applicant"]
+  STU["Student"]
+  ADM["Admin / teacher / staff"]
+  FBM["Facebook / Make.com webhook"]
+  REL["Release hosting / Electron updater"]
+  OSAPI["Browser and OS APIs<br/>notifications · visibility · update install"]
+  EXT["External media and document hosts<br/>Google Drive · Dropbox · YouTube · Messenger"]
+
+  VIS -->|"application form + uploads; national ID"| SYS
+  SYS -->|"status; credentials; news; calendar; documents"| VIS
+
+  STU -->|"student ID + password"| SYS
+  SYS -->|"schedule; attendance; grades; documents; notifications"| STU
+
+  ADM -->|"credentials + CRUD payloads"| SYS
+  SYS -->|"dashboards; reports; alerts"| ADM
+
+  FBM -->|"Facebook post payload + webhook secret"| SYS
+  SYS -->|"news sync result"| FBM
+
+  REL -->|"release manifest + installer metadata"| SYS
+  SYS -->|"version check request"| REL
+
+  SYS -->|"notification popup + sound + update dialog"| OSAPI
+  OSAPI -->|"permission + visibility events"| SYS
+
+  SYS -->|"open / download external files and embeds"| EXT
+  EXT -->|"external media / documents"| SYS

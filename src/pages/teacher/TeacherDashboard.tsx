@@ -1,9 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Calendar, Users, ClipboardCheck, BookOpen, Clock, Sparkles, ArrowRight } from 'lucide-react';
+import { Calendar, Users, ClipboardCheck, BookOpen, Clock, ArrowRight } from 'lucide-react';
 import TeacherLayout from '@/components/TeacherLayout';
+import TimeOfDayPill, {
+  TimeOfDayBadgeIcon,
+  TimeOfDayBannerBackdrop,
+  getTimeOfDayInfo,
+} from '@/components/TimeOfDayPill';
 import { Link } from 'react-router-dom';
+import { normalizeScheduleEntry } from '@/services/scheduleService';
 
 interface ScheduleEntry {
   id: string;
@@ -59,11 +65,14 @@ const TeacherDashboard = () => {
 
   useEffect(() => {
     fetchData();
+    // Safety fallback: ensure loading spinner NEVER hangs more than 1.5s
+    const safetyTimer = setTimeout(() => {
+      setLoading(false);
+    }, 1500);
+    return () => clearTimeout(safetyTimer);
   }, [profile]);
 
   const fetchData = async () => {
-    if (!profile) return;
-
     try {
       // Fetch departments for reference
       const { data: depts } = await supabase
@@ -71,18 +80,21 @@ const TeacherDashboard = () => {
         .select('*');
       setDepartments(depts || []);
 
+      const teacherName = profile?.full_name || '';
+
       // Fetch schedule entries for this teacher
       const { data: schedule } = await supabase
         .from('schedule_entries')
         .select('*')
-        .eq('teacher_name', profile.full_name);
+        .eq('teacher_name', teacherName);
 
-      if (schedule) {
-        setTotalClasses(schedule.length);
+      if (schedule && schedule.length > 0) {
+        const normalizedSchedule = schedule.map(normalizeScheduleEntry);
+        setTotalClasses(normalizedSchedule.length);
 
         // Get today's schedule
         const today = dayMapping[new Date().getDay()];
-        const todayClasses = schedule.filter(s => s.day_of_week === today);
+        const todayClasses = normalizedSchedule.filter(s => s.day_of_week === today);
         setTodaySchedule(todayClasses.sort((a, b) => a.period_start - b.period_start));
 
         // Get unique departments
@@ -97,9 +109,16 @@ const TeacherDashboard = () => {
 
           setTotalStudents(count || 0);
         }
+      } else {
+        // Fallback: fetch active students count
+        const { count } = await supabase
+          .from('students')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'active');
+        setTotalStudents(count || 0);
       }
     } catch (error) {
-      console.error('Error fetching data:', error);
+      console.error('Error fetching data in TeacherDashboard:', error);
     } finally {
       setLoading(false);
     }
@@ -158,18 +177,22 @@ const TeacherDashboard = () => {
     );
   }
 
+  const timeInfo = getTimeOfDayInfo(currentTime);
+
   return (
     <TeacherLayout title="แดชบอร์ดอาจารย์">
       {/* Welcome Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary via-primary/90 to-primary/80 rounded-2xl p-6 md:p-8 mb-8 text-white">
+      <div className="relative overflow-hidden bg-white/50 dark:bg-slate-950/45 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 rounded-3xl p-6 md:p-8 mb-8 text-slate-800 dark:text-white shadow-lg ">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent dark:from-primary/25 dark:via-primary/10 dark:to-transparent backdrop-blur-2xl" />
         <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
         <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2" />
+        <TimeOfDayBannerBackdrop date={currentTime} variant="adaptive" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <Sparkles size={20} className="text-yellow-300" />
-              <span className="text-primary-foreground/80 text-sm">สวัสดีตอน{currentTime.getHours() < 12 ? 'เช้า' : currentTime.getHours() < 17 ? 'บ่าย' : 'เย็น'}</span>
+              <TimeOfDayBadgeIcon period={timeInfo.period} size={18} className="text-yellow-300 dark:text-yellow-300" />
+              <span className="text-primary-foreground/85 text-sm">{timeInfo.greeting}</span>
             </div>
             <h2 className="text-2xl md:text-3xl font-bold mb-1">
               {profile?.full_name || 'อาจารย์'}
@@ -179,39 +202,45 @@ const TeacherDashboard = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-4">
-            {/* Real-time Clock */}
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 text-center">
-              <div className="flex items-center gap-2">
-                <Clock size={18} className="text-primary-foreground/80" />
-                <span className="text-2xl font-mono font-bold">
-                  {currentTime.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                </span>
-              </div>
-              <p className="text-xs text-primary-foreground/70 mt-1">
-                {dayMapping[currentTime.getDay()]}ที่ {currentTime.getDate()} {currentTime.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' })}
-              </p>
+          <div className="flex flex-col items-start md:items-end gap-3">
+            <div className="pl-3">
+              <TimeOfDayPill date={currentTime} variant="banner" />
             </div>
 
-            <Link
-              to="/teacher/attendance"
-              className="hidden md:flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl px-4 py-3 transition-all"
-            >
-              <span>บันทึกเข้าเรียน</span>
-              <ArrowRight size={16} />
-            </Link>
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Real-time Clock */}
+              <div className="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 text-center ">
+                <div className="flex items-center gap-2">
+                  <Clock size={18} className="text-primary-foreground/80" />
+                  <span className="text-2xl font-mono font-bold">
+                    {currentTime.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  </span>
+                </div>
+                <p className="text-xs text-primary-foreground/70 mt-1">
+                  {dayMapping[currentTime.getDay()]}ที่ {currentTime.getDate()} {currentTime.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' })}
+                </p>
+              </div>
+
+              <Link
+                to="/teacher/attendance"
+                className="hidden md:flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl px-4 py-3 transition-all"
+              >
+                <span>บันทึกเข้าเรียน</span>
+                <ArrowRight size={16} />
+              </Link>
+            </div>
           </div>
         </div>
 
         {/* Current/Next Class Banner */}
         {currentOrNext && (
-          <div className="relative z-10 mt-6 bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
+          <div className="relative z-10 mt-6 bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20 ">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
                 <div className={`w-3 h-3 rounded-full ${currentOrNext.status === 'current' ? 'bg-green-400 animate-pulse' : 'bg-yellow-400'}`} />
                 <div>
                   <p className="text-sm text-primary-foreground/70">
-                    {currentOrNext.status === 'current' ? '🎯 กำลังสอน' : '⏰ คาบถัดไป'}
+                    {currentOrNext.status === 'current' ? 'กำลังสอน' : 'คาบถัดไป'}
                   </p>
                   <p className="font-semibold text-lg">{currentOrNext.entry.subject_name}</p>
                 </div>
@@ -236,7 +265,7 @@ const TeacherDashboard = () => {
         {stats.map((stat, index) => (
           <div
             key={index}
-            className="group bg-card rounded-xl p-5 shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1 transition-all duration-300"
+            className="group bg-card rounded-xl p-5 shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1 transition-all duration-300 "
           >
             <div className="flex items-center gap-4">
               <div className={`bg-gradient-to-br ${stat.gradient} w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform`}>
@@ -252,7 +281,7 @@ const TeacherDashboard = () => {
       </div>
 
       {/* Today's Schedule */}
-      <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50">
+      <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50 ">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold flex items-center gap-2">
             <Calendar size={20} className="text-primary" />
@@ -316,10 +345,10 @@ const TeacherDashboard = () => {
             })}
           </div>
         ) : (
-          <div className="text-center py-12">
+          <div className="text-center py-12 ">
             <Calendar size={48} className="mx-auto text-muted-foreground/30 mb-3" />
             <p className="text-muted-foreground">ไม่มีคาบสอนวันนี้</p>
-            <p className="text-sm text-muted-foreground/70 mt-1">พักผ่อนให้เต็มที่นะครับ 😊</p>
+            <p className="text-sm text-muted-foreground/70 mt-1">พักผ่อนให้เต็มที่นะครับ</p>
           </div>
         )}
       </div>

@@ -10,7 +10,15 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dev-dist
 *.local
+
+# Packaged app artifacts (installers, unpacked builds)
+release/
+
+# Local tooling / CLI temp state
+.claude/
+supabase/.temp/
 
 # Editor directories and files
 .vscode/*

@@ -14,6 +14,7 @@ const PageTransition = ({ children }: PageTransitionProps) => {
     if (location.key !== transitionKey) {
       setTransitionKey(location.key);
       setDisplayChildren(children);
+      window.scrollTo(0, 0);
     }
   }, [location.key, children, transitionKey]);
 

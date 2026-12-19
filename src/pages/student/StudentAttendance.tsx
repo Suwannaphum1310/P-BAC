@@ -1,11 +1,16 @@
+import { studentAuthService } from '@/services/studentAuthService';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { ClipboardCheck, Loader2, Check, X, Clock, AlertCircle } from 'lucide-react';
+import { ClipboardCheck, Loader2, Check, X, Clock, AlertCircle, Download, FileSpreadsheet } from 'lucide-react';
 import StudentLayout from '@/components/StudentLayout';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { th } from 'date-fns/locale';
+import { usePdfExport } from '@/hooks/usePdfExport';
+import { useExcelExport } from '@/hooks/useExcelExport';
+import { toast } from 'sonner';
 
 interface AttendanceRecord {
   id: string;
@@ -23,7 +28,9 @@ interface ScheduleEntry {
 }
 
 const StudentAttendance = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const { exportTableToPdf } = usePdfExport();
+  const { exportTableToExcel } = useExcelExport();
   const [attendance, setAttendance] = useState<(AttendanceRecord & { subject_name?: string })[]>([]);
   const [stats, setStats] = useState({ present: 0, late: 0, absent: 0, excused: 0, total: 0 });
   const [loading, setLoading] = useState(true);
@@ -36,12 +43,8 @@ const StudentAttendance = () => {
     if (!user) return;
 
     try {
-      // Find student by email
-      const { data: studentData } = await supabase
-        .from('students')
-        .select('id')
-        .eq('email', user.email)
-        .maybeSingle();
+      // Find student record via studentAuthService
+      const studentData = await studentAuthService.getCurrentStudent(user);
 
       if (studentData) {
         // Fetch attendance records
@@ -116,9 +119,92 @@ const StudentAttendance = () => {
   return (
     <StudentLayout title="ประวัติการเข้าเรียน">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <ClipboardCheck className="text-sky-600" size={28} />
-        <h1 className="text-2xl font-semibold text-foreground">ประวัติการเข้าเรียน</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3">
+          <ClipboardCheck className="text-sky-600" size={28} />
+          <h1 className="text-2xl font-semibold text-foreground">ประวัติการเข้าเรียน</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={attendance.length === 0}
+            onClick={async () => {
+              const statusLabels: Record<string, string> = {
+                present: 'มาเรียน',
+                late: 'มาสาย',
+                absent: 'ขาดเรียน',
+                excused: 'ลา',
+              };
+              await exportTableToPdf(
+                attendance.map((record, i) => ({
+                  no: i + 1,
+                  date: format(new Date(record.check_in_time), 'd MMM yyyy', { locale: th }),
+                  subject: record.subject_name || '-',
+                  status: statusLabels[record.status] || record.status,
+                  note: record.note || '-',
+                })),
+                [
+                  { header: 'ลำดับ', key: 'no' },
+                  { header: 'วันที่', key: 'date' },
+                  { header: 'รายวิชา', key: 'subject' },
+                  { header: 'สถานะ', key: 'status' },
+                  { header: 'หมายเหตุ', key: 'note' },
+                ],
+                {
+                  title: 'รายงานประวัติการเข้าเรียนนักศึกษา',
+                  subtitle: `${profile?.full_name || 'นักศึกษา'} • อัตราเข้าเรียน ${attendancePercentage}%`,
+                  filename: `attendance_history_${profile?.full_name || 'student'}`,
+                }
+              );
+              toast.success('ดาวน์โหลดไฟล์ PDF ประวัติเข้าเรียนเรียบร้อยแล้ว');
+            }}
+            className="gap-1.5"
+          >
+            <Download size={15} />
+            <span>ดาวน์โหลด PDF</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={attendance.length === 0}
+            onClick={() => {
+              const statusLabels: Record<string, string> = {
+                present: 'มาเรียน',
+                late: 'มาสาย',
+                absent: 'ขาดเรียน',
+                excused: 'ลา',
+              };
+              exportTableToExcel(
+                attendance.map((record, i) => ({
+                  no: i + 1,
+                  date: format(new Date(record.check_in_time), 'd MMM yyyy', { locale: th }),
+                  subject: record.subject_name || '-',
+                  status: statusLabels[record.status] || record.status,
+                  note: record.note || '-',
+                })),
+                [
+                  { header: 'ลำดับ', key: 'no' },
+                  { header: 'วันที่', key: 'date' },
+                  { header: 'รายวิชา', key: 'subject' },
+                  { header: 'สถานะ', key: 'status' },
+                  { header: 'หมายเหตุ', key: 'note' },
+                ],
+                {
+                  filename: `attendance_history_${profile?.full_name || 'student'}`,
+                  sheetName: 'Attendance',
+                }
+              );
+              toast.success('ดาวน์โหลดไฟล์ Excel ประวัติเข้าเรียนเรียบร้อยแล้ว');
+            }}
+            className="gap-1.5"
+          >
+            <FileSpreadsheet size={15} />
+            <span>ดาวน์โหลด Excel</span>
+          </Button>
+        </div>
       </div>
 
       {/* Stats */}
@@ -146,7 +232,7 @@ const StudentAttendance = () => {
       </div>
 
       {/* Attendance Rate */}
-      <div className="bg-card rounded-xl p-6 shadow-sm border border-border mb-6">
+      <div className="bg-card rounded-xl p-6 shadow-sm border border-border mb-6 ">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-semibold">อัตราการเข้าเรียน</h3>
           <span className="text-3xl font-bold text-sky-600">{attendancePercentage}%</span>
@@ -163,7 +249,7 @@ const StudentAttendance = () => {
       </div>
 
       {/* Attendance List */}
-      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden ">
         <div className="p-4 border-b border-border">
           <h3 className="font-semibold">รายการเข้าเรียน</h3>
         </div>

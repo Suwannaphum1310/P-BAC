@@ -1,9 +1,43 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AdminLayout from '@/components/AdminLayout';
-import { GraduationCap, Search, Star, Plus, Loader2 } from 'lucide-react';
+import {
+  GraduationCap,
+  Search,
+  Star,
+  Loader2,
+  Users,
+  TrendingUp,
+  Award,
+  FileDown,
+  Printer,
+  BookOpen,
+  CheckCircle2,
+} from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { usePdfExport } from '@/hooks/usePdfExport';
+import { useExcelExport } from '@/hooks/useExcelExport';
+import {
+  computeGpa,
+  scoreToGrade,
+  scoreToActivityResult,
+  isActivityCategory,
+  isPassingGrade,
+  extractErrorMessage,
+  isMissingGradeSchemaError,
+  SUBJECT_CATEGORY_LABELS,
+  SUBJECT_CATEGORY_ORDER,
+  type SubjectCategory,
+} from '@/utils/gradeUtils';
+import { openPab6Report, type Pab6SubjectRow } from '@/utils/pab6Report';
+
+interface Department {
+  id: string;
+  name: string;
+  code: string | null;
+}
 
 interface Student {
   id: string;
@@ -12,39 +46,135 @@ interface Student {
   last_name: string;
   department_id: string | null;
   department_name: string;
-  gpa: number | null;
+  department_code: string;
   year: number;
+  gpa: number;
+  level: 'ปวช' | 'ปวส';
+  levelKey: string;
 }
 
 interface Subject {
   id: string;
-  name: string;
   code: string;
+  name: string;
   department_id: string | null;
+  credits: number;
+  category: SubjectCategory;
+  teacher_name: string | null;
+  year: number | null;
+}
+
+interface GradeRow {
+  id: string;
+  student_id: string;
+  subject_id: string;
+  semester: number;
+  academic_year: number;
+  grade_letter: string | null;
+  grade_point: number | null;
+  score: number | null;
+  max_score: number;
+  credits: number | null;
+  conduct: number | null;
+  analysis: number | null;
+}
+
+interface SubjectRow {
+  id: string;
+  code: string;
+  name: string;
+  department_id: string | null;
+  credits: number | null;
+  category: string | null;
+  teacher_name: string | null;
+  year: number | null;
+}
+
+interface GradeRecord {
+  id: string;
+  student_id: string;
+  subject_id: string;
+  semester: number;
+  academic_year: number;
+  grade_letter: string | null;
+  grade_point: number | null;
+  score: number | null;
+  max_score: number | null;
+  credits: number | null;
+  conduct: number | null;
+  analysis: number | null;
+}
+
+interface StudentRecord {
+  id: string;
+  student_id: string;
+  first_name: string;
+  last_name: string;
+  department_id: string | null;
+  gpa: number | null;
+  year: number | null;
+  departments: { name: string | null; code: string | null } | null;
 }
 
 interface GradeEntry {
   subject_id: string;
-  subject_name: string;
-  subject_code: string;
+  code: string;
+  name: string;
   credits: number;
-  grade_letter: string;
-  grade_point: number;
+  category: SubjectCategory;
+  teacher_name: string | null;
+  score: string;
+  initialScore: string;
+  max_score: string;
+  conduct: string;
+  analysis: string;
+  existingId?: string;
 }
 
-const gradeOptions = ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F'];
-const gradePoints: Record<string, number> = {
-  'A': 4.0, 'B+': 3.5, 'B': 3.0, 'C+': 2.5, 'C': 2.0, 'D+': 1.5, 'D': 1.0, 'F': 0
+const LEVEL_TABS: { key: string; label: string }[] = [
+  { key: 'all', label: 'ทั้งหมด' },
+  { key: 'ปวช.1', label: 'ปวช. 1' },
+  { key: 'ปวช.2', label: 'ปวช. 2' },
+  { key: 'ปวช.3', label: 'ปวช. 3' },
+  { key: 'ปวส.1', label: 'ปวส. 1' },
+  { key: 'ปวส.2', label: 'ปวส. 2' },
+];
+
+const resolveLevel = (dept?: Department): 'ปวช' | 'ปวส' => {
+  const code = (dept?.code || '').toUpperCase();
+  const name = dept?.name || '';
+  return code.endsWith('-HV') || name.includes('(ปวส.)') ? 'ปวส' : 'ปวช';
+};
+
+const cleanDepartmentName = (name: string) => name.replace(/\s*\(ปวส\.\)\s*$/, '').trim();
+
+const gradeBadgeClass = (letter: string): string => {
+  if (letter === 'ผ') return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+  if (letter === 'มผ') return 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30';
+  const point = Number(letter);
+  if (!Number.isNaN(point)) {
+    if (point >= 3.5) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+    if (point >= 2.5) return 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30';
+    if (point >= 1) return 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30';
+    return 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30';
+  }
+  return 'bg-muted text-muted-foreground border-border';
 };
 
 const AdminGrades = () => {
   const { toast } = useToast();
+  const { exportTableToPdf } = usePdfExport();
+  const { exportTableToExcel } = useExcelExport();
+
   const [students, setStudents] = useState<Student[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [gradeRows, setGradeRows] = useState<GradeRow[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDepartment, setFilterDepartment] = useState('');
-  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
+  const [selectedLevel, setSelectedLevel] = useState('all');
 
   const [gradeModalOpen, setGradeModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
@@ -57,51 +187,95 @@ const AdminGrades = () => {
     fetchData();
   }, []);
 
+  const subjectById = useMemo(() => new Map(subjects.map((subject) => [subject.id, subject])), [subjects]);
+
   const fetchData = async () => {
     try {
-      // Fetch departments
-      const { data: deptData } = await supabase
-        .from('departments')
-        .select('id, name')
-        .order('name');
-      if (deptData) setDepartments(deptData);
+      const [deptRes, studentRes, subjectRes, gradeRes] = await Promise.all([
+        supabase.from('departments').select('id, name, code').order('name'),
+        supabase
+          .from('students')
+          .select('id, student_id, first_name, last_name, department_id, gpa, year, departments(name, code)')
+          .order('student_id'),
+        supabase.from('subjects').select('*').order('code'),
+        supabase.from('grades').select('*'),
+      ]);
 
-      // Fetch students with department
-      const { data: studentData, error: studentError } = await supabase
-        .from('students')
-        .select('id, student_id, first_name, last_name, department_id, gpa, year, departments(name)')
-        .order('student_id');
+      if (studentRes.error) throw studentRes.error;
 
-      if (studentError) throw studentError;
+      const deptList = (deptRes.data || []) as Department[];
+      setDepartments(deptList);
+      const deptById = new Map(deptList.map((dept) => [dept.id, dept]));
 
-      if (studentData) {
-        setStudents(studentData.map(s => ({
-          id: s.id,
-          student_id: s.student_id,
-          first_name: s.first_name,
-          last_name: s.last_name,
-          department_id: s.department_id,
-          department_name: (s as any).departments?.name || 'ไม่ระบุ',
-          gpa: s.gpa,
-          year: s.year || 1,
-        })));
-      }
+      const normalizedSubjects: Subject[] = ((subjectRes.data || []) as unknown as SubjectRow[]).map((subject) => ({
+        id: subject.id,
+        code: subject.code,
+        name: subject.name,
+        department_id: subject.department_id ?? null,
+        credits: Number(subject.credits ?? 3),
+        category:
+          subject.category === 'additional' || subject.category === 'activity'
+            ? (subject.category as SubjectCategory)
+            : 'basic',
+        teacher_name: subject.teacher_name ?? null,
+        year: subject.year ?? null,
+      }));
+      setSubjects(normalizedSubjects);
+      const subjectCreditMap = new Map(normalizedSubjects.map((subject) => [subject.id, subject.credits]));
 
-      // Fetch subjects
-      const { data: subjectData, error: subjectError } = await supabase
-        .from('subjects')
-        .select('id, name, code, department_id')
-        .order('code');
-      if (subjectError) {
-        console.error('Error fetching subjects:', subjectError);
-      }
-      if (subjectData) setSubjects(subjectData);
+      const normalizedGrades: GradeRow[] = ((gradeRes.data || []) as unknown as GradeRecord[]).map((grade) => ({
+        id: grade.id,
+        student_id: grade.student_id,
+        subject_id: grade.subject_id,
+        semester: grade.semester,
+        academic_year: grade.academic_year,
+        grade_letter: grade.grade_letter ?? null,
+        grade_point: grade.grade_point ?? null,
+        score: grade.score ?? null,
+        max_score: Number(grade.max_score ?? 100),
+        credits:
+          grade.credits !== null && grade.credits !== undefined
+            ? Number(grade.credits)
+            : subjectCreditMap.get(grade.subject_id) ?? 3,
+        conduct: grade.conduct ?? null,
+        analysis: grade.analysis ?? null,
+      }));
+      setGradeRows(normalizedGrades);
 
+      const mappedStudents: Student[] = ((studentRes.data || []) as unknown as StudentRecord[]).map((student) => {
+        const dept = student.department_id ? deptById.get(student.department_id) : undefined;
+        const level = resolveLevel(dept);
+        const year = Number(student.year || 1);
+        const gpa =
+          computeGpa(
+            normalizedGrades
+              .filter((grade) => grade.student_id === student.id)
+              .map((grade) => ({
+                grade_letter: grade.grade_letter,
+                grade_point: grade.grade_point,
+                credits: grade.credits,
+              }))
+          ) ?? 0;
+        return {
+          id: student.id,
+          student_id: student.student_id,
+          first_name: student.first_name,
+          last_name: student.last_name,
+          department_id: student.department_id ?? null,
+          department_name: student.departments?.name || 'ไม่ระบุ',
+          department_code: student.departments?.code || '',
+          year,
+          gpa,
+          level,
+          levelKey: `${level}.${year}`,
+        };
+      });
+      setStudents(mappedStudents);
     } catch (error) {
-      console.error('Error fetching data:', error);
+      console.error('Error fetching grade data:', error);
       toast({
         title: 'เกิดข้อผิดพลาด',
-        description: 'ไม่สามารถโหลดข้อมูลได้',
+        description: 'ไม่สามารถโหลดข้อมูลผลการเรียนได้',
         variant: 'destructive',
       });
     } finally {
@@ -109,35 +283,80 @@ const AdminGrades = () => {
     }
   };
 
-  const getGpaColor = (gpa: number | null) => {
-    if (gpa === null) return 'text-gray-400';
-    if (gpa >= 3.5) return 'text-green-600';
-    if (gpa >= 3.0) return 'text-blue-600';
-    if (gpa >= 2.5) return 'text-amber-600';
-    return 'text-red-600';
+  const getGpaColor = (gpa: number) => {
+    if (gpa >= 3.5) return 'text-emerald-600 dark:text-emerald-400';
+    if (gpa >= 3.0) return 'text-sky-600 dark:text-sky-400';
+    if (gpa >= 2.5) return 'text-amber-600 dark:text-amber-400';
+    return 'text-rose-600 dark:text-rose-400';
   };
 
-  const handleGiveGrade = async (student: Student) => {
+  const levelCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: students.length };
+    students.forEach((student) => {
+      counts[student.levelKey] = (counts[student.levelKey] || 0) + 1;
+    });
+    return counts;
+  }, [students]);
+
+  const filteredStudents = students.filter((student) => {
+    const query = searchQuery.trim().toLowerCase();
+    const matchesLevel = selectedLevel === 'all' || student.levelKey === selectedLevel;
+    const matchesSearch =
+      !query ||
+      student.student_id.toLowerCase().includes(query) ||
+      `${student.first_name} ${student.last_name}`.toLowerCase().includes(query);
+    const matchesDepartment = !filterDepartment || student.department_id === filterDepartment;
+    return matchesLevel && matchesSearch && matchesDepartment;
+  });
+
+  const handleGiveGrade = (student: Student) => {
     setSelectedStudent(student);
 
-    // Fetch existing grades for this student in selected semester
-    const { data: existingGrades } = await supabase
-      .from('grades')
-      .select('*, subjects(name, code, credits)')
-      .eq('student_id', student.id)
-      .eq('semester', selectedSemester)
-      .eq('academic_year', selectedYear);
+    const existing = gradeRows.filter(
+      (grade) =>
+        grade.student_id === student.id &&
+        grade.semester === selectedSemester &&
+        grade.academic_year === selectedYear
+    );
 
-    // Initialize grade entries from subjects
-    const entries: GradeEntry[] = subjects.map(s => {
-      const existing = existingGrades?.find(g => g.subject_id === s.id);
+    let candidates = subjects.filter((subject) => subject.department_id === student.department_id);
+    if (candidates.length === 0) candidates = [...subjects];
+
+    const yearCandidates = candidates.filter(
+      (subject) => subject.year === null || subject.year === undefined || subject.year === student.year
+    );
+    if (yearCandidates.length > 0) candidates = yearCandidates;
+
+    // Keep any subject that already has a recorded grade even if it is outside the filter
+    const candidateIds = new Set(candidates.map((subject) => subject.id));
+    existing.forEach((grade) => {
+      if (!candidateIds.has(grade.subject_id)) {
+        const subject = subjectById.get(grade.subject_id);
+        if (subject) {
+          candidates = [...candidates, subject];
+          candidateIds.add(subject.id);
+        }
+      }
+    });
+
+    const sorted = [...candidates].sort((a, b) => a.code.localeCompare(b.code));
+
+    const entries: GradeEntry[] = sorted.map((subject) => {
+      const grade = existing.find((row) => row.subject_id === subject.id);
+      const scoreText = grade?.score !== null && grade?.score !== undefined ? String(grade.score) : '';
       return {
-        subject_id: s.id,
-        subject_name: s.name,
-        subject_code: s.code,
-        credits: 3, // Default credits
-        grade_letter: existing?.grade_letter || '',
-        grade_point: existing?.grade_point || 0,
+        subject_id: subject.id,
+        code: subject.code,
+        name: subject.name,
+        credits: subject.credits,
+        category: subject.category,
+        teacher_name: subject.teacher_name,
+        score: scoreText,
+        initialScore: scoreText,
+        max_score: String(grade?.max_score ?? 100),
+        conduct: grade?.conduct !== null && grade?.conduct !== undefined ? String(grade.conduct) : '',
+        analysis: grade?.analysis !== null && grade?.analysis !== undefined ? String(grade.analysis) : '',
+        existingId: grade?.id,
       };
     });
 
@@ -145,129 +364,159 @@ const AdminGrades = () => {
     setGradeModalOpen(true);
   };
 
-  const handleGradeChange = (subjectId: string, grade: string) => {
-    setGradeEntries(prev => prev.map(e =>
-      e.subject_id === subjectId
-        ? { ...e, grade_letter: grade, grade_point: gradePoints[grade] || 0 }
-        : e
-    ));
+  const updateEntry = (subjectId: string, patch: Partial<GradeEntry>) => {
+    setGradeEntries((prev) =>
+      prev.map((entry) => (entry.subject_id === subjectId ? { ...entry, ...patch } : entry))
+    );
   };
 
-  const calculateGpa = () => {
-    const gradedEntries = gradeEntries.filter(e => e.grade_letter);
-    if (gradedEntries.length === 0) return 0;
-
-    const totalCredits = gradedEntries.reduce((sum, e) => sum + e.credits, 0);
-    const totalPoints = gradedEntries.reduce((sum, e) => sum + (e.grade_point * e.credits), 0);
-
-    return totalCredits > 0 ? totalPoints / totalCredits : 0;
+  const entryResult = (entry: GradeEntry): { letter: string; point: number | null } | null => {
+    if (entry.score.trim() === '') return null;
+    if (isActivityCategory(entry.category)) {
+      const letter = scoreToActivityResult(entry.score, entry.max_score);
+      return letter ? { letter, point: null } : null;
+    }
+    const result = scoreToGrade(entry.score, entry.max_score);
+    return result ? { letter: result.letter, point: result.point } : null;
   };
+
+  const termSummary = useMemo(() => {
+    let credits = 0;
+    let points = 0;
+    let earned = 0;
+    gradeEntries.forEach((entry) => {
+      const result = entryResult(entry);
+      if (!result) return;
+      if (isActivityCategory(entry.category)) return;
+      const subjectCredits = Number(entry.credits) || 0;
+      if (subjectCredits <= 0) return;
+      credits += subjectCredits;
+      points += (result.point ?? 0) * subjectCredits;
+      if (isPassingGrade(result.letter, result.point)) earned += subjectCredits;
+    });
+    return {
+      credits,
+      earned,
+      gpa: credits > 0 ? points / credits : 0,
+    };
+  }, [gradeEntries]);
 
   const handleSaveGrades = async () => {
     if (!selectedStudent) return;
-    setSaving(true);
 
-    try {
-      const gradedEntries = gradeEntries.filter(e => e.grade_letter);
-
-      if (gradedEntries.length === 0) {
+    for (const entry of gradeEntries) {
+      if (entry.score.trim() === '') continue;
+      const score = Number(entry.score);
+      const maxScore = Number(entry.max_score) || 100;
+      if (Number.isNaN(score) || score < 0 || score > maxScore) {
         toast({
-          title: 'ไม่มีเกรดที่จะบันทึก',
-          description: 'กรุณาเลือกเกรดอย่างน้อย 1 วิชา',
+          title: 'คะแนนไม่ถูกต้อง',
+          description: `${entry.code}: กรุณากรอกคะแนนระหว่าง 0 ถึง ${maxScore}`,
           variant: 'destructive',
         });
-        setSaving(false);
         return;
       }
+      if (entry.conduct !== '' && (Number(entry.conduct) < 0 || Number(entry.conduct) > 3)) {
+        toast({
+          title: 'คะแนนคุณลักษณะไม่ถูกต้อง',
+          description: `${entry.code}: กรุณากรอก 0 ถึง 3`,
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (entry.analysis !== '' && (Number(entry.analysis) < 0 || Number(entry.analysis) > 3)) {
+        toast({
+          title: 'คะแนนคิดวิเคราะห์ไม่ถูกต้อง',
+          description: `${entry.code}: กรุณากรอก 0 ถึง 3`,
+          variant: 'destructive',
+        });
+        return;
+      }
+    }
 
-      for (const entry of gradedEntries) {
-        // Check if grade exists
-        const { data: existing, error: checkError } = await supabase
-          .from('grades')
-          .select('id')
-          .eq('student_id', selectedStudent.id)
-          .eq('subject_id', entry.subject_id)
-          .eq('semester', selectedSemester)
-          .eq('academic_year', selectedYear)
-          .maybeSingle();
+    setSaving(true);
+    try {
+      for (const entry of gradeEntries) {
+        const hasScore = entry.score.trim() !== '';
 
-        if (checkError) {
-          console.error('Error checking existing grade:', checkError);
+        if (!hasScore) {
+          // Only remove a grade the admin deliberately cleared.
+          if (entry.existingId && entry.initialScore !== '') {
+            const { error } = await supabase.from('grades').delete().eq('id', entry.existingId);
+            if (error) throw error;
+          }
+          continue;
         }
 
-        if (existing) {
-          // Update
-          const { error: updateError } = await supabase
-            .from('grades')
-            .update({
-              grade_letter: entry.grade_letter,
-              grade_point: entry.grade_point,
-            })
-            .eq('id', existing.id);
+        const maxScore = Number(entry.max_score) || 100;
+        const result = isActivityCategory(entry.category)
+          ? { letter: scoreToActivityResult(entry.score, maxScore) || 'มผ', point: null }
+          : scoreToGrade(entry.score, maxScore) || { letter: '0', point: 0 };
 
-          if (updateError) {
-            console.error('Error updating grade:', updateError);
-            throw updateError;
-          }
+        const payload = {
+          student_id: selectedStudent.id,
+          subject_id: entry.subject_id,
+          semester: selectedSemester,
+          academic_year: selectedYear,
+          score: Number(entry.score),
+          max_score: maxScore,
+          credits: Number(entry.credits) || 0,
+          grade_letter: result.letter,
+          grade_point: result.point,
+          conduct: entry.conduct === '' ? null : Number(entry.conduct),
+          analysis: entry.analysis === '' ? null : Number(entry.analysis),
+        };
+
+        if (entry.existingId) {
+          const { error } = await supabase.from('grades').update(payload).eq('id', entry.existingId);
+          if (error) throw error;
         } else {
-          // Insert
-          const { error: insertError } = await (supabase as any)
-            .from('grades')
-            .insert({
-              student_id: selectedStudent.id,
-              subject_id: entry.subject_id,
-              semester: selectedSemester,
-              academic_year: selectedYear,
-              grade_letter: entry.grade_letter,
-              grade_point: entry.grade_point,
-            });
-
-          if (insertError) {
-            console.error('Error inserting grade:', insertError);
-            throw insertError;
-          }
+          const { error } = await supabase.from('grades').insert(payload);
+          if (error) throw error;
         }
       }
 
-      // Calculate and update student GPA from all saved grades
+      // Recompute the cumulative GPA from the real grade rows.
       const { data: allGrades, error: gradesError } = await supabase
         .from('grades')
-        .select('grade_point')
+        .select('*')
         .eq('student_id', selectedStudent.id);
+      if (gradesError) throw gradesError;
 
-      if (gradesError) {
-        console.error('Error fetching all grades:', gradesError);
-      }
+      const subjectCreditMap = new Map(subjects.map((subject) => [subject.id, subject.credits]));
+      const gpa =
+        computeGpa(
+          (allGrades || []).map((grade) => ({
+            grade_letter: grade.grade_letter,
+            grade_point: grade.grade_point,
+            credits:
+              grade.credits !== null && grade.credits !== undefined
+                ? Number(grade.credits)
+                : subjectCreditMap.get(grade.subject_id) ?? 3,
+          }))
+        ) ?? 0;
 
-      if (allGrades && allGrades.length > 0) {
-        const credits = 3; // Default credits per subject
-        const totalCredits = allGrades.length * credits;
-        const totalPoints = allGrades.reduce((sum, g) => sum + (g.grade_point || 0) * credits, 0);
-        const newGpa = totalCredits > 0 ? totalPoints / totalCredits : 0;
-
-        const { error: updateGpaError } = await supabase
-          .from('students')
-          .update({ gpa: parseFloat(newGpa.toFixed(2)) })
-          .eq('id', selectedStudent.id);
-
-        if (updateGpaError) {
-          console.error('Error updating GPA:', updateGpaError);
-          throw updateGpaError;
-        }
-      }
+      const { error: updateGpaError } = await supabase
+        .from('students')
+        .update({ gpa: Number(gpa.toFixed(2)) })
+        .eq('id', selectedStudent.id);
+      if (updateGpaError) throw updateGpaError;
 
       toast({
-        title: 'บันทึกเกรดสำเร็จ',
-        description: `บันทึกเกรดของ ${selectedStudent.first_name} ${selectedStudent.last_name} เรียบร้อยแล้ว`,
+        title: 'บันทึกผลการเรียนสำเร็จ',
+        description: `บันทึกคะแนนของ ${selectedStudent.first_name} ${selectedStudent.last_name} เรียบร้อยแล้ว`,
       });
-
       setGradeModalOpen(false);
-      fetchData();
-    } catch (error: any) {
+      await fetchData();
+    } catch (error: unknown) {
       console.error('Error saving grades:', error);
+      const message = extractErrorMessage(error);
+      const missingColumns = isMissingGradeSchemaError(message);
       toast({
         title: 'เกิดข้อผิดพลาด',
-        description: error.message || 'ไม่สามารถบันทึกเกรดได้',
+        description: missingColumns
+          ? 'ยังไม่ได้รัน migration ระบบเกรด: กรุณารัน supabase/migrations/20261203_grade_system_numeric.sql'
+          : message || 'ไม่สามารถบันทึกผลการเรียนได้',
         variant: 'destructive',
       });
     } finally {
@@ -275,14 +524,142 @@ const AdminGrades = () => {
     }
   };
 
-  // Filter students
-  const filteredStudents = students.filter(s => {
-    const matchesSearch =
-      s.student_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      `${s.first_name} ${s.last_name}`.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesDepartment = !filterDepartment || s.department_id === filterDepartment;
-    return matchesSearch && matchesDepartment;
-  });
+  const termGpaFor = (studentId: string): number | null => {
+    const rows = gradeRows
+      .filter(
+        (grade) =>
+          grade.student_id === studentId &&
+          grade.semester === selectedSemester &&
+          grade.academic_year === selectedYear
+      )
+      .map((grade) => ({
+        grade_letter: grade.grade_letter,
+        grade_point: grade.grade_point,
+        credits: grade.credits ?? subjectById.get(grade.subject_id)?.credits ?? 3,
+      }));
+    return computeGpa(rows);
+  };
+
+  const handlePrintPab6 = (student: Student) => {
+    const termRows = gradeRows.filter(
+      (grade) =>
+        grade.student_id === student.id &&
+        grade.semester === selectedSemester &&
+        grade.academic_year === selectedYear
+    );
+
+    if (termRows.length === 0) {
+      toast({
+        title: 'ยังไม่มีผลการเรียน',
+        description: 'กรุณาบันทึกคะแนนก่อนพิมพ์รายงาน ปพ.6',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const reportSubjects: Pab6SubjectRow[] = termRows
+      .map((grade) => {
+        const subject = subjectById.get(grade.subject_id);
+        const credits = Number(grade.credits ?? subject?.credits ?? 3);
+        const score = grade.score ?? null;
+        const maxScore = Number(grade.max_score ?? 100);
+        const derived = isActivityCategory(subject?.category)
+          ? { letter: grade.grade_letter || scoreToActivityResult(score, maxScore) || '-', point: null as number | null }
+          : {
+              letter: grade.grade_letter || scoreToGrade(score, maxScore)?.letter || '-',
+              point: grade.grade_point ?? scoreToGrade(score, maxScore)?.point ?? null,
+            };
+        return {
+          code: subject?.code || '-',
+          name: subject?.name || '-',
+          credits,
+          category: (subject?.category as SubjectCategory) || 'basic',
+          teacherName: subject?.teacher_name || null,
+          score,
+          maxScore,
+          gradeLetter: derived.letter,
+          gradePoint: derived.point,
+          conduct: grade.conduct,
+          analysis: grade.analysis,
+        };
+      })
+      .sort((a, b) => {
+        const categoryDiff =
+          SUBJECT_CATEGORY_ORDER.indexOf(a.category) - SUBJECT_CATEGORY_ORDER.indexOf(b.category);
+        return categoryDiff !== 0 ? categoryDiff : a.code.localeCompare(b.code);
+      });
+
+    const classPeers = students
+      .filter((peer) => peer.department_id === student.department_id && peer.year === student.year)
+      .map((peer) => ({ id: peer.id, gpa: termGpaFor(peer.id) }))
+      .filter((peer): peer is { id: string; gpa: number } => peer.gpa !== null)
+      .sort((a, b) => b.gpa - a.gpa);
+    const classRankIndex = classPeers.findIndex((peer) => peer.id === student.id);
+    const classRank = classRankIndex >= 0 ? classRankIndex + 1 : null;
+
+    const levelPeers = students
+      .filter((peer) => peer.level === student.level && peer.year === student.year)
+      .map((peer) => ({ id: peer.id, gpa: termGpaFor(peer.id) }))
+      .filter((peer): peer is { id: string; gpa: number } => peer.gpa !== null)
+      .sort((a, b) => b.gpa - a.gpa);
+    const levelRankIndex = levelPeers.findIndex((peer) => peer.id === student.id);
+    const levelRank = levelRankIndex >= 0 ? levelRankIndex + 1 : null;
+
+    const seatList = students
+      .filter((peer) => peer.department_id === student.department_id && peer.year === student.year)
+      .sort((a, b) => a.student_id.localeCompare(b.student_id));
+    const seatNo = Math.max(1, seatList.findIndex((peer) => peer.id === student.id) + 1);
+
+    openPab6Report({
+      student: {
+        studentId: student.student_id,
+        firstName: student.first_name,
+        lastName: student.last_name,
+        levelLabel: `${student.level}.${student.year}`,
+        departmentName: cleanDepartmentName(student.department_name),
+        seatNo,
+      },
+      semester: selectedSemester,
+      academicYear: selectedYear,
+      subjects: reportSubjects,
+      classRank,
+      levelRank,
+      onPopupBlocked: () =>
+        toast({
+          title: 'ไม่สามารถเปิดหน้าต่างพิมพ์ได้',
+          description: 'กรุณาอนุญาต Pop-up สำหรับรายงาน ปพ.6',
+          variant: 'destructive',
+        }),
+    });
+  };
+
+  const stats = useMemo(() => {
+    const withGpa = students.filter((student) => student.gpa > 0);
+    return {
+      total: students.length,
+      withGpa: withGpa.length,
+      averageGpa: withGpa.length > 0 ? withGpa.reduce((sum, student) => sum + student.gpa, 0) / withGpa.length : 0,
+      excellent: students.filter((student) => student.gpa >= 3.5).length,
+    };
+  }, [students]);
+
+  const exportRows = filteredStudents.map((student, index) => ({
+    no: index + 1,
+    student_id: student.student_id,
+    fullname: `${student.first_name} ${student.last_name}`,
+    department: student.department_name,
+    level: `${student.level}.${student.year}`,
+    gpa: student.gpa.toFixed(2),
+  }));
+
+  const exportColumns = [
+    { header: 'ลำดับ', key: 'no' },
+    { header: 'รหัสนักศึกษา', key: 'student_id' },
+    { header: 'ชื่อ-นามสกุล', key: 'fullname' },
+    { header: 'สาขาวิชา', key: 'department' },
+    { header: 'ระดับชั้น', key: 'level' },
+    { header: 'GPA', key: 'gpa' },
+  ];
 
   if (loading) {
     return (
@@ -294,190 +671,225 @@ const AdminGrades = () => {
     );
   }
 
-  // Calculate statistics
-  const stats = {
-    totalStudents: students.length,
-    studentsWithGpa: students.filter(s => s.gpa !== null && s.gpa > 0).length,
-    averageGpa: students.filter(s => s.gpa !== null && s.gpa > 0).length > 0
-      ? students.filter(s => s.gpa !== null && s.gpa > 0).reduce((acc, s) => acc + (s.gpa || 0), 0) / students.filter(s => s.gpa !== null && s.gpa > 0).length
-      : 0,
-    excellentStudents: students.filter(s => s.gpa !== null && s.gpa >= 3.5).length,
-    byYear: {
-      year1: students.filter(s => s.year === 1).length,
-      year2: students.filter(s => s.year === 2).length,
-      year3: students.filter(s => s.year === 3).length,
-      year4: students.filter(s => s.year === 4).length,
-    }
-  };
-
   return (
     <AdminLayout>
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <GraduationCap className="text-primary" size={28} />
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+            <GraduationCap size={22} />
+          </div>
           <div>
-            <h1 className="text-2xl font-semibold text-foreground">จัดการผลการเรียน</h1>
-            <p className="text-sm text-muted-foreground">ให้เกรดและดูผลการเรียนของนักศึกษา</p>
+            <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">จัดการผลการเรียน</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              บันทึกคะแนนแบบตัวเลข ปวช. 1–3 และ ปวส. 1–2 พร้อมพิมพ์รายงาน ปพ.6
+            </p>
           </div>
         </div>
-      </div>
-
-      {/* Statistics Cards - Prominent */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-5 rounded-xl shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="fa-solid fa-users text-xl" />
-            </div>
-            <div>
-              <p className="text-sm opacity-80">นักศึกษาทั้งหมด</p>
-              <p className="text-3xl font-bold">{stats.totalStudents}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white p-5 rounded-xl shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="fa-solid fa-chart-line text-xl" />
-            </div>
-            <div>
-              <p className="text-sm opacity-80">เกรดเฉลี่ยรวม</p>
-              <p className="text-3xl font-bold">{stats.averageGpa.toFixed(2)}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-amber-500 to-orange-500 text-white p-5 rounded-xl shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-              <Star className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm opacity-80">เกียรตินิยม (≥3.5)</p>
-              <p className="text-3xl font-bold">{stats.excellentStudents}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white p-5 rounded-xl shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-              <i className="fa-solid fa-graduation-cap text-xl" />
-            </div>
-            <div>
-              <p className="text-sm opacity-80">มีข้อมูล GPA</p>
-              <p className="text-3xl font-bold">{stats.studentsWithGpa}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Year distribution */}
-      <div className="bg-card p-4 rounded-xl border border-border mb-6">
-        <div className="flex flex-wrap gap-4 items-center justify-between">
-          <div className="flex items-center gap-6">
-            <span className="text-sm text-muted-foreground">จำนวนนักศึกษา:</span>
-            <div className="flex gap-4">
-              <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">ปี1: {stats.byYear.year1}</span>
-              <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">ปี2: {stats.byYear.year2}</span>
-              <span className="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-sm font-medium">ปี3: {stats.byYear.year3}</span>
-              <span className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">ปี4: {stats.byYear.year4}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Semester Selection */}
-      <div className="bg-card p-4 rounded-xl border border-border mb-6">
-        <div className="flex flex-wrap gap-4 items-center">
-          <span className="font-medium">ภาคเรียน:</span>
-          <select
-            value={selectedSemester}
-            onChange={(e) => setSelectedSemester(parseInt(e.target.value))}
-            className="px-4 py-2 border border-border rounded-lg bg-background"
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={filteredStudents.length === 0}
+            onClick={async () => {
+              await exportTableToPdf(exportRows, exportColumns, {
+                title: 'รายงานผลการเรียนนักศึกษา (P-BAC)',
+                subtitle: `จำนวน ${filteredStudents.length} คน • ภาคเรียนที่ ${selectedSemester}/${selectedYear}`,
+                filename: `grades_report_${selectedYear}_term${selectedSemester}`,
+              });
+              toast({ title: 'Export สำเร็จ', description: 'ดาวน์โหลดไฟล์ PDF เรียบร้อย' });
+            }}
+            className="gap-2"
           >
-            <option value={1}>ภาคเรียนที่ 1</option>
-            <option value={2}>ภาคเรียนที่ 2</option>
-            <option value={3}>ภาคฤดูร้อน</option>
-          </select>
-          <span className="font-medium">ปีการศึกษา:</span>
-          <input
-            type="number"
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-            className="w-24 px-4 py-2 border border-border rounded-lg bg-background"
-          />
+            <FileDown size={18} />
+            Export PDF
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={filteredStudents.length === 0}
+            onClick={() => {
+              exportTableToExcel(exportRows, exportColumns, {
+                filename: `grades_report_${selectedYear}_term${selectedSemester}`,
+                sheetName: 'Grades',
+              });
+              toast({ title: 'Export สำเร็จ', description: 'ดาวน์โหลดไฟล์ Excel เรียบร้อย' });
+            }}
+            className="gap-2"
+          >
+            <FileDown size={18} />
+            Export Excel
+          </Button>
+        </div>
+      </div>
+
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        {[
+          { label: 'นักศึกษาทั้งหมด', value: stats.total, sub: 'คนในระบบ', icon: Users },
+          { label: 'เกรดเฉลี่ยรวม', value: stats.averageGpa.toFixed(2), sub: 'GPA เฉลี่ยสะสม', icon: TrendingUp },
+          { label: 'เกียรตินิยม (≥ 3.50)', value: stats.excellent, sub: 'ผลการเรียนดีเด่น', icon: Award },
+          { label: 'มีข้อมูล GPA', value: stats.withGpa, sub: 'บันทึกผลแล้ว', icon: GraduationCap },
+        ].map((card) => (
+          <div
+            key={card.label}
+            className="bg-white/85 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 rounded-xl p-4 sm:p-5 shadow-sm hover:border-primary/30 transition-colors "
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-muted-foreground truncate">{card.label}</p>
+                <p className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight tabular-nums mt-1.5">
+                  {card.value}
+                </p>
+                <p className="text-[11px] text-muted-foreground/80 mt-1">{card.sub}</p>
+              </div>
+              <div className="w-10 h-10 rounded-lg bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/70 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
+                <card.icon className="w-5 h-5" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Level tabs + term selection */}
+      <div className="bg-white/85 dark:bg-slate-900/70 backdrop-blur-xl px-4 py-3 rounded-xl border border-slate-200/80 dark:border-white/10 mb-5 shadow-sm ">
+        <div className="flex flex-wrap gap-y-3 gap-x-6 items-center justify-between">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {LEVEL_TABS.map((tab) => {
+              const active = selectedLevel === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setSelectedLevel(tab.key)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                    active
+                      ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                      : 'bg-slate-100/80 dark:bg-white/[0.05] border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-white/10'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className={`tabular-nums font-semibold ${active ? 'text-primary-foreground/90' : 'text-slate-900 dark:text-white'}`}>
+                    {levelCounts[tab.key] || 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap gap-3 items-center">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">ภาคเรียน:</span>
+              <select
+                value={selectedSemester}
+                onChange={(e) => setSelectedSemester(parseInt(e.target.value))}
+                className="px-3 py-1.5 text-sm border border-slate-200/80 dark:border-white/10 rounded-lg bg-background/80 dark:bg-slate-950/60 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 "
+              >
+                <option value={1} className="bg-background text-foreground">ภาคเรียนที่ 1</option>
+                <option value={2} className="bg-background text-foreground">ภาคเรียนที่ 2</option>
+                <option value={3} className="bg-background text-foreground">ภาคฤดูร้อน</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">ปีการศึกษา:</span>
+              <input
+                type="number"
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+                className="w-24 px-3 py-1.5 text-sm font-mono tabular-nums border border-slate-200/80 dark:border-white/10 rounded-lg bg-background/80 dark:bg-slate-950/60 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 "
+              />
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={18} />
+      <div className="flex flex-col md:flex-row gap-3 mb-5">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
           <input
             type="text"
             placeholder="ค้นหารหัสนักศึกษา หรือชื่อ..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-background"
+            className="w-full pl-10 pr-4 py-2 text-sm border border-slate-200/80 dark:border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/25 bg-white/85 dark:bg-slate-900/70 text-foreground placeholder:text-muted-foreground "
           />
         </div>
         <select
           value={filterDepartment}
           onChange={(e) => setFilterDepartment(e.target.value)}
-          className="px-4 py-2.5 border border-border rounded-lg bg-background"
+          className="px-4 py-2 text-sm border border-slate-200/80 dark:border-white/10 rounded-lg bg-white/85 dark:bg-slate-900/70 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 "
         >
-          <option value="">ทุกสาขา</option>
-          {departments.map(d => (
-            <option key={d.id} value={d.id}>{d.name}</option>
+          <option value="" className="bg-background text-foreground">ทุกสาขา</option>
+          {departments.map((dept) => (
+            <option key={dept.id} value={dept.id} className="bg-background text-foreground">{dept.name}</option>
           ))}
         </select>
       </div>
 
       {/* Table */}
-      <div className="bg-card rounded-xl border border-border overflow-hidden">
+      <div className="bg-white/85 dark:bg-slate-900/70 backdrop-blur-xl rounded-xl border border-slate-200/80 dark:border-white/10 shadow-sm overflow-hidden ">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead>
-              <tr className="bg-primary text-primary-foreground">
-                <th className="text-left px-4 py-3 text-sm font-medium">รหัสนักศึกษา</th>
-                <th className="text-left px-4 py-3 text-sm font-medium">ชื่อ-นามสกุล</th>
-                <th className="text-left px-4 py-3 text-sm font-medium">สาขาวิชา</th>
-                <th className="text-center px-4 py-3 text-sm font-medium">ชั้นปี</th>
-                <th className="text-center px-4 py-3 text-sm font-medium">GPA</th>
-                <th className="text-center px-4 py-3 text-sm font-medium">จัดการ</th>
+            <thead className="bg-slate-50/90 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/10">
+              <tr>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">รหัสนักศึกษา</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">ชื่อ-นามสกุล</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">สาขาวิชา</th>
+                <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">ระดับชั้น</th>
+                <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">GPA สะสม</th>
+                <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">จัดการ</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
               {filteredStudents.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center py-12 text-muted-foreground">
-                    ไม่พบนักศึกษา
+                    ไม่พบนักศึกษาในระดับชั้นที่เลือก
                   </td>
                 </tr>
               ) : (
-                filteredStudents.map((student) => (
-                  <tr key={student.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                    <td className="px-4 py-3 font-mono text-sm">{student.student_id}</td>
-                    <td className="px-4 py-3 font-medium">{student.first_name} {student.last_name}</td>
-                    <td className="px-4 py-3 text-sm">{student.department_name}</td>
-                    <td className="px-4 py-3 text-center text-sm">ปี {student.year}</td>
-                    <td className={`px-4 py-3 text-center font-bold text-lg ${getGpaColor(student.gpa)}`}>
-                      {student.gpa !== null ? student.gpa.toFixed(2) : '-'}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <button
-                        onClick={() => handleGiveGrade(student)}
-                        className="inline-flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm font-medium"
-                      >
-                        <Star size={16} />
-                        ให้เกรด
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                filteredStudents.map((student) => {
+                  const hasTermGrades = gradeRows.some(
+                    (grade) =>
+                      grade.student_id === student.id &&
+                      grade.semester === selectedSemester &&
+                      grade.academic_year === selectedYear
+                  );
+                  return (
+                    <tr key={student.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
+                      <td className="px-4 py-3.5 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{student.student_id}</td>
+                      <td className="px-4 py-3.5 text-sm font-medium text-slate-800 dark:text-slate-200">{student.first_name} {student.last_name}</td>
+                      <td className="px-4 py-3.5 text-sm text-slate-700 dark:text-slate-200">{student.department_name}</td>
+                      <td className="px-4 py-3.5 text-center text-sm text-slate-600 dark:text-slate-300 tabular-nums">
+                        {student.level}.{student.year}
+                      </td>
+                      <td className={`px-4 py-3.5 text-center font-mono font-semibold text-sm tabular-nums ${getGpaColor(student.gpa)}`}>
+                        {student.gpa.toFixed(2)}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            onClick={() => handleGiveGrade(student)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-primary text-slate-700 hover:text-primary-foreground dark:bg-white/[0.06] dark:hover:bg-primary dark:text-slate-200 border border-slate-200/80 dark:border-white/15 transition-colors"
+                          >
+                            <Star size={14} />
+                            บันทึกเกรด
+                          </button>
+                          <button
+                            onClick={() => handlePrintPab6(student)}
+                            disabled={!hasTermGrades}
+                            title={hasTermGrades ? 'พิมพ์รายงานผลการเรียน ปพ.6' : 'ยังไม่มีผลการเรียนในภาคเรียนนี้'}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/70 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                          >
+                            <Printer size={14} />
+                            ปพ.6
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -486,17 +898,17 @@ const AdminGrades = () => {
 
       {/* Grade Modal */}
       <Dialog open={gradeModalOpen} onOpenChange={setGradeModalOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Star className="text-primary" size={20} />
               ให้เกรด: {selectedStudent?.first_name} {selectedStudent?.last_name}
             </DialogTitle>
           </DialogHeader>
-          <div className="py-4">
+          <div className="py-2">
             {/* Student Info */}
-            <div className="bg-muted/50 rounded-lg p-4 mb-6">
-              <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="bg-muted/50 rounded-lg p-4 mb-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                 <div>
                   <span className="text-muted-foreground">รหัสนักศึกษา:</span>
                   <span className="ml-2 font-medium">{selectedStudent?.student_id}</span>
@@ -506,65 +918,133 @@ const AdminGrades = () => {
                   <span className="ml-2 font-medium">{selectedStudent?.department_name}</span>
                 </div>
                 <div>
+                  <span className="text-muted-foreground">ระดับชั้น:</span>
+                  <span className="ml-2 font-medium">{selectedStudent?.level}.{selectedStudent?.year}</span>
+                </div>
+                <div>
                   <span className="text-muted-foreground">ภาคเรียน:</span>
                   <span className="ml-2 font-medium">{selectedSemester}/{selectedYear}</span>
                 </div>
               </div>
             </div>
 
+            <div className="flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/5 p-3 mb-4 text-xs text-foreground">
+              <BookOpen size={16} className="mt-0.5 shrink-0 text-primary" />
+              <span>
+                กรอก <strong>คะแนนเป็นตัวเลข</strong> (0–100) ระบบจะคำนวณเกรดให้อัตโนมัติตามเกณฑ์
+                80 = 4.0, 75 = 3.5, 70 = 3.0, 65 = 2.5, 60 = 2.0, 55 = 1.5, 50 = 1.0
+                {gradeEntries.some((entry) => isActivityCategory(entry.category)) && ' • วิชากิจกรรมใช้ ผ / มผ'}
+              </span>
+            </div>
+
             {/* Subjects Table */}
-            {subjects.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <p>ยังไม่มีวิชาในระบบ</p>
-                <p className="text-sm">กรุณาเพิ่มวิชาในหน้า "จัดการวิชา" ก่อน</p>
+            {gradeEntries.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground ">
+                <p>ยังไม่มีวิชาที่เปิดสอนสำหรับสาขา/ชั้นปีนี้</p>
+                <p className="text-sm">กรุณาเพิ่มวิชาในหน้า "จัดการรายวิชา" ก่อน</p>
               </div>
             ) : (
-              <div className="border border-border rounded-lg overflow-hidden mb-6">
-                <table className="w-full">
+              <div className="border border-border rounded-lg overflow-x-auto mb-4">
+                <table className="w-full min-w-[780px]">
                   <thead className="bg-muted">
                     <tr>
-                      <th className="text-left px-4 py-3 text-sm font-medium">รหัสวิชา</th>
-                      <th className="text-left px-4 py-3 text-sm font-medium">ชื่อวิชา</th>
-                      <th className="text-center px-4 py-3 text-sm font-medium">หน่วยกิต</th>
-                      <th className="text-center px-4 py-3 text-sm font-medium">เกรด</th>
+                      <th className="text-left px-3 py-2.5 text-sm font-medium">รหัสวิชา</th>
+                      <th className="text-left px-3 py-2.5 text-sm font-medium">ชื่อวิชา</th>
+                      <th className="text-center px-3 py-2.5 text-sm font-medium">หน่วยกิต</th>
+                      <th className="text-center px-3 py-2.5 text-sm font-medium">คะแนน (เต็ม 100)</th>
+                      <th className="text-center px-3 py-2.5 text-sm font-medium">เกรด</th>
+                      <th className="text-center px-3 py-2.5 text-sm font-medium">คุณลักษณะ</th>
+                      <th className="text-center px-3 py-2.5 text-sm font-medium">คิดวิเคราะห์</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {gradeEntries.map((entry) => (
-                      <tr key={entry.subject_id} className="border-t border-border">
-                        <td className="px-4 py-3 text-sm font-mono">{entry.subject_code}</td>
-                        <td className="px-4 py-3 text-sm">{entry.subject_name}</td>
-                        <td className="px-4 py-3 text-sm text-center">{entry.credits}</td>
-                        <td className="px-4 py-3">
-                          <select
-                            value={entry.grade_letter}
-                            onChange={(e) => handleGradeChange(entry.subject_id, e.target.value)}
-                            className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-center bg-background"
-                          >
-                            <option value="">-</option>
-                            {gradeOptions.map(g => (
-                              <option key={g} value={g}>{g}</option>
-                            ))}
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
+                    {gradeEntries.map((entry) => {
+                      const result = entryResult(entry);
+                      return (
+                        <tr key={entry.subject_id} className="border-t border-border">
+                          <td className="px-3 py-2.5 text-sm font-mono whitespace-nowrap">{entry.code}</td>
+                          <td className="px-3 py-2.5 text-sm">
+                            <div className="flex flex-col">
+                              <span>{entry.name}</span>
+                              <span className="text-[11px] text-muted-foreground">
+                                {SUBJECT_CATEGORY_LABELS[entry.category]}
+                                {entry.teacher_name ? ` • ${entry.teacher_name}` : ''}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2.5 text-sm text-center tabular-nums">
+                            {isActivityCategory(entry.category) ? '-' : Number(entry.credits).toFixed(1)}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="number"
+                              min={0}
+                              max={Number(entry.max_score) || 100}
+                              step="0.01"
+                              value={entry.score}
+                              onChange={(e) => updateEntry(entry.subject_id, { score: e.target.value })}
+                              placeholder="0-100"
+                              className="w-24 mx-auto block px-2 py-1.5 border border-border rounded-lg text-sm text-center tabular-nums bg-background focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+                            />
+                          </td>
+                          <td className="px-3 py-2.5 text-center">
+                            {result ? (
+                              <span className={`inline-flex items-center justify-center min-w-10 px-2 py-0.5 rounded-full border text-xs font-bold ${gradeBadgeClass(result.letter)}`}>
+                                {result.letter}
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground text-sm">-</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2.5 text-center">
+                            <input
+                              type="number"
+                              min={0}
+                              max={3}
+                              step={1}
+                              value={entry.conduct}
+                              onChange={(e) => updateEntry(entry.subject_id, { conduct: e.target.value })}
+                              placeholder="-"
+                              className="w-14 mx-auto block px-1.5 py-1.5 border border-border rounded-lg text-sm text-center tabular-nums bg-background focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+                            />
+                          </td>
+                          <td className="px-3 py-2.5 text-center">
+                            <input
+                              type="number"
+                              min={0}
+                              max={3}
+                              step={1}
+                              value={entry.analysis}
+                              onChange={(e) => updateEntry(entry.subject_id, { analysis: e.target.value })}
+                              placeholder="-"
+                              className="w-14 mx-auto block px-1.5 py-1.5 border border-border rounded-lg text-sm text-center tabular-nums bg-background focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
 
-            {/* Calculated GPA */}
-            <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mb-6">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-foreground">GPA ภาคเรียนนี้:</span>
-                <span className="text-2xl font-bold text-primary">
-                  {calculateGpa().toFixed(2)}
-                </span>
+            {/* Calculated summary */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+              <div className="bg-primary/10 border border-primary/20 rounded-lg p-3">
+                <div className="text-xs text-muted-foreground">หน่วยกิตที่บันทึก</div>
+                <div className="text-xl font-bold text-primary tabular-nums">{termSummary.credits.toFixed(1)}</div>
+              </div>
+              <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
+                <div className="text-xs text-muted-foreground">หน่วยกิตที่ได้</div>
+                <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{termSummary.earned.toFixed(1)}</div>
+              </div>
+              <div className="bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 rounded-lg p-3">
+                <div className="text-xs text-muted-foreground">GPA ภาคเรียนนี้</div>
+                <div className="text-xl font-bold text-foreground tabular-nums">{termSummary.gpa.toFixed(2)}</div>
               </div>
             </div>
 
-            <div className="flex gap-3 justify-end">
+            <div className="flex flex-wrap gap-3 justify-end">
               <button
                 onClick={() => setGradeModalOpen(false)}
                 className="px-4 py-2 border border-border rounded-lg hover:bg-muted transition-colors"
@@ -573,16 +1053,19 @@ const AdminGrades = () => {
               </button>
               <button
                 onClick={handleSaveGrades}
-                disabled={saving || subjects.length === 0}
-                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
+                disabled={saving || gradeEntries.length === 0}
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 font-medium text-sm inline-flex items-center gap-2"
               >
                 {saving ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     กำลังบันทึก...
                   </>
                 ) : (
-                  'บันทึกเกรด'
+                  <>
+                    <CheckCircle2 size={16} />
+                    บันทึกผลการเรียน
+                  </>
                 )}
               </button>
             </div>

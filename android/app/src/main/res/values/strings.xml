@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">P-BAC</string>
+    <string name="title_activity_main">P-BAC</string>
+    <string name="package_name">th.ac.pbac.app</string>
+    <string name="custom_url_scheme">th.ac.pbac.app</string>
+</resources>

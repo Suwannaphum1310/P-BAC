@@ -22,17 +22,15 @@ const RoleBasedRedirect = () => {
 
   console.log('[RoleBasedRedirect] User role:', role);
 
-  // Redirect based on role
+  // Redirect based on role เท่านั้น (ไม่เดาจากอีเมล)
   switch (role) {
     case 'admin':
-      return <Navigate to="/dashboard" replace />;
     case 'teacher':
-      return <Navigate to="/teacher" replace />;
+      return <Navigate to="/dashboard" replace />;
     case 'student':
       return <Navigate to="/student" replace />;
     default:
-      // If no role assigned, go to dashboard (will show access denied if needed)
-      return <Navigate to="/dashboard" replace />;
+      return <Navigate to="/" replace />;
   }
 };
 

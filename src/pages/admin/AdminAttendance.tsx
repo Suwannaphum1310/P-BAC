@@ -25,6 +25,7 @@ import { th } from 'date-fns/locale';
 import { usePdfExport } from '@/hooks/usePdfExport';
 import { useExcelExport } from '@/hooks/useExcelExport';
 import { cn } from '@/lib/utils';
+import { normalizeScheduleEntry } from '@/services/scheduleService';
 
 interface Student {
   id: string;
@@ -161,7 +162,7 @@ const AdminAttendance = () => {
 
       setStudents(studentsRes.data || []);
       setDepartments(deptsRes.data || []);
-      setScheduleEntries(schedulesRes.data || []);
+      setScheduleEntries((schedulesRes.data || []).map(normalizeScheduleEntry));
     } catch (error) {
       console.error('Error fetching data:', error);
       toast({
@@ -502,7 +503,7 @@ const AdminAttendance = () => {
       </div>
 
       <Tabs value={viewMode} onValueChange={(v: any) => setViewMode(v)} className="mb-6">
-        <TabsList className="bg-muted/50">
+        <TabsList className="bg-muted/50 ">
           <TabsTrigger value="daily">รายวัน</TabsTrigger>
           <TabsTrigger value="sheet">ตารางรวม (Sheet)</TabsTrigger>
         </TabsList>
@@ -526,7 +527,7 @@ const AdminAttendance = () => {
                 {selectedDate ? format(new Date(selectedDate), "dd/MM/yyyy", { locale: th }) : "เลือกวันที่"}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent className="w-auto p-0 border-0 bg-transparent shadow-none " align="start">
               <Calendar
                 mode="single"
                 selected={selectedDate ? new Date(selectedDate) : undefined}
@@ -540,7 +541,7 @@ const AdminAttendance = () => {
         <div>
           <Label htmlFor="department">สาขา</Label>
           <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-            <SelectTrigger className="mt-1">
+            <SelectTrigger className="mt-1 ">
               <SelectValue placeholder="ทุกสาขา" />
             </SelectTrigger>
             <SelectContent>
@@ -556,7 +557,7 @@ const AdminAttendance = () => {
         <div>
           <Label htmlFor="schedule">คาบเรียน/วิชา</Label>
           <Select value={selectedSchedule} onValueChange={setSelectedSchedule}>
-            <SelectTrigger className="mt-1">
+            <SelectTrigger className="mt-1 ">
               <SelectValue placeholder="เลือกคาบเรียน" />
             </SelectTrigger>
             <SelectContent>
@@ -577,7 +578,7 @@ const AdminAttendance = () => {
               placeholder="รหัส หรือชื่อ..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 "
             />
           </div>
         </div>
@@ -637,7 +638,7 @@ const AdminAttendance = () => {
 
       {/* Daily View Table */}
       {viewMode === 'daily' ? (
-        <div className="bg-background rounded-xl shadow-sm border border-border overflow-hidden">
+        <div className="bg-background rounded-xl shadow-sm border border-border overflow-hidden ">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-muted/50">
@@ -677,7 +678,7 @@ const AdminAttendance = () => {
                                     </span>
                                   </TooltipTrigger>
                                   <TooltipContent>
-                                    <p>⚠️ ขาดเรียนเดือนนี้ {monthlyAbsences} ครั้ง</p>
+                                    <p>ขาดเรียนเดือนนี้ {monthlyAbsences} ครั้ง</p>
                                   </TooltipContent>
                                 </Tooltip>
                               </TooltipProvider>
@@ -753,7 +754,7 @@ const AdminAttendance = () => {
         </div>
       ) : (
         /* Sheet View (Matrix) */
-        <div className="bg-background rounded-xl shadow-sm border border-border overflow-hidden">
+        <div className="bg-background rounded-xl shadow-sm border border-border overflow-hidden ">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-muted/50 border-b border-border">

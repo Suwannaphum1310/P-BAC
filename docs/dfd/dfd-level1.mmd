@@ -1,0 +1,81 @@
+flowchart LR
+  subgraph EXTERNAL["External entities"]
+    VIS["Public visitor / applicant"]
+    STU["Student"]
+    ADM["Admin / teacher / staff"]
+    FBM["Facebook / Make.com"]
+    REL["Release hosting / Electron updater"]
+    OSAPI["Browser and OS APIs"]
+    EXT["External media hosts"]
+  end
+
+  subgraph FRONTEND["P-BAC frontend processes"]
+    P1(("1. Auth and<br/>access control"))
+    P2(("2. Admissions and<br/>public information"))
+    P3(("3. Master data and<br/>application approval"))
+    P4(("4. Schedule and<br/>academic calendar"))
+    P5(("5. Attendance"))
+    P6(("6. Grades and GPA"))
+    P7(("7. News and<br/>notifications"))
+    P8(("8. Documents and<br/>reports"))
+    P9(("9. Updates and<br/>runtime delivery"))
+  end
+
+  subgraph STORES["Data stores"]
+    D1[(Supabase Auth<br/>users and sessions)]
+    D2[(Supabase Postgres<br/>profiles, roles, students, grades, news)]
+    D3[(Supabase Storage<br/>applications, avatars, media, documents)]
+    D4[(Browser localStorage<br/>sessions, caches, preferences)]
+    D5[(External files<br/>Drive, Dropbox, embeds)]
+    D6[(Release manifest<br/>version.json / app-release.json)]
+  end
+
+  VIS -->|"form + uploads; national ID"| P2
+  P2 -->|"status; credentials; public content"| VIS
+  STU -->|"student ID + password"| P1
+  ADM -->|"email/username + password"| P1
+  ADM -->|"CRUD payloads"| P3
+  FBM -->|"post payload + secret"| P7
+  REL -->|"release metadata"| P9
+  P9 -->|"update dialog / install"| OSAPI
+  P7 -->|"notification + sound"| OSAPI
+  P8 -->|"open / download links"| EXT
+
+  P1 -->|"credentials"| D1
+  D1 -->|"session / user"| P1
+  P1 -->|"roles and profiles"| D2
+  D2 -->|"role / profile"| P1
+  P1 -->|"local session restore"| D4
+
+  P2 -->|"uploaded files"| D3
+  P2 -->|"applications and notices"| D2
+  P3 -->|"master data and approval"| D2
+  P3 -->|"create-user function"| D1
+  P3 -->|"approved applicant to student record"| P2
+
+  P4 -->|"schedule and calendar"| D2
+  D2 -->|"realtime changes"| P4
+  P4 -->|"config / version cache"| D4
+  P5 -->|"attendance records"| D2
+  D2 -->|"attendance rows"| P5
+  P6 -->|"grades and GPA update"| D2
+
+  P7 -->|"news, slides, notices"| D2
+  D2 -->|"realtime notifications"| P7
+  P7 -->|"media uploads"| D3
+  P7 -->|"slide / calendar cache"| D4
+
+  P8 -->|"document metadata and logs"| D4
+  P8 -->|"document uploads"| D3
+  P8 -->|"files and embeds"| D5
+
+  P9 -->|"release check"| D6
+  D6 -->|"version info"| P9
+  P9 -->|"dismissed version"| D4
+
+  classDef entity fill:#f1f5f9,stroke:#64748b,stroke-width:2px,stroke-dasharray:5 4;
+  classDef process fill:#dbeafe,stroke:#2563eb,stroke-width:2px;
+  classDef store fill:#ccfbf1,stroke:#0f766e,stroke-width:2px;
+  class VIS,STU,ADM,FBM,REL,OSAPI,EXT entity;
+  class P1,P2,P3,P4,P5,P6,P7,P8,P9 process;
+  class D1,D2,D3,D4,D5,D6 store;

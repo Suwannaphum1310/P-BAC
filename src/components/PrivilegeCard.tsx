@@ -6,10 +6,14 @@ interface PrivilegeCardProps {
 
 const PrivilegeCard = ({ icon, title, description }: PrivilegeCardProps) => {
   return (
-    <div className="p-5 border border-primary-foreground/10 rounded-2xl bg-primary-foreground/5 text-center">
-      <i className={`${icon} text-5xl text-secondary mb-5 block`} />
-      <h4 className="text-lg font-semibold mb-2">{title}</h4>
-      <p className="text-sm opacity-80">{description}</p>
+    <div className="flex items-start gap-4 py-4">
+      <div className="w-10 h-10 rounded-lg bg-secondary/15 flex items-center justify-center flex-shrink-0">
+        <i className={`${icon} text-secondary text-base`} />
+      </div>
+      <div>
+        <h4 className="font-semibold text-sm text-primary-foreground mb-0.5">{title}</h4>
+        <p className="text-xs text-primary-foreground/70 leading-relaxed">{description}</p>
+      </div>
     </div>
   );
 };

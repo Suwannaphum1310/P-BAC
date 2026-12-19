@@ -11,9 +11,7 @@ export default function ThemeToggle({ showLabel = false, variant = 'icon' }: The
 
     if (variant === 'icon') {
         const cycleTheme = () => {
-            if (theme === 'light') setTheme('dark');
-            else if (theme === 'dark') setTheme('system');
-            else setTheme('light');
+            setTheme(actualTheme === 'dark' ? 'light' : 'dark');
         };
 
         return (
@@ -23,9 +21,9 @@ export default function ThemeToggle({ showLabel = false, variant = 'icon' }: The
                 title={`ธีม: ${theme === 'light' ? 'สว่าง' : theme === 'dark' ? 'มืด' : 'ตามระบบ'}`}
             >
                 {actualTheme === 'dark' ? (
-                    <Moon size={20} className="text-yellow-400" />
+                    <Moon size={20} className="text-gold-400" />
                 ) : (
-                    <Sun size={20} className="text-amber-500" />
+                    <Sun size={20} className="text-gold-500" />
                 )}
                 {showLabel && (
                     <span className="text-sm">
@@ -41,7 +39,7 @@ export default function ThemeToggle({ showLabel = false, variant = 'icon' }: The
             <button
                 onClick={() => setTheme('light')}
                 className={`p-2 rounded-md transition-all ${theme === 'light'
-                        ? 'bg-card shadow-sm text-amber-500'
+                        ? 'bg-card shadow-sm text-gold-500'
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                 title="โหมดสว่าง"
@@ -51,7 +49,7 @@ export default function ThemeToggle({ showLabel = false, variant = 'icon' }: The
             <button
                 onClick={() => setTheme('dark')}
                 className={`p-2 rounded-md transition-all ${theme === 'dark'
-                        ? 'bg-card shadow-sm text-yellow-400'
+                        ? 'bg-card shadow-sm text-gold-400'
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                 title="โหมดมืด"

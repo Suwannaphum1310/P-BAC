@@ -19,10 +19,16 @@ export const useRevealAnimation = (threshold = 0.1) => {
       observer.observe(ref.current);
     }
 
+    // Fallback: automatically reveal after 600ms in case observer doesn't trigger
+    const timer = setTimeout(() => {
+      setIsVisible(true);
+    }, 600);
+
     return () => {
       if (ref.current) {
         observer.unobserve(ref.current);
       }
+      clearTimeout(timer);
     };
   }, [threshold]);
 

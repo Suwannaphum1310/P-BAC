@@ -1,9 +1,25 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Calendar, BookOpen, TrendingUp, CheckCircle, Newspaper, Clock, Sparkles, ArrowRight } from 'lucide-react';
+import { Calendar, BookOpen, TrendingUp, CheckCircle, Newspaper, Clock, ArrowRight, KeyRound, Eye, EyeOff, FileText } from 'lucide-react';
+import TimeOfDayPill, {
+  TimeOfDayBadgeIcon,
+  TimeOfDayBannerBackdrop,
+  getTimeOfDayInfo,
+} from '@/components/TimeOfDayPill';
+import { studentAuthService } from '@/services/studentAuthService';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 import StudentLayout from '@/components/StudentLayout';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import MediaDisplay from '@/components/MediaDisplay';
+import { parseNewsMedia } from '@/utils/mediaUtils';
+import { parseNewsCategory } from '@/utils/categoryUtils';
+import { normalizeScheduleEntry } from '@/services/scheduleService';
+import { computeGpa, formatGpa } from '@/utils/gradeUtils';
 
 interface ScheduleEntry {
   id: string;
@@ -26,17 +42,27 @@ interface Student {
   status: string;
 }
 
-interface AttendanceRecord {
-  id: string;
-  status: string;
-  check_in_time: string;
+interface GradeRow {
+  grade_letter: string | null;
+  grade_point: number | null;
+  semester: number;
+  academic_year: number;
 }
 
 const StudentDashboard = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, signOut } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
+  const [showOldPass, setShowOldPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   const [student, setStudent] = useState<Student | null>(null);
   const [todaySchedule, setTodaySchedule] = useState<ScheduleEntry[]>([]);
   const [attendanceStats, setAttendanceStats] = useState({ present: 0, late: 0, absent: 0, total: 0 });
+  const [gradeRows, setGradeRows] = useState<GradeRow[]>([]);
   const [latestNews, setLatestNews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -77,28 +103,35 @@ const StudentDashboard = () => {
     if (!user) return;
 
     try {
-      // Try to find student by email
-      const { data: studentData } = await supabase
-        .from('students')
-        .select('*')
-        .eq('email', user.email)
-        .maybeSingle();
+      // Find student record via studentAuthService (handles student_id, id, or email)
+      const studentData = await studentAuthService.getCurrentStudent(user);
 
       if (studentData) {
         setStudent(studentData);
 
-        // Fetch schedule for student's department
+        // Fetch schedule for student's department & year
         if (studentData.department_id) {
           const today = dayMapping[new Date().getDay()];
+          const studentYear = studentData.year || 1;
           const { data: schedule } = await supabase
             .from('schedule_entries')
             .select('*')
             .eq('department_id', studentData.department_id)
-            .eq('day_of_week', today)
             .order('period_start');
 
-          setTodaySchedule(schedule || []);
+          const normalized = (schedule || []).map(normalizeScheduleEntry);
+          setTodaySchedule(normalized.filter(s => s.day_of_week === today && (s.year || 1) === studentYear));
         }
+
+        // Fetch real grades — the student's GPA is derived from these rows only
+        const { data: gradeRowsData } = await supabase
+          .from('grades')
+          .select('grade_letter, grade_point, credits, semester, academic_year')
+          .eq('student_id', studentData.id)
+          .order('academic_year', { ascending: true })
+          .order('semester', { ascending: true });
+
+        setGradeRows(gradeRowsData || []);
 
         // Fetch attendance stats
         const { data: attendance } = await supabase
@@ -130,6 +163,66 @@ const StudentDashboard = () => {
       console.error('Error fetching data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    setPasswordError('');
+    if (!passwordForm.oldPassword) {
+      setPasswordError('กรุณากรอกรหัสผ่านปัจจุบัน');
+      return;
+    }
+    if (!passwordForm.newPassword || passwordForm.newPassword.length < 4) {
+      setPasswordError('รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 4 ตัวอักษร');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPasswordError('รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน');
+      return;
+    }
+
+    const currentStudentId = student?.student_id || user?.user_metadata?.student_id;
+    if (!currentStudentId) {
+      setPasswordError('ไม่พบข้อมูลรหัสนักศึกษา');
+      return;
+    }
+
+    setIsSubmittingPassword(true);
+    try {
+      const res = await studentAuthService.changePassword(
+        currentStudentId,
+        passwordForm.oldPassword,
+        passwordForm.newPassword
+      );
+      if (!res.success) {
+        setPasswordError(res.error || 'เปลี่ยนรหัสผ่านไม่สำเร็จ');
+        return;
+      }
+
+      toast({
+        title: "เปลี่ยนรหัสผ่านสำเร็จ",
+        description: "ระบบกำลังนำท่านออกจากระบบ กรุณาเข้าสู่ระบบใหม่ด้วยรหัสผ่านใหม่",
+      });
+      setPasswordModalOpen(false);
+      setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+
+      // Immediate logout as requested by the user:
+      // "เปลี่ยนรหัสแล้วออกจากระบบทันที่"
+      setTimeout(async () => {
+        studentAuthService.logout();
+        if (signOut) {
+          try {
+            await signOut();
+          } catch (e) {
+            console.warn('signOut error:', e);
+          }
+        }
+        navigate(`/student-login?studentId=${encodeURIComponent(currentStudentId)}&changed=true`, { replace: true });
+      }, 1000);
+    } catch (err: any) {
+      setPasswordError(err.message || 'เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน');
+    } finally {
+      setIsSubmittingPassword(false);
     }
   };
 
@@ -210,9 +303,28 @@ const StudentDashboard = () => {
     );
   };
 
+  // GPA computed from recorded grades (0.00 for students without grades yet)
+  const currentGpa = computeGpa(gradeRows);
+  const semesterGpaSeries = (() => {
+    const grouped = new Map<string, { academic_year: number; semester: number; rows: GradeRow[] }>();
+    gradeRows.forEach((row) => {
+      const key = `${row.academic_year}-${row.semester}`;
+      const entry = grouped.get(key) || { academic_year: row.academic_year, semester: row.semester, rows: [] };
+      entry.rows.push(row);
+      grouped.set(key, entry);
+    });
+    return Array.from(grouped.values())
+      .sort((a, b) => a.academic_year - b.academic_year || a.semester - b.semester)
+      .map((entry) => ({ label: `ภาค ${entry.semester}/${entry.academic_year + 543}`, gpa: computeGpa(entry.rows) }))
+      .filter((entry): entry is { label: string; gpa: number } => entry.gpa !== null);
+  })();
+  const gpaDelta = semesterGpaSeries.length >= 2
+    ? semesterGpaSeries[semesterGpaSeries.length - 1].gpa - semesterGpaSeries[semesterGpaSeries.length - 2].gpa
+    : null;
+
   const stats = [
     { icon: Calendar, label: 'คาบเรียนวันนี้', value: todaySchedule.length.toString(), gradient: 'from-blue-500 to-blue-600' },
-    { icon: TrendingUp, label: 'เกรดเฉลี่ย', value: student?.gpa?.toFixed(2) || '-', gradient: 'from-emerald-500 to-emerald-600' },
+    { icon: TrendingUp, label: 'เกรดเฉลี่ย', value: formatGpa(currentGpa), gradient: 'from-emerald-500 to-emerald-600' },
     { icon: CheckCircle, label: 'อัตราเข้าเรียน', value: `${attendancePercentage}%`, gradient: 'from-purple-500 to-purple-600' },
     { icon: BookOpen, label: 'ชั้นปี', value: `ปี ${student?.year || '-'}`, gradient: 'from-orange-500 to-orange-600' },
   ];
@@ -227,77 +339,112 @@ const StudentDashboard = () => {
     );
   }
 
+  const timeInfo = getTimeOfDayInfo(currentTime);
+
   return (
     <StudentLayout title="แดชบอร์ดนักศึกษา">
-      {/* Welcome Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 rounded-2xl p-6 md:p-8 mb-8 text-white">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-        <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2" />
+      {/* Welcome Banner — Glassmorphism Style (Same as Teacher/Admin) */}
+      <div className="relative overflow-hidden rounded-3xl mb-8 border border-slate-200/80 dark:border-white/10 shadow-lg shadow-slate-200/50 dark:shadow-none bg-white/50 dark:bg-slate-950/45 backdrop-blur-2xl ">
+        {/* Background: Frosted glass in light mode, sleek dark mesh in dark mode */}
+        <div className="absolute inset-0 bg-gradient-to-br from-white/40 via-white/20 to-white/30 dark:from-indigo-950/30 dark:via-purple-950/20 dark:to-slate-950/30 backdrop-blur-2xl" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(139,21,56,0.12),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(139,21,56,0.25),transparent_60%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,rgba(59,130,246,0.08),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_bottom_left,rgba(59,130,246,0.1),transparent_60%)]" />
+        {/* Time-of-day animated atmosphere in the banner background */}
+        <TimeOfDayBannerBackdrop date={currentTime} variant="adaptive" />
+        {/* Noise texture */}
+        <div className="absolute inset-0 opacity-[0.03] bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJhIiB4PSIwIiB5PSIwIj48ZmVUdXJidWxlbmNlIGJhc2VGcmVxdWVuY3k9Ii43NSIgc3RpdGNoVGlsZXM9InN0aXRjaCIgdHlwZT0iZnJhY3RhbE5vaXNlIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbHRlcj0idXJsKCNhKSIgb3BhY2l0eT0iMC4wNSIvPjwvc3ZnPg==')]" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Sparkles size={20} className="text-yellow-300" />
-              <span className="text-emerald-200 text-sm">สวัสดีตอน{currentTime.getHours() < 12 ? 'เช้า' : currentTime.getHours() < 17 ? 'บ่าย' : 'เย็น'}</span>
-            </div>
-            <h2 className="text-2xl md:text-3xl font-bold mb-1">
-              {student ? `${student.first_name} ${student.last_name}` : profile?.full_name || 'นักศึกษา'}
-            </h2>
-            <p className="text-emerald-100/80">
-              {student ? `รหัสนักศึกษา: ${student.student_id}` : 'ยินดีต้อนรับเข้าสู่ระบบ'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-4">
-            {/* Real-time Clock */}
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 text-center">
-              <div className="flex items-center gap-2">
-                <Clock size={18} className="text-emerald-200" />
-                <span className="text-2xl font-mono font-bold">
-                  {currentTime.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                </span>
+        <div className="relative z-10 p-6 md:p-8">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 dark:bg-white/[0.06] border border-primary/25 dark:border-white/[0.08] mb-4 backdrop-blur-md shadow-xs">
+                <TimeOfDayBadgeIcon period={timeInfo.period} size={14} />
+                <span className="text-primary dark:text-white/75 text-xs font-semibold">{timeInfo.greeting}</span>
               </div>
-              <p className="text-xs text-emerald-200 mt-1">
-                {dayMapping[currentTime.getDay()]}ที่ {currentTime.getDate()} {currentTime.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' })}
+              <h2 className="text-2xl md:text-3xl font-bold text-slate-800 dark:text-white mb-1.5 tracking-tight font-prompt">
+                {student ? `${student.first_name} ${student.last_name}` : profile?.full_name || 'นักศึกษา'}
+              </h2>
+              <p className="text-slate-600 dark:text-white/45 text-sm">
+                {student ? `รหัสนักศึกษา: ${student.student_id}` : 'ยินดีต้อนรับเข้าสู่ระบบ'}
               </p>
             </div>
 
-            <Link
-              to="/profile"
-              className="hidden md:flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl px-4 py-3 transition-all"
-            >
-              <span>ดูโปรไฟล์</span>
-              <ArrowRight size={16} />
-            </Link>
-          </div>
-        </div>
+            <div className="flex flex-col items-start md:items-end gap-3">
+              <div className="pl-3">
+                <TimeOfDayPill date={currentTime} variant="adaptive" />
+              </div>
 
-        {/* Current/Next Class Banner */}
-        {currentOrNext && (
-          <div className="relative z-10 mt-6 bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3">
-                <div className={`w-3 h-3 rounded-full ${currentOrNext.status === 'current' ? 'bg-green-400 animate-pulse' : 'bg-yellow-400'}`} />
-                <div>
-                  <p className="text-sm text-emerald-200">
-                    {currentOrNext.status === 'current' ? '🎯 กำลังเรียน' : '⏰ คาบถัดไป'}
+              <div className="flex items-center gap-3 flex-wrap">
+                {/* Real-time Clock */}
+                <div className="bg-white/90 dark:bg-white/[0.06] backdrop-blur-xl border border-slate-300/80 dark:border-white/[0.08] rounded-2xl px-5 py-3 shadow-md shadow-slate-200/50 dark:shadow-none ring-1 ring-slate-900/5 ">
+                  <div className="flex items-center gap-2.5">
+                    <Clock size={16} className="text-primary/70 dark:text-white/30" />
+                    <span className="text-xl font-mono font-bold text-slate-800 dark:text-white tracking-wider">
+                      {currentTime.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-white/35 mt-1 text-right">
+                    {dayMapping[currentTime.getDay()]}ที่ {currentTime.getDate()} {currentTime.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' })}
                   </p>
-                  <p className="font-semibold text-lg">{currentOrNext.entry.subject_name}</p>
                 </div>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-emerald-200">
-                  {currentOrNext.status === 'current' ? 'เหลืออีก' : 'เริ่มในอีก'}
-                </p>
-                <p className="font-bold text-xl">{currentOrNext.remaining} นาที</p>
-              </div>
-              <div className="bg-white/10 rounded-lg px-3 py-2">
-                <p className="text-xs text-emerald-200">ห้องเรียน</p>
-                <p className="font-medium">{currentOrNext.entry.room_name || '-'}</p>
+
+                <button
+                  onClick={() => {
+                    setPasswordError('');
+                    setPasswordModalOpen(true);
+                  }}
+                  className="flex items-center gap-2 bg-white/90 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.12] backdrop-blur-xl rounded-2xl px-4 py-3 transition-all border border-slate-300/80 dark:border-white/[0.08] text-slate-700 dark:text-white/90 text-sm font-medium shadow-sm dark:shadow-none cursor-pointer"
+                >
+                  <KeyRound size={16} className="text-primary dark:text-white/70" />
+                  <span>เปลี่ยนรหัสผ่าน</span>
+                </button>
+
+                <Link
+                  to="/student/documents"
+                  className="flex items-center gap-2 bg-white/90 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.12] backdrop-blur-xl rounded-2xl px-4 py-3 transition-all border border-slate-300/80 dark:border-white/[0.08] text-slate-700 dark:text-white/90 text-sm font-medium shadow-sm dark:shadow-none"
+                >
+                  <FileText size={16} className="text-primary dark:text-white/70" />
+                  <span>เอกสารและคู่มือ</span>
+                </Link>
+
+                <Link
+                  to="/profile"
+                  className="hidden md:flex items-center gap-2 bg-primary/10 dark:bg-white/[0.08] hover:bg-primary/20 dark:hover:bg-white/[0.14] backdrop-blur-xl rounded-2xl px-4 py-3 transition-all border border-primary/20 dark:border-white/[0.1] text-primary dark:text-white text-sm font-medium"
+                >
+                  <span>ดูโปรไฟล์</span>
+                  <ArrowRight size={16} />
+                </Link>
               </div>
             </div>
           </div>
-        )}
+
+          {/* Current/Next Class Banner */}
+          {currentOrNext && (
+            <div className="relative z-10 mt-6 bg-white/85 dark:bg-white/[0.05] backdrop-blur-md rounded-2xl p-4 border border-slate-200/90 dark:border-white/10 ">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-3">
+                  <div className={`w-3 h-3 rounded-full ${currentOrNext.status === 'current' ? 'bg-green-500 animate-pulse' : 'bg-yellow-500'}`} />
+                  <div>
+                    <p className="text-xs text-slate-500 dark:text-white/60">
+                      {currentOrNext.status === 'current' ? 'กำลังเรียน' : 'คาบถัดไป'}
+                    </p>
+                    <p className="font-semibold text-lg text-slate-800 dark:text-white">{currentOrNext.entry.subject_name}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-slate-500 dark:text-white/60">
+                    {currentOrNext.status === 'current' ? 'เหลืออีก' : 'เริ่มในอีก'}
+                  </p>
+                  <p className="font-bold text-xl text-primary dark:text-white">{currentOrNext.remaining} นาที</p>
+                </div>
+                <div className="bg-slate-100/90 dark:bg-white/[0.08] border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 ">
+                  <p className="text-[11px] text-slate-500 dark:text-white/60">ห้องเรียน</p>
+                  <p className="font-medium text-slate-800 dark:text-white">{currentOrNext.entry.room_name || '-'}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Stats Grid */}
@@ -305,7 +452,7 @@ const StudentDashboard = () => {
         {stats.map((stat, index) => (
           <div
             key={index}
-            className="group bg-card rounded-xl p-5 shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1 transition-all duration-300"
+            className="group bg-card rounded-xl p-5 shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/30 hover:-translate-y-1 transition-all duration-300 "
           >
             <div className="flex items-center gap-4">
               <div className={`bg-gradient-to-br ${stat.gradient} w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform`}>
@@ -320,211 +467,95 @@ const StudentDashboard = () => {
         ))}
       </div>
 
-      {/* Gamification: Badges & Achievements */}
-      <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50 mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold flex items-center gap-2">
-            {/* Trophy SVG Icon */}
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" className="text-amber-500">
-              <path d="M12 17V14M12 14C14.2091 14 16 12.2091 16 10V4H8V10C8 12.2091 9.79086 14 12 14Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              <path d="M8 6H5C4.44772 6 4 6.44772 4 7V8C4 9.65685 5.34315 11 7 11H8" stroke="currentColor" strokeWidth="2" />
-              <path d="M16 6H19C19.5523 6 20 6.44772 20 7V8C20 9.65685 18.6569 11 17 11H16" stroke="currentColor" strokeWidth="2" />
-              <path d="M7 21H17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              <path d="M12 17V21" stroke="currentColor" strokeWidth="2" />
-              <path d="M9 21H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-            ความสำเร็จของคุณ
-          </h3>
-          {/* Streak Counter */}
-          {attendanceStats.present > 0 && (
-            <div className="flex items-center gap-2 bg-gradient-to-r from-orange-500 to-red-500 text-white px-4 py-2 rounded-full shadow-lg">
-              {/* Fire SVG Icon */}
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 23C16.1421 23 19.5 19.6421 19.5 15.5C19.5 13.5 18.5 11.5 17 10C16.5 9.5 16 8.5 16 7.5C16 6.5 16.5 5 17 4C14 5 12 8 12 10C12 8 11 6 9 4C9 6 8 8.5 6.5 10C5 11.5 4.5 13.5 4.5 15.5C4.5 19.6421 7.85786 23 12 23Z" />
-                <path d="M12 23C14.2091 23 16 21.2091 16 19C16 17.5 15 16 14 15C13.5 14.5 13 13.5 13 12.5C11 14 10 15.5 10 17C9 16 8.5 14.5 8 13C8 15 8 17 10 19C8.5 18.5 8 18.5 8 19C8 21.2091 9.79086 23 12 23Z" fill="rgba(255,255,255,0.5)" />
-              </svg>
-              <span className="font-bold">{Math.min(attendanceStats.present, 30)} วันติดต่อกัน</span>
+      {/* Official Academic Profile Block */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        {/* Student Digital Badge */}
+        <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/50 relative overflow-hidden flex flex-col justify-between min-h-[220px] ">
+          {/* Card Accent */}
+          <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-bl-full pointer-events-none" />
+          
+          <div>
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-[10px] sm:text-xs font-bold tracking-wider text-secondary uppercase bg-secondary/10 px-2.5 py-1 rounded-full border border-secondary/20">
+                P-BAC Student Card
+              </span>
+              <span className="text-[10px] sm:text-xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+                {student?.status === 'active' || student?.status === 'กำลังศึกษา' ? 'กำลังศึกษา' : 'ปกติ'}
+              </span>
             </div>
-          )}
+            <h3 className="text-xl font-bold text-foreground">
+              {student ? `${student.first_name} ${student.last_name}` : 'ชื่อ-นามสกุล นักศึกษา'}
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">รหัสประจำตัว: {student?.student_id || '-'}</p>
+          </div>
+
+          <div className="pt-4 border-t border-border/50 mt-4 flex items-center justify-between">
+            <div>
+              <p className="text-[10px] text-muted-foreground uppercase font-semibold">ระดับชั้น</p>
+              <p className="text-sm font-semibold text-foreground">ปวช. ชั้นปีที่ {student?.year || 1}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] text-muted-foreground uppercase font-semibold">สาขาวิชา</p>
+              <p className="text-sm font-semibold text-primary">
+                {(() => {
+                  const d = student?.department_id;
+                  const s = student?.student_id || user?.user_metadata?.student_id || '';
+                  if (d === '143dff07-a427-400f-b223-ecf6ffd2bd0d' || d === 'automotive') return 'ช่างยนต์';
+                  if (d === '35d72ebc-12a2-4788-8765-5d394a937c85' || d === 'electronics') return 'อิเล็กทรอนิกส์';
+                  if (d === 'f7ee4cdb-2162-435c-af2a-2336d36d6dd9' || d === 'digital-business' || d === 'DBT') return 'เทคโนโลยีธุรกิจดิจิทัล';
+                  if (d === 'f52ce2e4-0214-4e6a-8787-444a94a06fdc' || d === 'healthcare' || d === 'HSM') return 'การจัดการงานบริการสถานพยาบาล';
+                  if (d === '08112e4b-653e-43d0-bf16-d124cd2bb672' || d === 'accounting' || d === 'ACCT') return 'การบัญชี';
+                  const u = s.toUpperCase();
+                  if (u.startsWith('DBT') || u.startsWith('DIGB')) return 'เทคโนโลยีธุรกิจดิจิทัล';
+                  if (u.startsWith('AUTO')) return 'ช่างยนต์';
+                  if (u.startsWith('ELEC')) return 'อิเล็กทรอนิกส์';
+                  if (u.startsWith('HSM') || u.startsWith('HEAL')) return 'การจัดการงานบริการสถานพยาบาล';
+                  if (u.startsWith('ACCT')) return 'การบัญชี';
+                  return 'เทคโนโลยีธุรกิจดิจิทัล';
+                })()}
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {/* Badge: Perfect Attendance */}
-          <div className={`relative p-4 rounded-xl text-center transition-all ${attendancePercentage >= 100
-            ? 'bg-gradient-to-br from-yellow-400 to-amber-500 text-white shadow-lg scale-105'
-            : 'bg-muted/50 opacity-60'
-            }`}>
-            <div className="w-16 h-16 mx-auto mb-2 flex items-center justify-center">
-              {attendancePercentage >= 100 ? (
-                // Gold Medal SVG
-                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                  <circle cx="24" cy="24" r="20" fill="url(#goldGradient)" stroke="#B8860B" strokeWidth="2" />
-                  <circle cx="24" cy="24" r="15" fill="none" stroke="#FFF5" strokeWidth="2" />
-                  <path d="M20 24L23 27L28 21" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                  <defs>
-                    <linearGradient id="goldGradient" x1="4" y1="4" x2="44" y2="44">
-                      <stop stopColor="#FFD700" />
-                      <stop offset="0.5" stopColor="#FFA500" />
-                      <stop offset="1" stopColor="#FFD700" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-              ) : (
-                // Locked SVG
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-                  <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M8 11V7C8 4.79086 9.79086 3 12 3C14.2091 3 16 4.79086 16 7V11" stroke="currentColor" strokeWidth="2" />
-                  <circle cx="12" cy="16" r="1.5" fill="currentColor" />
-                </svg>
-              )}
+        {/* Academic Details (Advisor & Registrations) */}
+        <div className="lg:col-span-2 bg-card rounded-2xl p-6 shadow-sm border border-border/50 ">
+          <h3 className="text-lg font-bold mb-5 flex items-center gap-2 border-b border-border/40 pb-3 text-foreground">
+            <BookOpen size={18} className="text-primary" />
+            ข้อมูลการเรียนและงานทะเบียน
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm text-foreground">
+            <div className="flex justify-between py-2 border-b border-border/40 last:border-0">
+              <span className="text-muted-foreground">ระดับการศึกษา:</span>
+              <span className="font-semibold">ปวช. (ประกาศนียบัตรวิชาชีพ)</span>
             </div>
-            <p className="font-bold text-sm">เข้าเรียนครบ 100%</p>
-            <p className="text-xs opacity-80 mt-1">
-              {attendancePercentage >= 100 ? 'ปลดล็อกแล้ว!' : `${attendancePercentage}% / 100%`}
-            </p>
-            {attendancePercentage >= 100 && (
-              <div className="absolute -top-2 -right-2 w-7 h-7 bg-white rounded-full shadow-lg flex items-center justify-center">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M8 0L9.5 5.5L15 6L10.5 9.5L12 15L8 11.5L4 15L5.5 9.5L1 6L6.5 5.5L8 0Z" fill="#FFD700" />
-                </svg>
-              </div>
-            )}
-          </div>
-
-          {/* Badge: GPA Star */}
-          <div className={`relative p-4 rounded-xl text-center transition-all ${(student?.gpa || 0) >= 3.5
-            ? 'bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-lg scale-105'
-            : 'bg-muted/50 opacity-60'
-            }`}>
-            <div className="w-16 h-16 mx-auto mb-2 flex items-center justify-center">
-              {(student?.gpa || 0) >= 3.5 ? (
-                // Purple Crystal Star SVG
-                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                  <path d="M24 4L28 18L42 20L31 29L34 44L24 36L14 44L17 29L6 20L20 18L24 4Z" fill="url(#purpleGradient)" stroke="#6B21A8" strokeWidth="1" />
-                  <path d="M24 10L26.5 19L35 20.5L28 26L30 35L24 30L18 35L20 26L13 20.5L21.5 19L24 10Z" fill="rgba(255,255,255,0.3)" />
-                  <defs>
-                    <linearGradient id="purpleGradient" x1="6" y1="4" x2="42" y2="44">
-                      <stop stopColor="#A855F7" />
-                      <stop offset="0.5" stopColor="#7C3AED" />
-                      <stop offset="1" stopColor="#6366F1" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-              ) : (
-                // Locked SVG
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-                  <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M8 11V7C8 4.79086 9.79086 3 12 3C14.2091 3 16 4.79086 16 7V11" stroke="currentColor" strokeWidth="2" />
-                  <circle cx="12" cy="16" r="1.5" fill="currentColor" />
-                </svg>
-              )}
+            <div className="flex justify-between py-2 border-b border-border/40 last:border-0">
+              <span className="text-muted-foreground">อาจารย์ที่ปรึกษา:</span>
+              <span className="font-semibold text-primary">-</span>
             </div>
-            <p className="font-bold text-sm">เกรดยอดเยี่ยม</p>
-            <p className="text-xs opacity-80 mt-1">
-              {(student?.gpa || 0) >= 3.5 ? 'GPA ≥ 3.50' : `GPA ${student?.gpa?.toFixed(2) || '-'} / 3.50`}
-            </p>
-            {(student?.gpa || 0) >= 3.5 && (
-              <div className="absolute -top-2 -right-2 w-7 h-7 bg-white rounded-full shadow-lg flex items-center justify-center">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M8 0L9.5 5.5L15 6L10.5 9.5L12 15L8 11.5L4 15L5.5 9.5L1 6L6.5 5.5L8 0Z" fill="#A855F7" />
-                </svg>
-              </div>
-            )}
-          </div>
-
-          {/* Badge: Punctuality */}
-          <div className={`relative p-4 rounded-xl text-center transition-all ${attendanceStats.late === 0 && attendanceStats.total > 0
-            ? 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg scale-105'
-            : 'bg-muted/50 opacity-60'
-            }`}>
-            <div className="w-16 h-16 mx-auto mb-2 flex items-center justify-center">
-              {attendanceStats.late === 0 && attendanceStats.total > 0 ? (
-                // Teal Clock SVG
-                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                  <circle cx="24" cy="24" r="20" fill="url(#tealGradient)" stroke="#0D9488" strokeWidth="2" />
-                  <circle cx="24" cy="24" r="16" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" />
-                  <path d="M24 14V24L30 28" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                  <circle cx="24" cy="24" r="2" fill="white" />
-                  <defs>
-                    <linearGradient id="tealGradient" x1="4" y1="4" x2="44" y2="44">
-                      <stop stopColor="#10B981" />
-                      <stop offset="1" stopColor="#0D9488" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-              ) : (
-                // Locked SVG
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-                  <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M8 11V7C8 4.79086 9.79086 3 12 3C14.2091 3 16 4.79086 16 7V11" stroke="currentColor" strokeWidth="2" />
-                  <circle cx="12" cy="16" r="1.5" fill="currentColor" />
-                </svg>
-              )}
+            <div className="flex justify-between py-2 border-b border-border/40 last:border-0">
+              <span className="text-muted-foreground">ภาคเรียนปัจจุบัน:</span>
+              <span className="font-semibold">ภาคเรียนที่ 1 ปีการศึกษา 2568</span>
             </div>
-            <p className="font-bold text-sm">ตรงต่อเวลา</p>
-            <p className="text-xs opacity-80 mt-1">
-              {attendanceStats.late === 0 && attendanceStats.total > 0 ? 'ไม่เคยมาสาย!' : `มาสาย ${attendanceStats.late} ครั้ง`}
-            </p>
-            {attendanceStats.late === 0 && attendanceStats.total > 0 && (
-              <div className="absolute -top-2 -right-2 w-7 h-7 bg-white rounded-full shadow-lg flex items-center justify-center">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M8 0L9.5 5.5L15 6L10.5 9.5L12 15L8 11.5L4 15L5.5 9.5L1 6L6.5 5.5L8 0Z" fill="#10B981" />
-                </svg>
-              </div>
-            )}
-          </div>
-
-          {/* Badge: First Steps */}
-          <div className={`relative p-4 rounded-xl text-center transition-all ${student?.year === 1
-            ? 'bg-gradient-to-br from-pink-500 to-rose-600 text-white shadow-lg scale-105'
-            : 'bg-muted/50 opacity-60'
-            }`}>
-            <div className="w-16 h-16 mx-auto mb-2 flex items-center justify-center">
-              {student?.year === 1 ? (
-                // Pink Shooting Star SVG
-                <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-                  <path d="M30 8L33 18L43 20L35 26L37 36L30 30L23 36L25 26L17 20L27 18L30 8Z" fill="url(#pinkGradient)" stroke="#DB2777" strokeWidth="1" />
-                  <path d="M8 40L18 30" stroke="url(#trailGradient)" strokeWidth="3" strokeLinecap="round" />
-                  <path d="M12 44L20 36" stroke="url(#trailGradient)" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
-                  <path d="M4 36L14 26" stroke="url(#trailGradient)" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
-                  <defs>
-                    <linearGradient id="pinkGradient" x1="17" y1="8" x2="43" y2="36">
-                      <stop stopColor="#EC4899" />
-                      <stop offset="1" stopColor="#F43F5E" />
-                    </linearGradient>
-                    <linearGradient id="trailGradient" x1="4" y1="26" x2="20" y2="44">
-                      <stop stopColor="#FDE68A" />
-                      <stop offset="1" stopColor="#F472B6" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-              ) : (
-                // Locked SVG
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-                  <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="2" />
-                  <path d="M8 11V7C8 4.79086 9.79086 3 12 3C14.2091 3 16 4.79086 16 7V11" stroke="currentColor" strokeWidth="2" />
-                  <circle cx="12" cy="16" r="1.5" fill="currentColor" />
-                </svg>
-              )}
+            <div className="flex justify-between py-2 border-b border-border/40 last:border-0">
+              <span className="text-muted-foreground">สถานภาพนักศึกษา:</span>
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400">ปกติ (ลงทะเบียนครบถ้วน)</span>
             </div>
-            <p className="font-bold text-sm">ดาวรุ่ง</p>
-            <p className="text-xs opacity-80 mt-1">
-              {student?.year === 1 ? 'นักศึกษาปี 1' : 'สำหรับปี 1 เท่านั้น'}
-            </p>
-            {student?.year === 1 && (
-              <div className="absolute -top-2 -right-2 w-7 h-7 bg-white rounded-full shadow-lg flex items-center justify-center">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M8 0L9.5 5.5L15 6L10.5 9.5L12 15L8 11.5L4 15L5.5 9.5L1 6L6.5 5.5L8 0Z" fill="#EC4899" />
-                </svg>
-              </div>
-            )}
+            <div className="flex justify-between py-2 border-b border-border/40 last:border-0">
+              <span className="text-muted-foreground">วันเข้าศึกษา:</span>
+              <span className="font-semibold">16 พฤษภาคม 2568</span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-border/40 last:border-0">
+              <span className="text-muted-foreground">สิทธิ์การกู้เรียน (กยศ.):</span>
+              <span className="font-semibold">กู้เรียนปกติ</span>
+            </div>
           </div>
         </div>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Today's Schedule */}
-        <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50">
+        <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50 ">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold flex items-center gap-2">
               <Calendar size={20} className="text-primary" />
@@ -588,16 +619,16 @@ const StudentDashboard = () => {
               })}
             </div>
           ) : (
-            <div className="text-center py-12">
+            <div className="text-center py-12 ">
               <Calendar size={48} className="mx-auto text-muted-foreground/30 mb-3" />
               <p className="text-muted-foreground">ไม่มีคาบเรียนวันนี้</p>
-              <p className="text-sm text-muted-foreground/70 mt-1">พักผ่อนให้เต็มที่นะครับ 😊</p>
+              <p className="text-sm text-muted-foreground/70 mt-1">พักผ่อนให้เต็มที่นะครับ</p>
             </div>
           )}
         </div>
 
         {/* Attendance Summary with Circular Progress */}
-        <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50">
+        <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50 ">
           <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <CheckCircle size={20} className="text-primary" />
             สรุปการเข้าเรียน
@@ -640,7 +671,7 @@ const StudentDashboard = () => {
       {/* Mini Calendar & GPA Trend Row */}
       <div className="grid lg:grid-cols-2 gap-6 mt-6">
         {/* Mini Calendar Widget */}
-        <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50">
+        <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50 ">
           <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <Calendar size={20} className="text-primary" />
             ปฏิทิน
@@ -701,7 +732,7 @@ const StudentDashboard = () => {
                   days.push(
                     <button
                       key={day}
-                      className={`h-8 w-8 mx-auto rounded-full flex items-center justify-center text-sm transition-all ${isCurrentMonth && day === today
+                      className={`h-8 w-8 mx-auto rounded-full flex items-center justify-center text-sm transition-all ${isCurrentMonth && isToday
                         ? 'bg-primary text-white font-bold shadow-lg'
                         : isWeekend
                           ? 'text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30'
@@ -733,7 +764,7 @@ const StudentDashboard = () => {
         </div>
 
         {/* GPA Trend Chart */}
-        <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50">
+        <div className="bg-card rounded-xl p-6 shadow-sm border border-border/50 ">
           <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <TrendingUp size={20} className="text-primary" />
             พัฒนาการ GPA
@@ -743,48 +774,56 @@ const StudentDashboard = () => {
             <div className="flex items-center justify-between p-4 bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl">
               <div>
                 <p className="text-sm text-muted-foreground">GPA ปัจจุบัน</p>
-                <p className="text-3xl font-bold text-primary">{student?.gpa?.toFixed(2) || '-'}</p>
+                <p className="text-3xl font-bold text-primary">{formatGpa(currentGpa)}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  {currentGpa === null ? 'ยังไม่มีผลการเรียน (เกรดเริ่มต้น 0.00)' : 'คำนวณจากผลการเรียนที่ประกาศแล้ว'}
+                </p>
               </div>
-              <div className="text-right">
-                <p className="text-sm text-muted-foreground">เป้าหมาย</p>
-                <p className="text-2xl font-bold text-emerald-600">3.50</p>
+            </div>
+
+            {/* GPA by semester — real rows from the grades table */}
+            {semesterGpaSeries.length > 0 ? (
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground font-medium">GPA รายภาค</p>
+                {semesterGpaSeries.map((item, index) => {
+                  const barColors = ['bg-blue-500', 'bg-emerald-500', 'bg-primary', 'bg-purple-500'];
+                  return (
+                    <div key={item.label} className="space-y-1">
+                      <div className="flex items-center justify-between text-sm">
+                        <span>{item.label}</span>
+                        <span className="font-bold">{item.gpa.toFixed(2)}</span>
+                      </div>
+                      <div className="h-3 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className={`h-full ${barColors[index % barColors.length]} rounded-full transition-all duration-1000`}
+                          style={{ width: `${(item.gpa / 4) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-muted/50 text-sm text-muted-foreground">
+                ยังไม่มีผลการเรียน — GPA เริ่มต้น 0.00 และจะแสดงเมื่ออาจารย์บันทึกผลการเรียนแล้ว
+              </div>
+            )}
 
-            {/* Simple Bar Chart */}
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground font-medium">GPA รายภาค</p>
-
-              {/* Semester Bars */}
-              {[
-                { semester: 'ภาค 1/67', gpa: 2.15, color: 'bg-blue-500' },
-                { semester: 'ภาค 2/67', gpa: 2.36, color: 'bg-emerald-500' },
-                { semester: 'ภาค 1/68', gpa: student?.gpa || 2.36, color: 'bg-primary' },
-              ].map((item, index) => (
-                <div key={index} className="space-y-1">
-                  <div className="flex items-center justify-between text-sm">
-                    <span>{item.semester}</span>
-                    <span className="font-bold">{item.gpa.toFixed(2)}</span>
-                  </div>
-                  <div className="h-3 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${item.color} rounded-full transition-all duration-1000`}
-                      style={{ width: `${(item.gpa / 4) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Trend Indicator */}
-            <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/30 rounded-lg">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="text-emerald-600">
-                <path d="M10 16V4M10 4L5 9M10 4L15 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="text-sm text-emerald-700 dark:text-emerald-400">
-                GPA เพิ่มขึ้น <span className="font-bold">+0.21</span> จากภาคก่อน
-              </span>
-            </div>
+            {/* Trend Indicator — only when at least two semesters have grades */}
+            {gpaDelta !== null && (
+              <div className={`flex items-center gap-2 p-3 rounded-lg ${gpaDelta > 0 ? 'bg-emerald-50 dark:bg-emerald-950/30' : gpaDelta < 0 ? 'bg-amber-50 dark:bg-amber-950/30' : 'bg-muted/50'}`}>
+                <TrendingUp size={18} className={gpaDelta > 0 ? 'text-emerald-600' : gpaDelta < 0 ? 'text-amber-600' : 'text-muted-foreground'} />
+                <span className="text-sm">
+                  {gpaDelta > 0 ? (
+                    <>GPA เพิ่มขึ้น <span className="font-bold">+{gpaDelta.toFixed(2)}</span> จากภาคก่อน</>
+                  ) : gpaDelta < 0 ? (
+                    <>GPA ลดลง <span className="font-bold">{gpaDelta.toFixed(2)}</span> จากภาคก่อน</>
+                  ) : (
+                    <>GPA คงที่จากภาคก่อน</>
+                  )}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -802,35 +841,149 @@ const StudentDashboard = () => {
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {latestNews.map((news) => (
-              <div
-                key={news.id}
-                className="group bg-card rounded-xl overflow-hidden shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/30 transition-all duration-300 flex flex-col"
-              >
-                {news.image_url && (
-                  <div className="h-40 overflow-hidden">
-                    <img
-                      src={news.image_url}
+            {latestNews.map((news) => {
+              const parsed = parseNewsMedia(news.image_url);
+              const parsedCat = parseNewsCategory(news.category, news.title, news.content);
+              return (
+                <div
+                  key={news.id}
+                  className="group bg-card rounded-xl overflow-hidden shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/30 transition-all duration-300 flex flex-col "
+                >
+                  {parsed.coverUrl && (
+                    <MediaDisplay
+                      src={parsed.coverUrl}
                       alt={news.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      mode="card"
+                      gallery={parsed.gallery}
+                      aspectRatioClass="h-40"
                     />
+                  )}
+                  <div className="p-4 flex-1 flex flex-col">
+                    <span className="text-[10px] font-medium px-2 py-0.5 bg-primary/10 text-primary rounded-full mb-2 inline-block w-fit">
+                      {parsedCat.mainCategory}
+                    </span>
+                    <h4 className="font-bold text-sm mb-1 line-clamp-1 group-hover:text-primary transition-colors">{news.title}</h4>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-3 flex-1">{news.content}</p>
+                    <p className="text-[10px] text-muted-foreground mt-auto">
+                      {new Date(news.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </p>
                   </div>
-                )}
-                <div className="p-4 flex-1 flex flex-col">
-                  <span className="text-[10px] font-medium px-2 py-0.5 bg-primary/10 text-primary rounded-full mb-2 inline-block w-fit">
-                    {news.category || 'ทั่วไป'}
-                  </span>
-                  <h4 className="font-bold text-sm mb-1 line-clamp-1 group-hover:text-primary transition-colors">{news.title}</h4>
-                  <p className="text-xs text-muted-foreground line-clamp-2 mb-3 flex-1">{news.content}</p>
-                  <p className="text-[10px] text-muted-foreground mt-auto">
-                    {new Date(news.created_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  </p>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
+      {/* Change Password Dialog */}
+      <Dialog open={passwordModalOpen} onOpenChange={setPasswordModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-primary font-prompt">
+              <KeyRound className="w-5 h-5 text-primary" />
+              เปลี่ยนรหัสผ่านเข้าสู่ระบบ
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-800/60 rounded-xl p-3 text-xs text-blue-800 dark:text-blue-200 space-y-1">
+              <div><strong>รหัสนักศึกษา:</strong> {student?.student_id || user?.user_metadata?.student_id}</div>
+              <div>กรุณาระบุรหัสผ่านปัจจุบัน และกำหนดรหัสผ่านใหม่ที่ต้องการ</div>
+            </div>
+
+            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-200">
+              <span className="font-semibold">ข้อควรทราบ:</span> เพื่อความปลอดภัย เมื่อเปลี่ยนรหัสผ่านสำเร็จ ระบบจะนำท่านออกจากระบบทันที เพื่อให้ท่านเข้าสู่ระบบใหม่ด้วยรหัสผ่านใหม่
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="old-pass" className="flex items-center justify-between text-xs font-semibold">
+                  <span>รหัสผ่านเดิม หรือ ข้อมูลยืนยันตัวตน</span>
+                  <span className="text-[11px] font-normal text-emerald-600 dark:text-emerald-400">ใช้อีเมล หรือ เลขบัตร ปชช. แทนได้</span>
+                </Label>
+                <div className="relative mt-1">
+                  <Input
+                    id="old-pass"
+                    type={showOldPass ? 'text' : 'password'}
+                    value={passwordForm.oldPassword}
+                    onChange={(e) => setPasswordForm(p => ({ ...p, oldPassword: e.target.value }))}
+                    placeholder="รหัสผ่านปัจจุบัน หรือ อีเมล หรือ เลขบัตร ปชช. 13 หลัก"
+                    className="pr-10 "
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowOldPass(!showOldPass)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    title={showOldPass ? "ซ่อนข้อความ" : "แสดงข้อความ"}
+                  >
+                    {showOldPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-1.5 flex items-start gap-1">
+                  <span className="text-amber-600 dark:text-amber-400 font-bold shrink-0">จำรหัสเดิมไม่ได้?</span>
+                  <span>สามารถกรอก <strong>อีเมลที่ลงทะเบียน</strong> หรือ <strong>เลขบัตรประชาชน 13 หลัก</strong> เพื่อยืนยันตัวตนแทนได้</span>
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="new-pass">รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)</Label>
+                <div className="relative mt-1">
+                  <Input
+                    id="new-pass"
+                    type={showNewPass ? 'text' : 'password'}
+                    value={passwordForm.newPassword}
+                    onChange={(e) => setPasswordForm(p => ({ ...p, newPassword: e.target.value }))}
+                    placeholder="ระบุรหัสผ่านใหม่"
+                    className="pr-10 "
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPass(!showNewPass)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showNewPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="confirm-pass">ยืนยันรหัสผ่านใหม่</Label>
+                <Input
+                  id="confirm-pass"
+                  type="password"
+                  value={passwordForm.confirmPassword}
+                  onChange={(e) => setPasswordForm(p => ({ ...p, confirmPassword: e.target.value }))}
+                  placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง"
+                  className="mt-1 "
+                />
+              </div>
+            </div>
+
+            {passwordError && (
+              <p className="text-xs text-red-600 font-medium">{passwordError}</p>
+            )}
+
+            <div className="flex gap-2 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPasswordModalOpen(false);
+                  setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+                  setPasswordError('');
+                }}
+                className="flex-1"
+              >
+                ยกเลิก
+              </Button>
+              <Button
+                onClick={handleChangePassword}
+                disabled={isSubmittingPassword}
+                className="flex-1 bg-primary hover:bg-primary/90 text-white font-medium"
+              >
+                {isSubmittingPassword ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่านใหม่'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </StudentLayout>
   );
 };

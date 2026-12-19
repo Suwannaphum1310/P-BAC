@@ -12,48 +12,54 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "p-4 bg-white rounded-xl border-2 border-[hsl(0,100%,20%)] shadow-xl",
+        " p-4 text-popover-foreground rounded-xl",
         className
       )}
       classNames={{
         months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
         month: "space-y-4",
         caption: "flex justify-center pt-1 relative items-center mb-2",
-        caption_label: "text-base font-bold text-[hsl(0,100%,20%)]",
+        caption_label: "text-base font-bold text-[#8b0000] dark:text-slate-100",
+        caption_dropdowns: "flex justify-center gap-1.5",
+        dropdown:
+          "rounded-md border border-border bg-popover text-popover-foreground px-2 py-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary",
+        dropdown_month: "inline-flex items-center",
+        dropdown_year: "inline-flex items-center",
         nav: "space-x-1 flex items-center",
         nav_button: cn(
           buttonVariants({ variant: "outline" }),
-          "h-8 w-8 bg-[hsl(0,100%,20%)]/10 p-0 hover:bg-[hsl(0,100%,20%)] hover:text-white border-[hsl(0,100%,20%)]/30 transition-all duration-200",
+          "h-8 w-8 bg-primary/10 text-[#8b0000] dark:bg-slate-800/80 dark:text-slate-100 p-0 hover:bg-[#8b0000] dark:hover:bg-primary hover:text-white border-[#8b0000]/30 dark:border-slate-700 transition-all duration-200",
         ),
         nav_button_previous: "absolute left-1",
         nav_button_next: "absolute right-1",
         table: "w-full border-collapse",
         head_row: "flex",
-        head_cell: "text-[hsl(0,100%,20%)] rounded-md w-10 font-bold text-xs uppercase",
+        head_cell: "text-[#8b0000] dark:text-[#FFD166] rounded-md w-10 font-bold text-xs uppercase",
         row: "flex w-full mt-1",
         cell: cn(
           "h-10 w-10 text-center text-sm p-0 relative rounded-lg",
-          "[&:has([aria-selected])]:bg-[hsl(0,100%,20%)]/10",
+          "[&:has([aria-selected])]:bg-primary/15",
           "focus-within:relative focus-within:z-20"
         ),
         day: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-10 w-10 p-0 font-medium hover:bg-[hsl(0,100%,20%)]/20 hover:text-[hsl(0,100%,20%)] transition-all duration-200 rounded-lg"
+          "h-10 w-10 p-0 font-medium text-popover-foreground hover:bg-primary/20 hover:text-[#8b0000] dark:hover:text-white transition-all duration-200 rounded-lg aria-selected:opacity-100"
         ),
         day_range_end: "day-range-end",
         day_selected:
-          "!bg-[hsl(0,100%,20%)] !text-white hover:!bg-[hsl(0,100%,25%)] hover:!text-white focus:!bg-[hsl(0,100%,20%)] focus:!text-white font-bold shadow-lg",
-        day_today: "bg-[hsl(51,100%,50%)] text-[hsl(0,100%,20%)] font-bold ring-2 ring-[hsl(0,100%,20%)]/30",
+          "!bg-[#8b0000] dark:!bg-primary !text-white hover:!bg-[#6b0000] dark:hover:!bg-[#FFD166] hover:!text-white focus:!bg-[#8b0000] dark:focus:!bg-primary focus:!text-white font-bold shadow-lg",
+        day_today:
+          "bg-[hsl(51,100%,50%)] text-[#8b0000] dark:bg-amber-500/25 dark:text-amber-300 font-bold ring-2 ring-[#8b0000]/30 dark:ring-amber-400/50",
         day_outside:
-          "day-outside text-gray-300 opacity-50 aria-selected:bg-[hsl(0,100%,20%)]/30 aria-selected:text-gray-400",
-        day_disabled: "text-gray-300 opacity-30",
-        day_range_middle: "aria-selected:bg-[hsl(0,100%,20%)]/10 aria-selected:text-[hsl(0,100%,20%)]",
+          "day-outside !text-muted-foreground opacity-50 aria-selected:bg-primary/30 aria-selected:!text-muted-foreground",
+        day_disabled: "!text-muted-foreground opacity-30",
+        day_range_middle: "aria-selected:bg-primary/15 aria-selected:text-popover-foreground",
         day_hidden: "invisible",
         ...classNames,
       }}
       components={{
-        IconLeft: ({ ..._props }) => <ChevronLeft className="h-5 w-5 text-[hsl(0,100%,20%)]" />,
-        IconRight: ({ ..._props }) => <ChevronRight className="h-5 w-5 text-[hsl(0,100%,20%)]" />,
+        IconLeft: () => <ChevronLeft className="h-5 w-5 text-current" />,
+        IconRight: () => <ChevronRight className="h-5 w-5 text-current" />,
       }}
       {...props}
     />

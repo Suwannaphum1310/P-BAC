@@ -46,7 +46,8 @@ export const useExcelExport = () => {
     XLSX.utils.book_append_sheet(workbook, worksheet, options.sheetName || 'Sheet1');
 
     // Save the file
-    XLSX.writeFile(workbook, `${options.filename}.xlsx`);
+    const safeName = (options.filename || 'export').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim();
+    XLSX.writeFile(workbook, `${safeName}.xlsx`);
   };
 
   const exportScheduleToExcel = (

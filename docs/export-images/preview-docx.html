@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>P-BAC Portal docx preview</title>
+<style>
+  html,body{margin:0;padding:0;background:#eef2f7;font-family:system-ui,sans-serif}
+  #status{padding:10px 16px;font-size:12px;color:#475569}
+  #container{padding:12px}
+  .docx-wrapper{background:#eef2f7 !important;padding:0 !important}
+  .docx-wrapper>section.docx{box-shadow:0 2px 12px rgba(15,23,42,.16);margin:0 auto 16px !important}
+</style>
+</head>
+<body>
+<div id="status">กำลังโหลดไฟล์…</div>
+<div id="container"></div>
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://unpkg.com/docx-preview@0.3.6/dist/docx-preview.min.js"></script>
+<script>
+(async () => {
+  const status = document.getElementById('status');
+  try {
+    const res = await fetch('DFD-P-BAC-Portal.docx');
+    const buf = await res.arrayBuffer();
+    await docx.renderAsync(buf, document.getElementById('container'), null, {
+      className: 'docx',
+      inWrapper: true,
+      breakPages: true,
+      ignoreLastRenderedPageBreak: false,
+      experimental: true,
+      useBase64URL: true,
+    });
+    status.textContent = 'แสดงผลแล้ว — ' + document.querySelectorAll('section.docx').length + ' หน้า';
+  } catch (e) {
+    status.textContent = 'ผิดพลาด: ' + e;
+  }
+})();
+</script>
+</body>
+</html>

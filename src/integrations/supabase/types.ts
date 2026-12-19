@@ -96,8 +96,10 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          must_change_password: boolean
           phone: string | null
           position: string | null
+          status: string
           updated_at: string
           user_id: string
         }
@@ -107,8 +109,10 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          must_change_password?: boolean
           phone?: string | null
           position?: string | null
+          status?: string
           updated_at?: string
           user_id: string
         }
@@ -118,10 +122,78 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          must_change_password?: boolean
           phone?: string | null
           position?: string | null
+          status?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      programs: {
+        Row: {
+          careers_en: string[]
+          careers_th: string[]
+          created_at: string
+          description_en: string | null
+          description_th: string | null
+          display_order: number
+          icon: string
+          id: string
+          is_published: boolean
+          levels: string[]
+          name_en: string | null
+          name_th: string
+          skills_en: string[]
+          skills_th: string[]
+          slug: string
+          tagline_en: string | null
+          tagline_th: string | null
+          theme: string
+          updated_at: string
+        }
+        Insert: {
+          careers_en?: string[]
+          careers_th?: string[]
+          created_at?: string
+          description_en?: string | null
+          description_th?: string | null
+          display_order?: number
+          icon?: string
+          id?: string
+          is_published?: boolean
+          levels?: string[]
+          name_en?: string | null
+          name_th: string
+          skills_en?: string[]
+          skills_th?: string[]
+          slug: string
+          tagline_en?: string | null
+          tagline_th?: string | null
+          theme?: string
+          updated_at?: string
+        }
+        Update: {
+          careers_en?: string[]
+          careers_th?: string[]
+          created_at?: string
+          description_en?: string | null
+          description_th?: string | null
+          display_order?: number
+          icon?: string
+          id?: string
+          is_published?: boolean
+          levels?: string[]
+          name_en?: string | null
+          name_th?: string
+          skills_en?: string[]
+          skills_th?: string[]
+          slug?: string
+          tagline_en?: string | null
+          tagline_th?: string | null
+          theme?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -236,6 +308,7 @@ export type Database = {
           birth_date: string | null
           created_at: string
           department_id: string | null
+          education_level: string | null
           email: string | null
           enrollment_date: string | null
           first_name: string
@@ -254,6 +327,7 @@ export type Database = {
           birth_date?: string | null
           created_at?: string
           department_id?: string | null
+          education_level?: string | null
           email?: string | null
           enrollment_date?: string | null
           first_name: string
@@ -272,6 +346,7 @@ export type Database = {
           birth_date?: string | null
           created_at?: string
           department_id?: string | null
+          education_level?: string | null
           email?: string | null
           enrollment_date?: string | null
           first_name?: string
@@ -296,28 +371,40 @@ export type Database = {
       }
       subjects: {
         Row: {
+          category: string
           code: string
           created_at: string
+          credits: number
           department_id: string | null
           id: string
           name: string
+          teacher_name: string | null
           updated_at: string
+          year: number | null
         }
         Insert: {
+          category?: string
           code: string
           created_at?: string
+          credits?: number
           department_id?: string | null
           id?: string
           name: string
+          teacher_name?: string | null
           updated_at?: string
+          year?: number | null
         }
         Update: {
+          category?: string
           code?: string
           created_at?: string
+          credits?: number
           department_id?: string | null
           id?: string
           name?: string
+          teacher_name?: string | null
           updated_at?: string
+          year?: number | null
         }
         Relationships: [
           {
@@ -331,31 +418,61 @@ export type Database = {
       }
       teachers: {
         Row: {
+          avatar_url: string | null
+          bio: string | null
           created_at: string
           department_id: string | null
+          display_order: number | null
+          education: string | null
           email: string | null
+          employee_code: string | null
           id: string
+          is_active: boolean | null
           name: string
           phone: string | null
+          position: string | null
+          specialization: string | null
+          status: string
           updated_at: string
+          user_id: string | null
         }
         Insert: {
+          avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           department_id?: string | null
+          display_order?: number | null
+          education?: string | null
           email?: string | null
+          employee_code?: string | null
           id?: string
+          is_active?: boolean | null
           name: string
           phone?: string | null
+          position?: string | null
+          specialization?: string | null
+          status?: string
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
+          avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           department_id?: string | null
+          display_order?: number | null
+          education?: string | null
           email?: string | null
+          employee_code?: string | null
           id?: string
+          is_active?: boolean | null
           name?: string
           phone?: string | null
+          position?: string | null
+          specialization?: string | null
+          status?: string
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -367,13 +484,69 @@ export type Database = {
           },
         ]
       }
+      academic_calendar: {
+        Row: {
+          academic_year: number
+          category: string
+          color: string | null
+          created_at: string
+          date_display: string
+          description: string | null
+          display_order: number
+          end_date: string | null
+          id: string
+          is_published: boolean
+          semester: string
+          start_date: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          academic_year?: number
+          category?: string
+          color?: string | null
+          created_at?: string
+          date_display: string
+          description?: string | null
+          display_order?: number
+          end_date?: string | null
+          id?: string
+          is_published?: boolean
+          semester?: string
+          start_date?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          academic_year?: number
+          category?: string
+          color?: string | null
+          created_at?: string
+          date_display?: string
+          description?: string | null
+          display_order?: number
+          end_date?: string | null
+          id?: string
+          is_published?: boolean
+          semester?: string
+          start_date?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       grades: {
         Row: {
           academic_year: number
+          analysis: number | null
+          conduct: number | null
           created_at: string
+          credits: number | null
           grade_letter: string | null
           grade_point: number | null
           id: string
+          max_score: number
+          score: number | null
           semester: number
           student_id: string
           subject_id: string
@@ -381,10 +554,15 @@ export type Database = {
         }
         Insert: {
           academic_year: number
+          analysis?: number | null
+          conduct?: number | null
           created_at?: string
+          credits?: number | null
           grade_letter?: string | null
           grade_point?: number | null
           id?: string
+          max_score?: number
+          score?: number | null
           semester: number
           student_id: string
           subject_id: string
@@ -392,10 +570,15 @@ export type Database = {
         }
         Update: {
           academic_year?: number
+          analysis?: number | null
+          conduct?: number | null
           created_at?: string
+          credits?: number | null
           grade_letter?: string | null
           grade_point?: number | null
           id?: string
+          max_score?: number
+          score?: number | null
           semester?: number
           student_id?: string
           subject_id?: string
@@ -418,15 +601,73 @@ export type Database = {
           },
         ]
       }
+      hero_slides: {
+        Row: {
+          button_label_en: string | null
+          button_label_th: string | null
+          button_url: string | null
+          created_at: string
+          display_order: number
+          duration_ms: number
+          id: string
+          is_published: boolean
+          media_url: string
+          subtitle_en: string | null
+          subtitle_th: string | null
+          title_en: string | null
+          title_th: string | null
+          transition: string
+          updated_at: string
+        }
+        Insert: {
+          button_label_en?: string | null
+          button_label_th?: string | null
+          button_url?: string | null
+          created_at?: string
+          display_order?: number
+          duration_ms?: number
+          id?: string
+          is_published?: boolean
+          media_url: string
+          subtitle_en?: string | null
+          subtitle_th?: string | null
+          title_en?: string | null
+          title_th?: string | null
+          transition?: string
+          updated_at?: string
+        }
+        Update: {
+          button_label_en?: string | null
+          button_label_th?: string | null
+          button_url?: string | null
+          created_at?: string
+          display_order?: number
+          duration_ms?: number
+          id?: string
+          is_published?: boolean
+          media_url?: string
+          subtitle_en?: string | null
+          subtitle_th?: string | null
+          title_en?: string | null
+          title_th?: string | null
+          transition?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       news: {
         Row: {
           author_id: string | null
           category: string | null
           content: string
           created_at: string
+          facebook_embed: string | null
+          facebook_post_id: string | null
+          facebook_post_url: string | null
           id: string
           image_url: string | null
           is_published: boolean
+          source: string
           title: string
           updated_at: string
         }
@@ -435,9 +676,13 @@ export type Database = {
           category?: string | null
           content: string
           created_at?: string
+          facebook_embed?: string | null
+          facebook_post_id?: string | null
+          facebook_post_url?: string | null
           id?: string
           image_url?: string | null
           is_published?: boolean
+          source?: string
           title: string
           updated_at?: string
         }
@@ -446,9 +691,13 @@ export type Database = {
           category?: string | null
           content?: string
           created_at?: string
+          facebook_embed?: string | null
+          facebook_post_id?: string | null
+          facebook_post_url?: string | null
           id?: string
           image_url?: string | null
           is_published?: boolean
+          source?: string
           title?: string
           updated_at?: string
         }
@@ -483,11 +732,340 @@ export type Database = {
         }
         Relationships: []
       }
+      applications: {
+        Row: {
+          id: string
+          created_at: string
+          status: string
+          course: string
+          education_level: string | null
+          prefix: string
+          first_name: string
+          last_name: string
+          id_card: string
+          birth_date: string
+          phone: string
+          email: string | null
+          line_id: string | null
+          facebook: string | null
+          address: string
+          parent_name: string
+          parent_relation: string
+          parent_phone: string
+          parent_occupation: string | null
+          chronic_disease: string | null
+          allergies: string | null
+          previous_school: string
+          gpa: number
+          graduation_year: string
+          photo_url: string | null
+          id_card_file_url: string | null
+          house_reg_file_url: string | null
+          transcript_file_url: string | null
+          medical_cert_file_url: string | null
+          parent_id_file_url: string | null
+        }
+        Insert: {
+          id?: string
+          created_at?: string
+          status?: string
+          course: string
+          education_level?: string | null
+          prefix: string
+          first_name: string
+          last_name: string
+          id_card: string
+          birth_date: string
+          phone: string
+          email?: string | null
+          line_id?: string | null
+          facebook?: string | null
+          address: string
+          parent_name: string
+          parent_relation: string
+          parent_phone: string
+          parent_occupation?: string | null
+          chronic_disease?: string | null
+          allergies?: string | null
+          previous_school: string
+          gpa: number
+          graduation_year: string
+          photo_url?: string | null
+          id_card_file_url?: string | null
+          house_reg_file_url?: string | null
+          transcript_file_url?: string | null
+          medical_cert_file_url?: string | null
+          parent_id_file_url?: string | null
+        }
+        Update: {
+          id?: string
+          created_at?: string
+          status?: string
+          course?: string
+          education_level?: string | null
+          prefix?: string
+          first_name?: string
+          last_name?: string
+          id_card?: string
+          birth_date?: string
+          phone?: string
+          email?: string | null
+          line_id?: string | null
+          facebook?: string | null
+          address?: string
+          parent_name?: string
+          parent_relation?: string
+          parent_phone?: string
+          parent_occupation?: string | null
+          chronic_disease?: string | null
+          allergies?: string | null
+          previous_school?: string
+          gpa?: number
+          graduation_year?: string
+          photo_url?: string | null
+          id_card_file_url?: string | null
+          house_reg_file_url?: string | null
+          transcript_file_url?: string | null
+          medical_cert_file_url?: string | null
+          parent_id_file_url?: string | null
+        }
+        Relationships: []
+      }
+      application_trash: {
+        Row: {
+          id: string
+          application_id: string
+          data: Json
+          deleted_at: string
+          deleted_by: string | null
+          deletion_reason: string | null
+        }
+        Insert: {
+          id?: string
+          application_id: string
+          data: Json
+          deleted_at?: string
+          deleted_by?: string | null
+          deletion_reason?: string | null
+        }
+        Update: {
+          id?: string
+          application_id?: string
+          data?: Json
+          deleted_at?: string
+          deleted_by?: string | null
+          deletion_reason?: string | null
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          id: string
+          user_id: string
+          title: string
+          message: string
+          type: string
+          link: string | null
+          read: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          title: string
+          message: string
+          type?: string
+          link?: string | null
+          read?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          title?: string
+          message?: string
+          type?: string
+          link?: string | null
+          read?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
+      documents: {
+        Row: {
+          id: string
+          title_th: string
+          title_en: string
+          category: string
+          format: string
+          size: string
+          updated_date: string
+          desc_th: string
+          desc_en: string
+          content_th: string[]
+          file_url: string | null
+          file_name: string | null
+          file_type: string | null
+          is_published: boolean
+          uploaded_by: string | null
+          download_count: number
+          is_custom: boolean
+          display_order: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          title_th: string
+          title_en?: string
+          category?: string
+          format?: string
+          size?: string
+          updated_date?: string
+          desc_th?: string
+          desc_en?: string
+          content_th?: string[]
+          file_url?: string | null
+          file_name?: string | null
+          file_type?: string | null
+          is_published?: boolean
+          uploaded_by?: string | null
+          download_count?: number
+          is_custom?: boolean
+          display_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          title_th?: string
+          title_en?: string
+          category?: string
+          format?: string
+          size?: string
+          updated_date?: string
+          desc_th?: string
+          desc_en?: string
+          content_th?: string[]
+          file_url?: string | null
+          file_name?: string | null
+          file_type?: string | null
+          is_published?: boolean
+          uploaded_by?: string | null
+          download_count?: number
+          is_custom?: boolean
+          display_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      document_downloads: {
+        Row: {
+          id: string
+          document_id: string
+          document_title: string
+          format: string
+          download_type: string
+          user_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          document_id: string
+          document_title?: string
+          format?: string
+          download_type?: string
+          user_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          document_id?: string
+          document_title?: string
+          format?: string
+          download_type?: string
+          user_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      student_login: {
+        Args: { _identifier: string; _password: string }
+        Returns: Json
+      }
+      student_profile: {
+        Args: { _token: string }
+        Returns: Json
+      }
+      student_update_profile: {
+        Args: { _token: string; _patch: Json }
+        Returns: Json
+      }
+      student_change_password: {
+        Args: { _token: string; _old_password: string; _new_password: string }
+        Returns: Json
+      }
+      student_forgot_password: {
+        Args: { _student_id: string; _verification: string; _new_password: string }
+        Returns: Json
+      }
+      student_logout: {
+        Args: { _token: string }
+        Returns: undefined
+      }
+      admin_set_student_password: {
+        Args: { _student_db_id: string; _new_password: string }
+        Returns: Json
+      }
+      admin_issue_student_session: {
+        Args: { _student_db_id: string }
+        Returns: Json
+      }
+      admin_student_credential_status: {
+        Args: { _student_db_id: string }
+        Returns: Json
+      }
+      check_application_status: {
+        Args: { _id_card: string }
+        Returns: Json
+      }
+      submit_application: {
+        Args: { _payload: Json }
+        Returns: Json
+      }
+      public_identifier_role: {
+        Args: { _identifier: string }
+        Returns: string | null
+      }
+      public_college_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      notify_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _title: string
+          _message: string
+          _type?: string
+          _link?: string | null
+        }
+        Returns: number
+      }
+      register_document_download: {
+        Args: {
+          _document_id: string
+          _download_type?: string
+          _document_title?: string
+          _document_format?: string
+        }
+        Returns: undefined
+      }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import AdminLayout from '@/components/AdminLayout';
-import { BookOpen, Plus, Search, Edit, Trash2, Loader2 } from 'lucide-react';
+import { BookOpen, Plus, Search, Edit, Trash2, Loader2, FileDown } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,12 +8,19 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { usePdfExport } from '@/hooks/usePdfExport';
+import { useExcelExport } from '@/hooks/useExcelExport';
+import { SUBJECT_CATEGORY_LABELS, extractErrorMessage, isMissingGradeSchemaError, type SubjectCategory } from '@/utils/gradeUtils';
 
 interface Subject {
   id: string;
   name: string;
   code: string;
   department_id: string | null;
+  credits: number;
+  category: SubjectCategory;
+  teacher_name: string | null;
+  year: number | null;
 }
 
 interface Department {
@@ -24,6 +31,8 @@ interface Department {
 
 const AdminSubjects = () => {
   const { toast } = useToast();
+  const { exportTableToPdf } = usePdfExport();
+  const { exportTableToExcel } = useExcelExport();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,6 +46,10 @@ const AdminSubjects = () => {
     name: '',
     code: '',
     department_id: '',
+    credits: '3',
+    category: 'basic' as SubjectCategory,
+    teacher_name: '',
+    year: '',
   });
 
   useEffect(() => {
@@ -54,7 +67,7 @@ const AdminSubjects = () => {
       if (subjectsRes.error) throw subjectsRes.error;
       if (deptsRes.error) throw deptsRes.error;
 
-      setSubjects(subjectsRes.data || []);
+      setSubjects((subjectsRes.data || []) as Subject[]);
       setDepartments(deptsRes.data || []);
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -75,10 +88,22 @@ const AdminSubjects = () => {
         name: subject.name,
         code: subject.code,
         department_id: subject.department_id || '',
+        credits: String(subject.credits ?? 3),
+        category: (subject.category as SubjectCategory) || 'basic',
+        teacher_name: subject.teacher_name || '',
+        year: subject.year ? String(subject.year) : '',
       });
     } else {
       setSelectedSubject(null);
-      setFormData({ name: '', code: '', department_id: '' });
+      setFormData({
+        name: '',
+        code: '',
+        department_id: '',
+        credits: '3',
+        category: 'basic',
+        teacher_name: '',
+        year: '',
+      });
     }
     setIsModalOpen(true);
   };
@@ -99,6 +124,10 @@ const AdminSubjects = () => {
         name: formData.name.trim(),
         code: formData.code.trim(),
         department_id: formData.department_id || null,
+        credits: Number(formData.credits) >= 0 ? Number(formData.credits) : 3,
+        category: formData.category,
+        teacher_name: formData.teacher_name.trim() || null,
+        year: formData.year ? Number(formData.year) : null,
       };
 
       if (selectedSubject) {
@@ -116,11 +145,17 @@ const AdminSubjects = () => {
 
       setIsModalOpen(false);
       fetchData();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving subject:', error);
+      const message = extractErrorMessage(error);
+      const missingGradeColumns = isMissingGradeSchemaError(message);
       toast({
         title: "เกิดข้อผิดพลาด",
-        description: error.message?.includes('duplicate') ? "รหัสวิชานี้มีอยู่แล้ว" : "ไม่สามารถบันทึกข้อมูลได้",
+        description: message.includes('duplicate')
+          ? "รหัสวิชานี้มีอยู่แล้ว"
+          : missingGradeColumns
+            ? "ยังไม่ได้รัน migration ระบบเกรด: กรุณารัน supabase/migrations/20261203_grade_system_numeric.sql"
+            : "ไม่สามารถบันทึกข้อมูลได้",
         variant: "destructive",
       });
     } finally {
@@ -173,15 +208,87 @@ const AdminSubjects = () => {
 
   return (
     <AdminLayout>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
           <BookOpen className="text-primary" size={28} />
           <h1 className="text-2xl font-semibold text-foreground">จัดการรายวิชา</h1>
         </div>
-        <Button onClick={() => handleOpenModal()} className="gap-2">
-          <Plus size={18} />
-          เพิ่มวิชา
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={filteredSubjects.length === 0}
+            onClick={async () => {
+              await exportTableToPdf(
+                filteredSubjects.map((s, idx) => ({
+                  no: idx + 1,
+                  code: s.code,
+                  name: s.name,
+                  department: getDepartmentName(s.department_id),
+                  credits: s.credits ?? 3,
+                  category: SUBJECT_CATEGORY_LABELS[(s.category as SubjectCategory) || 'basic'],
+                  teacher: s.teacher_name || '-',
+                })),
+                [
+                  { header: 'ลำดับ', key: 'no' },
+                  { header: 'รหัสวิชา', key: 'code' },
+                  { header: 'ชื่อวิชา', key: 'name' },
+                  { header: 'สาขาวิชา', key: 'department' },
+                  { header: 'หน่วยกิต', key: 'credits' },
+                  { header: 'หมวดวิชา', key: 'category' },
+                  { header: 'ครูผู้สอน', key: 'teacher' },
+                ],
+                {
+                  title: 'รายวิชาทั้งหมด (P-BAC)',
+                  subtitle: `จำนวน ${filteredSubjects.length} รายวิชา`,
+                  filename: 'subjects_list',
+                }
+              );
+              toast({ title: 'Export สำเร็จ', description: 'ดาวน์โหลดไฟล์ PDF เรียบร้อย' });
+            }}
+            className="gap-2"
+          >
+            <FileDown size={16} />
+            PDF
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={filteredSubjects.length === 0}
+            onClick={() => {
+              exportTableToExcel(
+                filteredSubjects.map((s, idx) => ({
+                  no: idx + 1,
+                  code: s.code,
+                  name: s.name,
+                  department: getDepartmentName(s.department_id),
+                  credits: s.credits ?? 3,
+                  category: SUBJECT_CATEGORY_LABELS[(s.category as SubjectCategory) || 'basic'],
+                  teacher: s.teacher_name || '-',
+                })),
+                [
+                  { header: 'ลำดับ', key: 'no' },
+                  { header: 'รหัสวิชา', key: 'code' },
+                  { header: 'ชื่อวิชา', key: 'name' },
+                  { header: 'สาขาวิชา', key: 'department' },
+                  { header: 'หน่วยกิต', key: 'credits' },
+                  { header: 'หมวดวิชา', key: 'category' },
+                  { header: 'ครูผู้สอน', key: 'teacher' },
+                ],
+                { filename: 'subjects_list', sheetName: 'Subjects' }
+              );
+              toast({ title: 'Export สำเร็จ', description: 'ดาวน์โหลดไฟล์ Excel เรียบร้อย' });
+            }}
+            className="gap-2"
+          >
+            <FileDown size={16} />
+            Excel
+          </Button>
+          <Button onClick={() => handleOpenModal()} className="gap-2">
+            <Plus size={18} />
+            เพิ่มวิชา
+          </Button>
+        </div>
       </div>
 
       <div className="relative mb-6 max-w-md">
@@ -190,11 +297,11 @@ const AdminSubjects = () => {
           placeholder="ค้นหาด้วยรหัส หรือชื่อวิชา..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="pl-10"
+          className="pl-10 "
         />
       </div>
 
-      <div className="bg-background rounded-xl shadow-sm border border-border overflow-hidden">
+      <div className="bg-background rounded-xl shadow-sm border border-border overflow-hidden ">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted/50">
@@ -202,13 +309,16 @@ const AdminSubjects = () => {
                 <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">รหัสวิชา</th>
                 <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">ชื่อวิชา</th>
                 <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">สาขา</th>
+                <th className="text-center px-4 py-3 text-sm font-medium text-muted-foreground">หน่วยกิต</th>
+                <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">หมวดวิชา</th>
+                <th className="text-left px-4 py-3 text-sm font-medium text-muted-foreground">ครูผู้สอน</th>
                 <th className="text-center px-4 py-3 text-sm font-medium text-muted-foreground">จัดการ</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {filteredSubjects.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="text-center py-8 text-muted-foreground">
+                  <td colSpan={7} className="text-center py-8 text-muted-foreground">
                     {searchTerm ? 'ไม่พบข้อมูลวิชาที่ค้นหา' : 'ยังไม่มีข้อมูลวิชา'}
                   </td>
                 </tr>
@@ -218,6 +328,16 @@ const AdminSubjects = () => {
                     <td className="px-4 py-3 text-sm font-medium">{subject.code}</td>
                     <td className="px-4 py-3 text-sm">{subject.name}</td>
                     <td className="px-4 py-3 text-sm">{getDepartmentName(subject.department_id)}</td>
+                    <td className="px-4 py-3 text-sm text-center tabular-nums">{Number(subject.credits ?? 3).toFixed(1)}</td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full border border-border bg-muted/50 px-2 py-0.5 text-xs">
+                        {SUBJECT_CATEGORY_LABELS[(subject.category as SubjectCategory) || 'basic']}
+                      </span>
+                      {subject.year ? (
+                        <span className="ml-1.5 text-xs text-muted-foreground">ปี {subject.year}</span>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3 text-sm">{subject.teacher_name || '-'}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-center gap-2">
                         <Button variant="ghost" size="sm" onClick={() => handleOpenModal(subject)} className="text-blue-600 hover:text-blue-700 hover:bg-blue-50">
@@ -239,23 +359,37 @@ const AdminSubjects = () => {
       <p className="mt-4 text-sm text-muted-foreground">ทั้งหมด {filteredSubjects.length} วิชา</p>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{selectedSubject ? 'แก้ไขข้อมูลวิชา' : 'เพิ่มวิชาใหม่'}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div>
-              <Label htmlFor="code">รหัสวิชา *</Label>
-              <Input id="code" value={formData.code} onChange={(e) => setFormData({ ...formData, code: e.target.value })} placeholder="เช่น MTH101" className="mt-1" />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="code">รหัสวิชา *</Label>
+                <Input id="code" value={formData.code} onChange={(e) => setFormData({ ...formData, code: e.target.value })} placeholder="เช่น MTH101" className="mt-1 " />
+              </div>
+              <div>
+                <Label htmlFor="credits">หน่วยกิต</Label>
+                <Input
+                  id="credits"
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  value={formData.credits}
+                  onChange={(e) => setFormData({ ...formData, credits: e.target.value })}
+                  className="mt-1 tabular-nums"
+                />
+              </div>
             </div>
             <div>
               <Label htmlFor="name">ชื่อวิชา *</Label>
-              <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="เช่น คณิตศาสตร์พื้นฐาน" className="mt-1" />
+              <Input id="name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="เช่น คณิตศาสตร์พื้นฐาน" className="mt-1 " />
             </div>
             <div>
               <Label htmlFor="department">สาขา</Label>
               <Select value={formData.department_id} onValueChange={(value) => setFormData({ ...formData, department_id: value })}>
-                <SelectTrigger className="mt-1">
+                <SelectTrigger className="mt-1 ">
                   <SelectValue placeholder="เลือกสาขา (ถ้ามี)" />
                 </SelectTrigger>
                 <SelectContent>
@@ -264,6 +398,51 @@ const AdminSubjects = () => {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>หมวดวิชา</Label>
+                <Select
+                  value={formData.category}
+                  onValueChange={(value) => setFormData({ ...formData, category: value as SubjectCategory })}
+                >
+                  <SelectTrigger className="mt-1 ">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="basic">วิชาพื้นฐาน</SelectItem>
+                    <SelectItem value="additional">วิชาเพิ่มเติม</SelectItem>
+                    <SelectItem value="activity">วิชากิจกรรม</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>ชั้นปีที่เปิดสอน</Label>
+                <Select
+                  value={formData.year || 'all'}
+                  onValueChange={(value) => setFormData({ ...formData, year: value === 'all' ? '' : value })}
+                >
+                  <SelectTrigger className="mt-1 ">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">ทุกชั้นปี</SelectItem>
+                    <SelectItem value="1">ปี 1</SelectItem>
+                    <SelectItem value="2">ปี 2</SelectItem>
+                    <SelectItem value="3">ปี 3</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="teacher_name">ครูผู้สอน</Label>
+              <Input
+                id="teacher_name"
+                value={formData.teacher_name}
+                onChange={(e) => setFormData({ ...formData, teacher_name: e.target.value })}
+                placeholder="ชื่อครูผู้สอน (แสดงในรายงาน ปพ.6)"
+                className="mt-1 "
+              />
             </div>
           </div>
           <DialogFooter>

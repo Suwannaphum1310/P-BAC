@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { ClipboardCheck, Loader2, Check, X, Clock, AlertCircle, Search } from 'lucide-react';
+import { ClipboardCheck, Loader2, Check, X, Clock, AlertCircle, Search, FileDown, FileSpreadsheet } from 'lucide-react';
 import TeacherLayout from '@/components/TeacherLayout';
 import { Button } from '@/components/ui/button';
+import { usePdfExport } from '@/hooks/usePdfExport';
+import { useExcelExport } from '@/hooks/useExcelExport';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -43,6 +45,8 @@ interface AttendanceRecord {
 const TeacherAttendance = () => {
   const { profile, user } = useAuth();
   const { toast } = useToast();
+  const { exportAttendanceToPdf } = usePdfExport();
+  const { exportAttendanceToExcel } = useExcelExport();
   const [students, setStudents] = useState<Student[]>([]);
   const [scheduleEntries, setScheduleEntries] = useState<ScheduleEntry[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -55,6 +59,8 @@ const TeacherAttendance = () => {
 
   useEffect(() => {
     fetchData();
+    const timer = setTimeout(() => setLoading(false), 1500);
+    return () => clearTimeout(timer);
   }, [profile]);
 
   useEffect(() => {
@@ -64,13 +70,11 @@ const TeacherAttendance = () => {
   }, [selectedDate, selectedSchedule]);
 
   const fetchData = async () => {
-    if (!profile) return;
-
-    setLoading(true);
     try {
+      const teacherName = profile?.full_name || '';
       const [deptsRes, schedulesRes, studentsRes] = await Promise.all([
         supabase.from('departments').select('*'),
-        supabase.from('schedule_entries').select('*').eq('teacher_name', profile.full_name),
+        supabase.from('schedule_entries').select('*').eq('teacher_name', teacherName),
         supabase.from('students').select('*').eq('status', 'active'),
       ]);
 
@@ -83,7 +87,7 @@ const TeacherAttendance = () => {
         setSelectedSchedule(schedulesRes.data[0].id);
       }
     } catch (error) {
-      console.error('Error fetching data:', error);
+      console.error('Error fetching data in TeacherAttendance:', error);
     } finally {
       setLoading(false);
     }
@@ -146,21 +150,20 @@ const TeacherAttendance = () => {
       await fetchAttendance();
       toast({ title: "บันทึกสำเร็จ" });
 
-      // Get student's user_id from profiles and notify them
+      // Notify student if they also have a linked Supabase auth user_id (live attendance feed covers student_accounts automatically)
       const student = students.find(s => s.id === studentId);
-      if (student && selectedEntry?.subject_name) {
-        // Find the student's user_id from students table
-        const { data: studentData } = await supabase
+      if (student && selectedEntry?.subject_name && (status === 'present' || status === 'late' || status === 'absent')) {
+        const { data: studentProfile } = await supabase
           .from('profiles')
-          .select('id')
-          .eq('full_name', `${student.first_name} ${student.last_name}`)
-          .single();
+          .select('user_id')
+          .eq('full_name', `${student.first_name} ${student.last_name}`.trim())
+          .maybeSingle();
 
-        if (studentData?.id) {
-          notifyAttendanceMarked(
-            studentData.id,
+        if (studentProfile?.user_id) {
+          void notifyAttendanceMarked(
+            studentProfile.user_id,
             selectedEntry.subject_name,
-            status as 'present' | 'late' | 'absent'
+            status
           );
         }
       }
@@ -225,12 +228,54 @@ const TeacherAttendance = () => {
     );
   }
 
+  const handleExportAttendancePdf = async () => {
+    if (!selectedEntry || filteredStudents.length === 0) {
+      toast({ title: 'ไม่มีข้อมูลเช็คชื่อสำหรับส่งออก', variant: 'destructive' });
+      return;
+    }
+    await exportAttendanceToPdf(
+      filteredStudents,
+      attendance,
+      selectedEntry.subject_name || 'รายวิชา',
+      selectedDate,
+      getDepartmentName(selectedEntry.department_id)
+    );
+    toast({ title: 'ดาวน์โหลด PDF รายงานการเข้าเรียนสำเร็จ' });
+  };
+
+  const handleExportAttendanceExcel = () => {
+    if (!selectedEntry || filteredStudents.length === 0) {
+      toast({ title: 'ไม่มีข้อมูลเช็คชื่อสำหรับส่งออก', variant: 'destructive' });
+      return;
+    }
+    exportAttendanceToExcel(
+      filteredStudents,
+      attendance,
+      selectedEntry.subject_name || 'รายวิชา',
+      selectedDate,
+      getDepartmentName(selectedEntry.department_id)
+    );
+    toast({ title: 'ดาวน์โหลด Excel รายงานการเข้าเรียนสำเร็จ' });
+  };
+
   return (
     <TeacherLayout title="บันทึกการเข้าเรียน">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <ClipboardCheck className="text-emerald-600" size={28} />
-        <h1 className="text-2xl font-semibold text-foreground">บันทึกการเข้าเรียน</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3">
+          <ClipboardCheck className="text-emerald-600" size={28} />
+          <h1 className="text-2xl font-semibold text-foreground">บันทึกการเข้าเรียน</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={handleExportAttendancePdf} className="gap-1.5">
+            <FileDown size={15} />
+            ดาวน์โหลด PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleExportAttendanceExcel} className="gap-1.5">
+            <FileSpreadsheet size={15} />
+            ดาวน์โหลด Excel
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -242,13 +287,13 @@ const TeacherAttendance = () => {
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="mt-1"
+            className="mt-1 "
           />
         </div>
         <div>
           <Label htmlFor="schedule">วิชา/คาบ</Label>
           <Select value={selectedSchedule} onValueChange={setSelectedSchedule}>
-            <SelectTrigger className="mt-1">
+            <SelectTrigger className="mt-1 ">
               <SelectValue placeholder="เลือกวิชา" />
             </SelectTrigger>
             <SelectContent>
@@ -269,7 +314,7 @@ const TeacherAttendance = () => {
               placeholder="ค้นหาด้วยรหัส หรือชื่อ..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 "
             />
           </div>
         </div>
@@ -300,7 +345,7 @@ const TeacherAttendance = () => {
       </div>
 
       {/* Student List */}
-      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden ">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted/50">

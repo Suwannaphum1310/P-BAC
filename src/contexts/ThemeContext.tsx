@@ -10,15 +10,37 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+const resolveActualTheme = (targetTheme: Theme): 'light' | 'dark' => {
+    if (targetTheme === 'system') {
+        if (typeof window !== 'undefined') {
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        return 'dark';
+    }
+    return targetTheme === 'light' ? 'light' : 'dark';
+};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const [theme, setTheme] = useState<Theme>(() => {
         if (typeof window !== 'undefined') {
-            return (localStorage.getItem('theme') as Theme) || 'system';
+            if (!localStorage.getItem('pbac_theme_v2')) {
+                const existing = localStorage.getItem('theme');
+                if (!existing || existing === 'system') {
+                    localStorage.setItem('theme', 'dark');
+                }
+                localStorage.setItem('pbac_theme_v2', '1');
+            }
+            const saved = localStorage.getItem('theme') as Theme | null;
+            if (saved === 'light' || saved === 'dark' || saved === 'system') {
+                return saved;
+            }
         }
-        return 'system';
+        return 'dark';
     });
 
-    const [actualTheme, setActualTheme] = useState<'light' | 'dark'>('light');
+    const [actualTheme, setActualTheme] = useState<'light' | 'dark'>(() =>
+        resolveActualTheme(theme)
+    );
 
     useEffect(() => {
         const root = window.document.documentElement;

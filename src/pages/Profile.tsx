@@ -1,11 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import AdminLayout from '@/components/AdminLayout';
 import StudentLayout from '@/components/StudentLayout';
-import TeacherLayout from '@/components/TeacherLayout';
 import { Camera, Save, Loader2, ArrowLeft, Crop, X, Check, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -88,10 +86,9 @@ function centerAspectCrop(mediaWidth: number, mediaHeight: number, aspect: numbe
 
 const ProfilePageContent = () => {
     const navigate = useNavigate();
-    const { profile, user, role, updateProfile, uploadAvatar } = useAuth();
+    const { profile, role, updateProfile, uploadAvatar } = useAuth();
     const { toast } = useToast();
     const imgRef = useRef<HTMLImageElement>(null);
-    const [studentName, setStudentName] = useState<string | null>(null);
 
     const [formData, setFormData] = useState({
         full_name: '',
@@ -114,41 +111,29 @@ const ProfilePageContent = () => {
     const [rotate, setRotate] = useState(0);
 
     useEffect(() => {
-        // Fetch student name from students table for student role
-        const fetchStudentName = async () => {
-            if (role === 'student' && user?.email) {
-                try {
-                    const { data } = await supabase
-                        .from('students')
-                        .select('first_name, last_name')
-                        .eq('email', user.email)
-                        .maybeSingle();
-                    if (data) {
-                        setStudentName(`${data.first_name} ${data.last_name}`);
-                    }
-                } catch (err) {
-                    console.error('Error fetching student name:', err);
-                }
-            }
-        };
-        fetchStudentName();
-    }, [user, role]);
-
-    useEffect(() => {
         if (profile) {
             setFormData({
-                full_name: studentName || profile.full_name || '',
+                full_name: profile.full_name || '',
                 position: profile.position || '',
                 email: profile.email || '',
                 phone: profile.phone || '',
             });
             setPreviewImage(profile.avatar_url || null);
         }
-    }, [profile, studentName]);
+    }, [profile]);
 
     const onSelectFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
+            if (file.size > 5 * 1024 * 1024) {
+                toast({
+                    title: "ไฟล์ขนาดใหญ่เกินไป",
+                    description: "กรุณาเลือกไฟล์รูปภาพขนาดไม่เกิน 5 MB",
+                    variant: "destructive",
+                });
+                e.target.value = '';
+                return;
+            }
             // Check if file is GIF - upload directly to preserve animation
             if (file.type === 'image/gif') {
                 setIsUploading(true);
@@ -158,7 +143,7 @@ const ProfilePageContent = () => {
                 if (error) {
                     toast({
                         title: "เกิดข้อผิดพลาด",
-                        description: "ไม่สามารถอัปโหลดรูปภาพได้",
+                        description: error.message || "ไม่สามารถอัปโหลดรูปภาพได้",
                         variant: "destructive",
                     });
                 } else if (url) {
@@ -205,7 +190,7 @@ const ProfilePageContent = () => {
             if (error) {
                 toast({
                     title: "เกิดข้อผิดพลาด",
-                    description: "ไม่สามารถอัปโหลดรูปภาพได้",
+                    description: error.message || "ไม่สามารถอัปโหลดรูปภาพได้",
                     variant: "destructive",
                 });
             } else if (url) {
@@ -242,46 +227,32 @@ const ProfilePageContent = () => {
     };
 
     const handleSaveClick = () => {
+        if (!formData.full_name.trim()) {
+            toast({
+                title: "ข้อมูลไม่ครบถ้วน",
+                description: "กรุณากรอกชื่อ-นามสกุล",
+                variant: "destructive",
+            });
+            return;
+        }
         setConfirmDialogOpen(true);
     };
 
     const handleConfirmSave = async () => {
         setConfirmDialogOpen(false);
         setIsSaving(true);
+
         const { error } = await updateProfile({
-            full_name: formData.full_name,
-            position: formData.position,
-            email: formData.email,
-            phone: formData.phone,
+            full_name: formData.full_name.trim(),
+            ...(role !== 'student' ? { position: formData.position.trim() } : {}),
+            email: formData.email.trim(),
+            phone: formData.phone.trim(),
         });
-
-        // Also update students table if user is a student
-        if (!error && role === 'student' && user?.email) {
-            const nameParts = formData.full_name.trim().split(' ');
-            const firstName = nameParts[0] || '';
-            const lastName = nameParts.slice(1).join(' ') || '';
-
-            const { error: studentError } = await supabase
-                .from('students')
-                .update({ first_name: firstName, last_name: lastName })
-                .eq('email', user.email);
-
-            if (studentError) {
-                console.error('Error updating students table:', studentError);
-            } else {
-                // Update local state so useEffect doesn't revert
-                setStudentName(formData.full_name);
-                // Notify other components (e.g., StudentLayout header) to refresh
-                window.dispatchEvent(new CustomEvent('student-name-updated', {
-                    detail: { name: formData.full_name }
-                }));
-            }
-        }
 
         if (error) {
             toast({
                 title: "เกิดข้อผิดพลาด",
-                description: "ไม่สามารถบันทึกข้อมูลได้",
+                description: error.message || "ไม่สามารถบันทึกข้อมูลได้",
                 variant: "destructive",
             });
         } else {
@@ -293,13 +264,15 @@ const ProfilePageContent = () => {
         setIsSaving(false);
     };
 
-    const displayName = studentName || profile?.full_name || 'ผู้ใช้งาน';
-    const initials = displayName
-        ? displayName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
-        : 'U';
+    const displayName = profile?.full_name || 'ผู้ใช้งาน';
+    const displayParts = displayName.trim().split(/\s+/).filter(Boolean);
+    const initials =
+        displayParts.length >= 2
+            ? `${(displayParts[0].replace(/^(อาจารย์|ผศ\.ดร\.|รศ\.ดร\.|ดร\.|อ\.)/, '').trim() || displayParts[0]).charAt(0)}${displayParts[1].charAt(0)}`.toUpperCase()
+            : displayName.trim().substring(0, 2).toUpperCase() || 'U';
 
     return (
-        <div className="max-w-2xl mx-auto space-y-8 animate-fade-in">
+        <div className="max-w-2xl mx-auto space-y-8 animate-fade-in relative z-10">
             {/* Back Button */}
             <button
                 onClick={() => navigate(-1)}
@@ -309,7 +282,7 @@ const ProfilePageContent = () => {
                 <span>ย้อนกลับ</span>
             </button>
 
-            <div className="bg-background rounded-2xl shadow-sm border border-border p-8">
+            <div className="bg-background/85 backdrop-blur-xl rounded-2xl shadow-sm border border-border p-8 ">
                 <div className="flex flex-col items-center gap-6 mb-8">
                     <div className="relative group">
                         <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-muted relative">
@@ -350,7 +323,7 @@ const ProfilePageContent = () => {
                             id="full_name"
                             value={formData.full_name}
                             onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                            className="py-6"
+                            className="py-6 "
                         />
                     </div>
 
@@ -360,7 +333,8 @@ const ProfilePageContent = () => {
                             id="position"
                             value={formData.position}
                             onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                            className="py-6"
+                            disabled={role === 'student'}
+                            className="py-6 "
                         />
                     </div>
 
@@ -372,7 +346,7 @@ const ProfilePageContent = () => {
                                 type="email"
                                 value={formData.email}
                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                className="py-6"
+                                className="py-6 "
                             />
                         </div>
                         <div className="grid gap-2">
@@ -382,7 +356,7 @@ const ProfilePageContent = () => {
                                 type="tel"
                                 value={formData.phone}
                                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                className="py-6"
+                                className="py-6 "
                             />
                         </div>
                     </div>
@@ -517,19 +491,11 @@ const ProfilePageContent = () => {
 const Profile = () => {
     const { role } = useAuth();
 
-    if (role === 'admin') {
+    if (role === 'admin' || role === 'teacher') {
         return (
             <AdminLayout title="โปรไฟล์ส่วนตัว">
                 <ProfilePageContent />
             </AdminLayout>
-        );
-    }
-
-    if (role === 'teacher') {
-        return (
-            <TeacherLayout title="โปรไฟล์ส่วนตัว">
-                <ProfilePageContent />
-            </TeacherLayout>
         );
     }
 

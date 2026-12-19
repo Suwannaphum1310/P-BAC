@@ -1,0 +1,14 @@
+// No-op stub for `virtual:pwa-register` in Electron desktop builds where VitePWA is disabled.
+export interface RegisterSWOptions {
+  immediate?: boolean;
+  onNeedRefresh?: () => void;
+  onOfflineReady?: () => void;
+  onRegistered?: (registration: ServiceWorkerRegistration | undefined) => void;
+  onRegisteredSW?: (swUrl: string, registration: ServiceWorkerRegistration | undefined) => void;
+  onRegisterError?: (error: unknown) => void;
+}
+
+export function registerSW(_options?: RegisterSWOptions) {
+  return async (_reloadPage?: boolean) => {};
+}
+

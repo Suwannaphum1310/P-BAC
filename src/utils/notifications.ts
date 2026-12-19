@@ -10,6 +10,8 @@ interface CreateNotificationParams {
     link?: string;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Create a notification for a single user
  */
@@ -20,8 +22,10 @@ export async function createNotification({
     type,
     link,
 }: CreateNotificationParams): Promise<boolean> {
+    if (!UUID_REGEX.test(userId)) return false;
+
     try {
-        const { error } = await (supabase as any)
+        const { error } = await supabase
             .from('notifications')
             .insert({
                 user_id: userId,
@@ -52,10 +56,11 @@ export async function createNotificationForUsers(
     type: NotificationType,
     link?: string
 ): Promise<boolean> {
-    if (userIds.length === 0) return true;
+    const validIds = [...new Set(userIds)].filter((id) => UUID_REGEX.test(id));
+    if (validIds.length === 0) return true;
 
     try {
-        const notifications = userIds.map(userId => ({
+        const notifications = validIds.map(userId => ({
             user_id: userId,
             title,
             message,
@@ -63,7 +68,7 @@ export async function createNotificationForUsers(
             link: link || null,
         }));
 
-        const { error } = await (supabase as any)
+        const { error } = await supabase
             .from('notifications')
             .insert(notifications);
 
@@ -79,7 +84,8 @@ export async function createNotificationForUsers(
 }
 
 /**
- * Create notification for all users with a specific role
+ * Create notification for all users with a specific role.
+ * Uses the notify_role RPC so the browser never reads user_roles directly.
  */
 export async function notifyAllStudents(
     title: string,
@@ -87,20 +93,30 @@ export async function notifyAllStudents(
     type: NotificationType = 'announcement',
     link?: string
 ): Promise<boolean> {
-    try {
-        // Get all student user IDs from profiles where role is student
-        const { data: students, error: fetchError } = await supabase
-            .from('profiles')
-            .select('id')
-            .eq('role', 'student');
+    return notifyRole('student', title, message, type, link);
+}
 
-        if (fetchError) {
-            console.error('Error fetching students:', fetchError);
+async function notifyRole(
+    role: 'admin' | 'teacher' | 'student',
+    title: string,
+    message: string,
+    type: NotificationType,
+    link?: string
+): Promise<boolean> {
+    try {
+        const { error } = await supabase.rpc('notify_role', {
+            _role: role,
+            _title: title,
+            _message: message,
+            _type: type,
+            _link: link ?? null,
+        });
+
+        if (error) {
+            console.error(`Error notifying ${role}:`, error);
             return false;
         }
-
-        const userIds = students?.map(s => s.id).filter(Boolean) as string[];
-        return await createNotificationForUsers(userIds, title, message, type, link);
+        return true;
     } catch (error) {
         console.error('Error:', error);
         return false;
@@ -116,24 +132,7 @@ export async function notifyAllAdmins(
     type: NotificationType = 'info',
     link?: string
 ): Promise<boolean> {
-    try {
-        // Get all admin user IDs
-        const { data: admins, error: fetchError } = await supabase
-            .from('profiles')
-            .select('id')
-            .eq('role', 'admin');
-
-        if (fetchError) {
-            console.error('Error fetching admins:', fetchError);
-            return false;
-        }
-
-        const userIds = admins?.map(a => a.id) || [];
-        return await createNotificationForUsers(userIds, title, message, type, link);
-    } catch (error) {
-        console.error('Error:', error);
-        return false;
-    }
+    return notifyRole('admin', title, message, type, link);
 }
 
 /**
@@ -145,24 +144,7 @@ export async function notifyAllTeachers(
     type: NotificationType = 'info',
     link?: string
 ): Promise<boolean> {
-    try {
-        // Get all teacher user IDs
-        const { data: teachers, error: fetchError } = await supabase
-            .from('profiles')
-            .select('id')
-            .eq('role', 'teacher');
-
-        if (fetchError) {
-            console.error('Error fetching teachers:', fetchError);
-            return false;
-        }
-
-        const userIds = teachers?.map(t => t.id) || [];
-        return await createNotificationForUsers(userIds, title, message, type, link);
-    } catch (error) {
-        console.error('Error:', error);
-        return false;
-    }
+    return notifyRole('teacher', title, message, type, link);
 }
 
 // ================== Specific Event Notifications ==================
@@ -174,7 +156,7 @@ export async function notifyNewAnnouncement(
     newsTitle: string,
     newsId?: string
 ): Promise<void> {
-    const title = '📢 ประกาศใหม่';
+    const title = 'ประกาศใหม่';
     const message = newsTitle;
     const link = newsId ? `/news` : '/news';
 
@@ -186,20 +168,6 @@ export async function notifyNewAnnouncement(
 }
 
 /**
- * Notify admins when new application is submitted
- */
-export async function notifyNewApplication(
-    applicantName: string,
-    applicationId?: string
-): Promise<void> {
-    const title = '📝 ใบสมัครใหม่';
-    const message = `${applicantName} ได้ส่งใบสมัครเข้าเรียน`;
-    const link = '/dashboard/applications';
-
-    await notifyAllAdmins(title, message, 'info', link);
-}
-
-/**
  * Notify student when attendance is marked
  */
 export async function notifyAttendanceMarked(
@@ -208,9 +176,9 @@ export async function notifyAttendanceMarked(
     status: 'present' | 'late' | 'absent'
 ): Promise<void> {
     const statusText = {
-        present: '✅ เช็คชื่อสำเร็จ',
-        late: '⏰ มาสาย',
-        absent: '❌ ขาดเรียน',
+        present: 'เช็คชื่อสำเร็จ',
+        late: 'มาสาย',
+        absent: 'ขาดเรียน',
     };
 
     const title = statusText[status];
@@ -234,7 +202,7 @@ export async function notifyGradePublished(
 ): Promise<void> {
     await createNotification({
         userId: studentUserId,
-        title: '📊 ประกาศผลสอบ',
+        title: 'ประกาศผลสอบ',
         message: `ผลการเรียนวิชา${subjectName}ประกาศแล้ว`,
         type: 'grade',
         link: '/student/grades',
@@ -250,7 +218,7 @@ export async function notifyScheduleChange(
 ): Promise<void> {
     await createNotification({
         userId: studentUserId,
-        title: '📅 ตารางเรียนเปลี่ยน',
+        title: 'ตารางเรียนเปลี่ยน',
         message: `ตารางเรียนวัน${dayOfWeek}มีการเปลี่ยนแปลง`,
         type: 'class',
         link: '/student/schedule',
