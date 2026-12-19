@@ -1,0 +1,70 @@
+# บันทึกผลตรวจ production — P-BAC Portal (20 ธันวาคม 2569)
+
+## ข้อมูลการเผยแพร่
+
+- **Production URL:** https://suwannaphum1310.github.io/P-BAC/ (GitHub Pages project site, HTTPS enforced)
+- **Repository:** https://github.com/Suwannaphum1310/P-BAC (public, branch `main`)
+- **Commit ล่าสุดบน `origin/main`:** `f45f391427958e7709802c97e8736aa5aa98bd74` (`fix: generate static route entries for GitHub Pages deep links`) — ตรวจผ่าน GitHub API
+- **Commits ที่ push ในรอบนี้ (ไม่ force push, คง commit README เดิม `b01a512`):**
+  - `da5ac04aadcd02f5af24b60b71c7c52511346cf9` — feat: complete P-BAC portal, admin controls, PWA and verification docs
+  - `8b000a46f5ea7127032078ddfd186ea4fb9c8a9e` — feat: add sub-path deployment support and GitHub Pages workflow
+  - `f45f391427958e7709802c97e8736aa5aa98bd74` — fix: generate static route entries for GitHub Pages deep links
+- **GitHub Pages:** เปิดใช้งานเมื่อ 20 ธ.ค. 2569 ประมาณ 00:49 น. (เวลาไทย) `build_type = workflow`, `https_enforced = true`, `html_url = https://suwannaphum1310.github.io/P-BAC/`
+- **Workflow:** `.github/workflows/deploy-pages.yml` (trigger: push `main`, `workflow_dispatch`; Node 22, `npm ci`, `npx tsc --noEmit`, `npm run build` ด้วย `VITE_BASE_PATH=/P-BAC/`, `node scripts/generate-pages-routes.mjs`, upload/deploy Pages artifact)
+  - Run `50519741518` (commit `8b000a4`): success — build job และ deploy job สำเร็จทุกขั้นตอน
+  - Run `50520305498` (commit `f45f391`): success — build job และ deploy job สำเร็จทุกขั้นตอน
+
+## การตรวจ build ในเครื่องพัฒนา
+
+- `npx tsc --noEmit`: ผ่าน (ไม่มี error)
+- `npm run build` (base `/`): ผ่าน
+- `VITE_BASE_PATH=/P-BAC/ npm run build`: ผ่าน; `dist/index.html` อ้าง `/P-BAC/assets/...`, manifest/icons อยู่ใต้ `/P-BAC/`, `sw.js` มี `navigateFallback` เป็น `/P-BAC/index.html`
+- `node scripts/generate-pages-routes.mjs`: สร้าง static route entries 56 เส้นทาง และ `404.html` สำเร็จ
+
+## ผลตรวจ HTTP บน production (20 ธ.ค. 2569 ประมาณ 00:52–00:58 น.)
+
+| เส้นทาง | ผลลัพธ์ |
+|---|---|
+| `/P-BAC/` | 200 `text/html` (4,294 bytes) — อ้าง `/P-BAC/assets/...`, `/P-BAC/manifest.webmanifest`, `/P-BAC/icons/...`, `/P-BAC/favicon.ico` |
+| `/P-BAC/manifest.webmanifest` | 200 `application/manifest+json` — `id`/`scope`/`start_url` = `/P-BAC/`; icons = `/P-BAC/icons/icon-192.png`, `/P-BAC/icons/icon-512.png`, `/P-BAC/icons/icon-maskable-512.png`; shortcuts = `/P-BAC/student-login`, `/P-BAC/login`, `/P-BAC/news`, `/P-BAC/downloads` |
+| `/P-BAC/sw.js` | 200 `application/javascript` |
+| `/P-BAC/favicon.ico`, `/P-BAC/icons/icon-192.png`, `/P-BAC/icons/apple-touch-icon.png` | 200 |
+| `/P-BAC/hero1.jpg`, `/P-BAC/hero2.jpg`, `/P-BAC/hero3.jpg`, `/P-BAC/logo.png`, `/P-BAC/version.json` | 200 |
+| `/P-BAC/examples/example_photo_1767889070728.png`, `/P-BAC/examples/example_medical_1767889169244.png`, `/P-BAC/news/fb_hd_8.jpg` | 200 |
+| `/P-BAC/login`, `/P-BAC/force-change-password`, `/P-BAC/teachers`, `/P-BAC/dashboard/user-roles`, `/P-BAC/student`, `/P-BAC/news`, `/P-BAC/register`, `/P-BAC/check-status`, `/P-BAC/news/calendar` | 301 ไป trailing slash (`.../`) แล้ว 200 `text/html` — SPA โหลดและแสดงผลได้หลัง refresh |
+| `/P-BAC/teacher/some-dynamic-id`, `/P-BAC/this-route-does-not-exist` | 404 `text/html` จาก `404.html` fallback — SPA ยังโหลดขึ้น (แสดงหน้า "ไม่พบอาจารย์" / หน้า 404 ของแอป) |
+
+> หมายเหตุ: GitHub Pages เป็น static hosting จึงใช้ `404.html` เป็น fallback สำหรับเส้นทาง dynamic/unknown; เส้นทาง static ทั้งหมดมี `index.html` ของตัวเองและคืน HTTP 200 หลัง redirect ไป trailing slash
+
+## ผลตรวจด้วยเบราว์เซอร์บน production (HTTPS)
+
+- **หน้าแรก:** title `วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)`, typography/layout โหลดครบ, รูปทั้งหมด (logo, hero1–3, YouTube thumbnail, ข่าวจาก Supabase Storage, ข่าวใน `/P-BAC/news/...`) โหลดสำเร็จ (`naturalWidth > 0` ทุกภาพ), ลิงก์ภายในชี้ใต้ `/P-BAC/...`; ไม่มี console error และไม่มี request ที่ล้มเหลว; คำขอ REST/storage ไป Supabase สำเร็จ
+- **PWA:** manifest โหลดได้และค่า base path ถูกต้อง; service worker ลงทะเบียนด้วย scope `https://suwannaphum1310.github.io/P-BAC/` และควบคุมหน้าหลัง Reload
+- **`/news`:** แสดงหัวข้อ "ข่าวสารและกิจกรรม P-BAC", รูปข่าว 16 รูปโหลดครบ, reload แล้วไม่มี console/network error
+- **`/signup` และ `/auth/signup`:** ถูกพาไป `/P-BAC/login`; หน้า `/login` แสดงหัวข้อ "สำหรับอาจารย์และบุคลากร" ไม่มีข้อความหรือลิงก์สมัครสมาชิก/สมัครอาจารย์
+- **Deep link + reload:** `/login` → แสดงหน้า login; `/force-change-password` (ไม่ล็อกอิน) → `/login`; `/teachers` → แสดง "ทำเนียบคณะกรรมการและคณาจารย์" (8 หมวดหมู่); `/dashboard/user-roles` (ไม่ล็อกอิน) → `/login`; `/news/calendar` → `/activities-calendar`; reload ทุกหน้าแล้วทำงานปกติ ไม่มี console/network error
+- **`/teachers` (สาธารณะ):** ไม่พบชื่อ/อีเมล/รหัสของอาจารย์ทดสอบที่ถูกระงับ (`อ.สมหญิง`, `somying`, `TEST-T001`) — หน้าอยู่ในสถานะ "ยังไม่มีข้อมูลคณะกรรมการ/คณาจารย์"
+- **ทดสอบเพิ่มเติม — บัญชีนักศึกษาสาธิต `DBT26001` (ตามเอกสารสาธิต):** ล็อกอินที่ `/student-login` สำเร็จ → `/P-BAC/student`; เปิด `/student/grades`, `/student/schedule`, `/student/attendance`, `/student/documents`, `/profile` ได้ครบ ไม่มี console/network error และไม่มีรูปเสีย; เมื่อพยายามเปิด `/dashboard` และ `/dashboard/user-roles` ระบบแสดง "ไม่สามารถเข้าถึงหน้านี้ได้" (ป้องกันตามสิทธิ์); ล้าง storage ออกจากระบบทดสอบแล้ว
+- **หมายเหตุ:** ระหว่างทดสอบที่มีการเปลี่ยนหน้าถี่ ๆ พบหน้า 503 ชั่วคราวจาก GitHub หนึ่งครั้งที่ `/news` และหายไปเมื่อทดสอบซ้ำ (ไม่พบซ้ำในการทดสอบรอบสุดท้าย)
+
+## ผลตรวจ Supabase (anon/publishable key ของโปรเจกต์จริง)
+
+- `GET /auth/v1/settings`: `disable_signup = true`, `mailer_autoconfirm = false`
+- `OPTIONS /functions/v1/create-teacher`: HTTP 200 (`ok`)
+- `POST /functions/v1/create-teacher` โดยไม่มี user token (หรือใช้ anon key เป็น bearer): HTTP 401 `{"error":"Unauthorized"}`
+- `POST /functions/v1/create-user` (action `delete`) โดยไม่มี user token (หรือใช้ anon key เป็น bearer): HTTP 401 `{"error":"Unauthorized"}`
+- ฟังก์ชันทั้งสองบนโปรเจกต์ production ทำงานและตอบสนองตามปกติ (ไม่ได้ทดสอบเส้นทางที่ต้องใช้ token ของ Admin/อาจารย์ในรอบนี้)
+
+## ยังไม่ได้ทดสอบบน production ในรอบนี้ (ไม่นับเป็นผ่าน)
+
+- Admin login → `/dashboard/user-roles` → เพิ่มอาจารย์ → เห็นกล่องอีเมล+รหัสชั่วคราว
+- Login อาจารย์ครั้งแรก → `/force-change-password` → เปลี่ยนรหัสผ่าน → เข้า `/dashboard`
+- Admin ระงับบัญชี → อาจารย์ถูกบังคับออกจากระบบ + ข้อความ "บัญชีนี้ถูกระงับการใช้งาน" → เปิดใช้งานอีกครั้งแล้ว login ได้
+- ระบบลบหมวดหมู่คณะกรรมการใน `/dashboard/teachers` (ลบไม่ได้เมื่อมีกรรมการ / หมวดสุดท้าย / fallback หมวดเริ่มต้น)
+- `POST /functions/v1/create-teacher` ด้วย teacher token → 403; `POST /functions/v1/create-user` action `delete` ด้วย admin token → 410 (เคยตรวจผ่านบนโปรเจกต์จริงเมื่อ 17 ธ.ค. 2569 ตาม A3 แต่ไม่ได้ทดสอบซ้ำบน production รอบนี้)
+
+## ข้อสังเกต/สิ่งที่ควรทำต่อ
+
+- ควรให้ผู้ดูแลระบบหรือผู้ตรวจรับทดสอบ flow Admin/อาจารย์ข้างต้นบน production ด้วยบัญชีจริง/บัญชีทดสอบที่ได้รับอนุมัติ แล้วบันทึกผลในเช็กลิสต์ C3 ก่อนลงนามตรวจรับ
+- ไม่มีการ force push; ประวัติ `origin/main` เดิม (รวม commit README `b01a512`) ยังคงอยู่
+- การสแกนไฟล์ที่เพิ่มใน commits ใหม่ (`b01a512..HEAD`) ไม่พบ service_role key, JWT, GitHub token หรือรหัสลับ; `.env` มีเฉพาะ `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`

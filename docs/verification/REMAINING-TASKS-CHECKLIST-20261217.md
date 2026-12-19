@@ -1,37 +1,39 @@
 # เอกสารเช็คงานคงค้างและคู่มือผู้ปฏิบัติงาน
 
 **โครงการพัฒนาระบบสารสนเทศและศูนย์บริการการศึกษาออนไลน์ (P-BAC Portal)**  
-ฉบับวันที่ 19 ธันวาคม 2569 (อัปเดตล่าสุด) • สำหรับผู้ปฏิบัติงานและผู้ตรวจรับ
+ฉบับวันที่ 20 ธันวาคม 2569 (อัปเดตล่าสุด) • สำหรับผู้ปฏิบัติงานและผู้ตรวจรับ
 
-> เอกสารนี้สรุปสถานะงานล่าสุด: งานที่ดำเนินการเสร็จแล้วจะแสดงเครื่องหมาย ✅ และงานที่ยังต้องดำเนินการต่อจะแสดงเครื่องหมาย ☐ แต่ละข้อมีวิธีทำ วิธีตรวจว่าผ่าน และหลักฐานที่ควรเก็บ พร้อมช่องลงชื่อผู้ตรวจท้ายงาน
+> เอกสารนี้สรุปสถานะงานล่าสุด: งานที่ดำเนินการเสร็จแล้วจะแสดงเครื่องหมาย ☑ และงานที่ยังต้องดำเนินการต่อจะแสดงเครื่องหมาย ☐ แต่ละข้อมีวิธีทำ วิธีตรวจว่าผ่าน และหลักฐานที่ควรเก็บ พร้อมช่องลงชื่อผู้ตรวจท้ายงาน
 
-**สถานะระบบ ณ วันอัปเดต:** ปิด Self Sign-up ใน Supabase แล้ว (`disable_signup = true`), `supabase/config.toml` ชี้โปรเจกต์จริง `adqfgtizpkonkfpkaquk` แล้ว, ตรวจรับ Edge Functions `create-teacher`/`create-user` บนโปรเจกต์จริงแล้ว, ลบหน้า e-Learning ตัวอย่าง `/student/elearning` ออกแล้ว และพบ/สำรอง/อัปเดตรายงาน DOCX ฉบับทางการบนไดรฟ์ `E:` ด้วยข้อมูลที่ตรวจสอบแล้วเมื่อ 18 ธ.ค. 2569 (ภาพ 4.1–4.4 PC+มือถือ, DFD บริบทใหม่, ผลทดสอบ 13/1/0, ข้อ 14 ผ่าน, บรรณานุกรม/วันที่เข้าถึง 18 ธ.ค. 2569) และเพิ่มประโยคกลุ่มเป้าหมายผู้สนใจศึกษาต่อใน §1.1 เมื่อ 19 ธ.ค. 2569 พร้อม export PDF จาก Word เป็นฉบับสมบูรณ์ **50 หน้า TOC 44/44** แล้ว; ส่วนที่ยังเหลือคือ deploy ขึ้น production, commit/push, นามสกุลอาจารย์ที่ปรึกษา, ข้อมูลบุคลากรจริง (ข้อ 4), ผลประเมินจริง (ตาราง 4.3), การอนุมัติขนาดตัวอย่าง, อัปเดต Google Doc, ตรวจรับ/ลงนามเล่มสุดท้าย และตรวจความสอดคล้องของป้าย `15 Tables` ในภาพ 4.3 กับตาราง 3.4
+**สถานะระบบ ณ วันอัปเดต (20 ธ.ค. 2569):** commit/push งานขึ้น `origin/main` แล้ว (ล่าสุด `f45f391`) และ deploy เว็บขึ้น production ที่ https://suwannaphum1310.github.io/P-BAC/ สำเร็จผ่าน GitHub Actions (`.github/workflows/deploy-pages.yml`, HTTPS, base path `/P-BAC/`, deep link static route entries + `404.html` fallback); ตรวจ production แล้ว: หน้าแรก/ข่าว/หลักสูตร/สมัครเรียน/ตรวจสถานะ/ดาวน์โหลด/คณะกรรมการ/พอร์ทัลนักศึกษาสาธิต (`DBT26001`) ทำงานได้ ไม่มี error ใน Console/Network, `/signup` และ `/auth/signup` เด้งไป `/login`, `/login` ไม่มีลิงก์สมัครอาจารย์, `/teachers` ไม่แสดงอาจารย์ที่ถูกระงับ; Supabase ยังคงปิด Self Sign-up (`disable_signup = true`, `mailer_autoconfirm = false`); รายงาน DOCX/PDF ฉบับทางการบน `E:` อัปเดตล่าสุด 19 ธ.ค. 2569 (50 หน้า TOC 44/44 พร้อมประโยคกลุ่มเป้าหมายผู้สนใจศึกษาต่อใน §1.1) — ส่วนที่ยังเหลือคือการตรวจรับ flow Admin/อาจารย์บน production (C3 ส่วนที่เหลือ ต้องใช้บัญชี Admin/อาจารย์), นามสกุลอาจารย์ที่ปรึกษา, ข้อมูลบุคลากรจริง (ข้อ 4), ผลประเมินจริง (ตาราง 4.3), การอนุมัติขนาดตัวอย่าง, อัปเดต Google Doc, ตรวจรับ/ลงนามเล่มสุดท้าย และตรวจความสอดคล้องของป้าย `15 Tables` ในภาพ 4.3 กับตาราง 3.4
 
 ## 1. สรุปภาพรวมงานคงค้าง
 
 ### 1.1 ด้านระบบ เว็บไซต์ และผู้ดูแลระบบ
 
-**เสร็จแล้ว (อัปเดต 17–18 ธ.ค. 2569):**
-- ✅ ปิด Self Sign-up ใน Supabase (`disable_signup = true`, `mailer_autoconfirm = false`)
-- ✅ แก้ `supabase/config.toml` เป็น `project_id = "adqfgtizpkonkfpkaquk"`
-- ✅ ตรวจรับ Edge Functions `create-teacher` และ `create-user` (action `delete` = HTTP 410, teacher token = 403)
-- ✅ คงบัญชีทดสอบ `อ.สมหญิง ทดสอบระบบ` ในสถานะถูกระงับ (ไม่แสดงบน `/teachers`)
-- ✅ ลบหน้า e-Learning ตัวอย่าง `/student/elearning` ออกจากระบบ
+**เสร็จแล้ว (อัปเดต 17–20 ธ.ค. 2569):**
+- ☑ ปิด Self Sign-up ใน Supabase (`disable_signup = true`, `mailer_autoconfirm = false`)
+- ☑ แก้ `supabase/config.toml` เป็น `project_id = "adqfgtizpkonkfpkaquk"`
+- ☑ ตรวจรับ Edge Functions `create-teacher` และ `create-user` (action `delete` = HTTP 410, teacher token = 403)
+- ☑ คงบัญชีทดสอบ `อ.สมหญิง ทดสอบระบบ` ในสถานะถูกระงับ (ไม่แสดงบน `/teachers`)
+- ☑ ลบหน้า e-Learning ตัวอย่าง `/student/elearning` ออกจากระบบ
+- ☑ Commit และ push งานขึ้น `origin/main` แล้ว (commits `da5ac04`, `8b000a4`, `f45f391`; ไม่ force push; คง commit README เดิม `b01a512`; working tree สะอาด) — ดู C1
+- ☑ Deploy เว็บขึ้น production ที่ GitHub Pages: https://suwannaphum1310.github.io/P-BAC/ (workflow `.github/workflows/deploy-pages.yml` สำเร็จ; HTTPS; base `/P-BAC/`; deep link `/login`, `/force-change-password`, `/teachers`, `/dashboard/user-roles` เปิด/รีเฟรชได้ด้วย HTTP 200 หลัง redirect ไป trailing slash) — ดู C2
+- ☑ ตรวจ production เบื้องต้น: `/signup` และ `/auth/signup` เด้งไป `/login`, `/login` ไม่มีลิงก์สมัครอาจารย์, `/teachers` ไม่แสดงอาจารย์ที่ถูกระงับ, บัญชีนักศึกษาสาธิต `DBT26001` ล็อกอินและใช้งานพอร์ทัลนักศึกษาได้ครบทุกหน้า (แดชบอร์ด ตารางเรียน ประวัติเข้าเรียน ผลการเรียน เอกสาร โปรไฟล์) โดยไม่มี error ใน Console/Network — ดู C3 และ `docs/verification/2026-12-20-production-verification.md`
 
 **ยังคงค้าง:**
 
 | # | งานที่ยังไม่ได้ทำ / ต้องตัดสินใจ | ผลถ้าไม่ทำ | ผู้รับผิดชอบหลัก | ความสำคัญ |
 |---|---|---|---|---|
-| S5 | Deploy เว็บจริง + ตั้ง SPA rewrite + ตรวจ URL สาธารณะ | ยังไม่มี URL จริงสำหรับส่งมอบและตรวจรับ | นักพัฒนา/ผู้ดูแลระบบ | สูง |
-| S6 | Commit และ push งานที่แก้ | งานยังไม่ถูกบันทึกใน Git | นักพัฒนา | กลาง |
 | S7 | (ถ้าต้องการ) จำกัดหน้า `/dashboard/user-roles` ให้ admin-only | role teacher เปิดหน้า UI ได้แต่ทำรายการไม่ได้ (เซิร์ฟเวอร์ตอบ 403) | นักพัฒนา | ต่ำ |
+| S8 | ตรวจรับ flow Admin/อาจารย์บน production (C3 ส่วนที่เหลือ) | ยังไม่มีการยืนยันบน URL จริงสำหรับการสร้าง/ระงับอาจารย์ การบังคับเปลี่ยนรหัสผ่าน และการลบหมวดหมู่ | ผู้ตรวจรับ/ผู้ดูแลระบบ | กลาง |
 
 ### 1.2 ด้านรายงาน บทที่ 4 และข้อมูลจริง
 
 **เสร็จแล้ว (อัปเดต 18–19 ธ.ค. 2569):**
-- ✅ ลบหน้า e-Learning ตัวอย่าง `/student/elearning` ตามข้อ B5
-- ✅ พบไฟล์รายงาน DOCX ฉบับทางการบน `E:\DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\` และสำรองไฟล์ต้นฉบับแล้ว (สำเนาสำรองชื่อ `...backup-20261218-090546.docx` และ `...backup-20261219-234802.docx`)
-- ✅ อัปเดตฉบับล่าสุด: หน้าปกเป็น `นาย นฤพล` (สีดำ), ภาพที่ 4.1–4.4 เป็นภาพ PC+มือถือคู่กัน, แผนภาพ DFD บริบทใหม่, ข้อความ/Bibliography, ตาราง 4.2 เป็นผ่าน 13 / ไม่ผ่าน 1 (ข้อ 4) / ไม่ได้ทดสอบ 0, ข้อ 14 ผ่านแล้ว, ตาราง 4.3 คงช่องว่างรอผลจริง, เพิ่มประโยคกลุ่มเป้าหมายผู้สนใจศึกษาต่อใน §1.1 และ export PDF จาก Word 50 หน้า TOC 44/44 แล้ว
+- ☑ ลบหน้า e-Learning ตัวอย่าง `/student/elearning` ตามข้อ B5
+- ☑ พบไฟล์รายงาน DOCX ฉบับทางการบน `E:\DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\` และสำรองไฟล์ต้นฉบับแล้ว (สำเนาสำรองชื่อ `...backup-20261218-090546.docx` และ `...backup-20261219-234802.docx`)
+- ☑ อัปเดตฉบับล่าสุด: หน้าปกเป็น `นาย นฤพล` (สีดำ), ภาพที่ 4.1–4.4 เป็นภาพ PC+มือถือคู่กัน, แผนภาพ DFD บริบทใหม่, ข้อความ/Bibliography, ตาราง 4.2 เป็นผ่าน 13 / ไม่ผ่าน 1 (ข้อ 4) / ไม่ได้ทดสอบ 0, ข้อ 14 ผ่านแล้ว, ตาราง 4.3 คงช่องว่างรอผลจริง, เพิ่มประโยคกลุ่มเป้าหมายผู้สนใจศึกษาต่อใน §1.1 และ export PDF จาก Word 50 หน้า TOC 44/44 แล้ว
 
 **ยังคงค้าง:**
 
@@ -47,17 +49,17 @@
 
 ### 1.3 ลำดับที่แนะนำ
 
-1. **เสร็จแล้ว:** A1–A4 และ B5 (อัปเดต 17 ธ.ค. 2569)
+1. **เสร็จแล้ว:** A1–A4, B5 (17 ธ.ค. 2569), C1 (commit/push) และ C2 (deploy production + ตรวจ URL สาธารณะ) (20 ธ.ค. 2569)
 2. **ถัดไป:** ยืนยันชื่อ-นามสกุลอาจารย์ที่ปรึกษา (B1), อนุมัติขนาดตัวอย่าง 4→10 (B2)
 3. **วันที่ 2–5:** เก็บข้อมูลบุคลากรจริงและเก็บแบบประเมินจริง (B3, B4)
 4. **วันที่ 6:** แก้รายงาน ลบจุดแดงทั้งหมด อัปเดต Google Doc และ export PDF ตรวจ TOC (B6)
-5. **วันที่ 7:** commit/deploy เว็บจริง ตรวจรับ production (C1–C3) และลงนามตรวจรับ (D)
+5. **วันที่ 7:** ตรวจรับ flow Admin/อาจารย์บน production (C3 ส่วนที่เหลือ ต้องใช้บัญชี Admin/อาจารย์) และลงนามตรวจรับ (D)
 
 > **ห้ามทำก่อนได้รับอนุมัติ:** เปลี่ยนขนาดตัวอย่างเป็น 10 ในรายงาน, กรอกคะแนนประเมินเอง, หรือลบข้อมูลบัญชีทดสอบถาวรโดยไม่มีนโยบาย/ผู้อนุมัติ
 
 ## 2. คู่มือและเช็กลิสต์: ผู้ดูแลระบบ (Admin/IT)
 
-### ✅ A1. ปิดการสมัครสมาชิกด้วยตนเองใน Supabase (ผ่านแล้ว)
+### ☑ A1. ปิดการสมัครสมาชิกด้วยตนเองใน Supabase (ผ่านแล้ว)
 
 - **สถานะปัจจุบัน:** ผ่านแล้วเมื่อ 17 ธ.ค. 2569 — ตรวจ `/auth/v1/settings` ได้ `disable_signup: true` และ `mailer_autoconfirm: false`; หน้า `/signup` และ `/auth/signup` ถูกพาไป `/login`; หน้า `/login` ไม่มีลิงก์สมัครสมาชิกอาจารย์
 - **วิธีที่ดำเนินการ:**
@@ -73,7 +75,7 @@
 - **ผู้รับผิดชอบ:** ผู้ดูแลระบบ
 - **ผลตรวจรับ:** ☑ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: 17/12/2569
 
-### ✅ A2. แก้ `supabase/config.toml` ให้ชี้โปรเจกต์จริง (ผ่านแล้ว)
+### ☑ A2. แก้ `supabase/config.toml` ให้ชี้โปรเจกต์จริง (ผ่านแล้ว)
 
 - **สถานะปัจจุบัน:** ผ่านแล้วเมื่อ 17 ธ.ค. 2569 — ไฟล์ระบุ `project_id = "adqfgtizpkonkfpkaquk"` ตรงกับโปรเจกต์จริงและ `.env`
 - **วิธีที่ดำเนินการ:**
@@ -87,7 +89,7 @@
 - **ผู้รับผิดชอบ:** ผู้ดูแลระบบ/นักพัฒนา
 - **ผลตรวจรับ:** ☑ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: 17/12/2569
 
-### ✅ A3. ตรวจรับ Edge Functions และระบบบัญชีอาจารย์ (ผ่านแล้ว)
+### ☑ A3. ตรวจรับ Edge Functions และระบบบัญชีอาจารย์ (ผ่านแล้ว)
 
 - **สถานะปัจจุบัน:** ผ่านแล้ว — Migration `20261217_teacher_account_provisioning.sql` รันบนโปรเจกต์จริงแล้ว; Edge Functions `create-teacher` และ `create-user` ถูก deploy ขึ้นโปรเจกต์ `adqfgtizpkonkfpkaquk` แล้ว; ทดสอบ end-to-end ผ่าน: สร้างอาจารย์ → บังคับเปลี่ยนรหัสผ่าน → ระงับบัญชี → เปิดใช้งานอีกครั้ง → ซ่อนจาก `/teachers`; ตรวจ `create-user` action `delete` ได้ HTTP 410
 - **ขั้นตอนทดสอบที่ดำเนินการแล้ว:**
@@ -108,7 +110,7 @@
 - **ผู้รับผิดชอบ:** นักพัฒนา/ผู้ดูแลระบบ
 - **ผลตรวจรับ:** ☑ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: 17/12/2569
 
-### ✅ A4. ตัดสินใจเรื่องบัญชีทดสอบ `อ.สมหญิง ทดสอบระบบ` (ผ่านแล้ว)
+### ☑ A4. ตัดสินใจเรื่องบัญชีทดสอบ `อ.สมหญิง ทดสอบระบบ` (ผ่านแล้ว)
 
 - **สถานะปัจจุบัน:** ตัดสินใจคงสถานะ **ถูกระงับ** (ทางเลือก A) — บัญชีทดสอบ `อ.สมหญิง ทดสอบระบบ`, อีเมล `somying.test.20261217@pbac.ac.th`, รหัสพนักงาน `TEST-T001` ยังอยู่ในฐานข้อมูลแบบ soft deactivate ไม่แสดงบนหน้า `/teachers` และไม่ลบข้อมูลถาวร
 - **แนวทางปฏิบัติ:**
@@ -189,7 +191,7 @@
 - **ผู้รับผิดชอบ:** ผู้จัดทำรายงานและผู้ดูแลระบบ
 - **ผลตรวจรับ:** ☐ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: ______/______/______
 
-### ✅ B5. ตัดสินใจเรื่องหน้า e-Learning ตัวอย่าง (mock) — ลบออกแล้ว
+### ☑ B5. ตัดสินใจเรื่องหน้า e-Learning ตัวอย่าง (mock) — ลบออกแล้ว
 
 - **สถานะปัจจุบัน:** ลบออกจากระบบแล้วเมื่อ 17 ธ.ค. 2569 — ลบ route `/student/elearning`, import และไฟล์ `src/pages/student/StudentElearning.tsx`; ตรวจ `npx tsc --noEmit` และ `npm run build` ผ่าน; ไม่มีลิงก์ในเมนูนักศึกษา (route `/elearning` เดิมยังคง redirect ไป `/student-login` ซึ่งไม่แสดงหน้าเนื้อหา e-Learning)
 - **ขั้นตอนที่ดำเนินการ:**
@@ -237,9 +239,9 @@
 
 ## 4. คู่มือและเช็กลิสต์: นักพัฒนา/ผู้ deploy เว็บ
 
-### ☐ C1. ตรวจสถานะและ commit/push งาน
+### ☑ C1. ตรวจสถานะและ commit/push งาน (ผ่านแล้ว)
 
-- **สถานะปัจจุบัน:** ยังไม่ได้ commit หรือ push งานที่แก้ไข (git log ล่าสุด `148eb68`; มีไฟล์แก้ไข/เพิ่ม/ลบจำนวนมาก และมี `.env` ที่ติดตามอยู่ใน git)
+- **สถานะปัจจุบัน (20 ธ.ค. 2569):** commit/push สำเร็จขึ้น `origin/main` โดยไม่ force push — `da5ac04` (feat: complete P-BAC portal, admin controls, PWA and verification docs), `8b000a4` (feat: add sub-path deployment support and GitHub Pages workflow), `f45f391` (fix: generate static route entries for GitHub Pages deep links); remote `origin/main` ตรงกับ `f45f391427958e7709802c97e8736aa5aa98bd74` (ตรวจผ่าน GitHub API); working tree สะอาด; คง commit README เดิม `b01a512`; สแกนไฟล์ที่เพิ่มใน commit ใหม่ไม่พบ service_role key/JWT/PAT/รหัสลับ และ `.env` มีเฉพาะ `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon key)
 - **ขั้นตอนการทำ:**
   1. เปิด terminal ที่โฟลเดอร์โปรเจกต์ แล้วรัน `git status --short` และ `git diff --stat` เพื่อตรวจรายการไฟล์ที่จะ commit
   2. ตรวจว่าไม่มีคีย์ลับ เช่น `SUPABASE_SERVICE_ROLE_KEY` หลุดในไฟล์ที่จะ commit; ตรวจไฟล์ `.env` ว่ามีแต่ `VITE_SUPABASE_URL` และ `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon key) และพิจารณาว่าควรเก็บ `.env` ใน repo หรือไม่ตามนโยบายทีม
@@ -247,44 +249,44 @@
   4. ทดสอบก่อน commit: `npx tsc --noEmit` และ `npm run build` ต้องผ่าน
   5. commit เฉพาะไฟล์ที่ตั้งใจ และ push ขึ้น branch ที่ทีมใช้ (หากไม่แน่ใจให้ปรึกษาหัวหน้าทีมก่อน force push — ห้าม force push)
 - **วิธีตรวจว่าผ่าน:**
-  - [ ] `git status` สะอาดหรือเหลือเฉพาะไฟล์ที่ตั้งใจไม่ commit
-  - [ ] `git log -1` แสดง commit ใหม่ และ remote มี commit นั้น
-  - [ ] ไม่มี secret/service role key ในประวัติ commit ใหม่
-- **หลักฐานที่เก็บ:** ข้อความผลลัพธ์ `git status`/`git log` + ลิงก์ commit/branch
+  - [x] `git status` สะอาดหรือเหลือเฉพาะไฟล์ที่ตั้งใจไม่ commit (branch `main` ตรงกับ `origin/main`, working tree สะอาด)
+  - [x] `git log -1` แสดง commit ใหม่ และ remote มี commit นั้น (ตรวจ `origin/main` = `f45f391` ผ่าน GitHub API)
+  - [x] ไม่มี secret/service role key ในประวัติ commit ใหม่ (สแกน diff `b01a512..HEAD`: ไม่พบ JWT/GitHub token/Service Role key)
+- **หลักฐานที่เก็บ:** ข้อความผลลัพธ์ `git status`/`git log` + ลิงก์ commit `https://github.com/Suwannaphum1310/P-BAC/commit/f45f391427958e7709802c97e8736aa5aa98bd74` + `docs/verification/2026-12-20-production-verification.md`
 - **ผู้รับผิดชอบ:** นักพัฒนา
-- **ผลตรวจรับ:** ☐ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: ______/______/______
+- **ผลตรวจรับ:** ☑ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: 20/12/2569
 
-### ☐ C2. Build และ deploy เว็บขึ้น production/public URL
+### ☑ C2. Build และ deploy เว็บขึ้น production/public URL (ผ่านแล้ว)
 
-- **สถานะปัจจุบัน:** ยังไม่ได้ deploy หน้าเว็บขึ้น production/public URL (ทดสอบบน `localhost:5173` และ preview `127.0.0.1:4173` เท่านั้น)
-- **ขั้นตอนการทำ:**
-  1. รัน `npx tsc --noEmit` และ `npm run build` ที่เครื่อง/CI
-  2. อัปโหลดโฟลเดอร์ `dist/` ขึ้น hosting ที่ทีมเลือก (เช่น Netlify/Vercel/เซิร์ฟเวอร์วิทยาลัย)
-  3. ตั้งค่า Environment Variables ของ hosting สำหรับ build: `VITE_SUPABASE_URL = https://adqfgtizpkonkfpkaquk.supabase.co` และ `VITE_SUPABASE_PUBLISHABLE_KEY = ค่า publishable/anon key ของโปรเจกต์` ห้ามใส่ service_role key
-  4. ตั้งค่า SPA rewrite/fallback ให้ทุกเส้นทาง (`/*`) ตอบ `index.html` (เช่น Netlify `_redirects`: `/* /index.html 200` หรือ Vercel rewrites) เพราะแอปใช้ `BrowserRouter`
-  5. Deploy และจด URL สาธารณะที่ได้
+- **สถานะปัจจุบัน (20 ธ.ค. 2569):** deploy ขึ้น production แล้วที่ **https://suwannaphum1310.github.io/P-BAC/** (GitHub Pages project site, HTTPS บังคับ, build_type = workflow) ผ่าน workflow `.github/workflows/deploy-pages.yml` (Node 22, `npm ci`, `npx tsc --noEmit`, `npm run build` ด้วย `VITE_BASE_PATH=/P-BAC/`, สร้าง static route entries + `404.html` ด้วย `scripts/generate-pages-routes.mjs`, upload/deploy Pages artifact) — workflow run `50519741518` (commit `8b000a4`) และ `50520305498` (commit `f45f391`) สำเร็จทุกขั้นตอน; build บนเครื่องพัฒนาผ่านทั้ง default `/` และ base `/P-BAC/`
+- **ขั้นตอนที่ดำเนินการ:**
+  1. เพิ่มการรองรับ base path (`src/utils/basePath.ts`, `vite.config.ts` manifest/scope/start_url/icons/shortcuts/navigateFallback, `BrowserRouter` basename, แก้ asset/ลิงก์ absolute ที่เกี่ยวข้อง) โดย build ปกติยังใช้ base `/` และ Electron ใช้ `./` เหมือนเดิม
+  2. สร้าง workflow `.github/workflows/deploy-pages.yml` ให้ build และ deploy `dist/` ขึ้น GitHub Pages อัตโนมัติเมื่อ push `main` หรือสั่ง `workflow_dispatch`
+  3. ใช้ `.env` ที่มีอยู่ใน repo (`VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` ของโปรเจกต์ `adqfgtizpkonkfpkaquk`; ไม่มี service_role key) — ไม่ต้องตั้ง secret เพิ่มใน workflow
+  4. สร้าง static entry `index.html` ต่อเส้นทาง static ทุกเส้นทาง และ `404.html` เป็น fallback สำหรับ dynamic/unknown route เพราะ GitHub Pages ไม่มี server-side SPA rewrite
+  5. เปิด GitHub Pages (workflow build type) และตรวจ URL สาธารณะรวมถึง deep link/refresh
 - **วิธีตรวจว่าผ่าน:**
-  - [ ] เปิด URL สาธารณะแล้วหน้าแรกโหลดได้ผ่าน HTTPS
-  - [ ] รีเฟรชตรงหน้า `/login`, `/force-change-password`, `/teachers`, `/dashboard/user-roles` ได้โดยไม่ 404
-  - [ ] DevTools Console/Network ไม่มี error ร้ายแรงเกี่ยวกับ env/การเชื่อมต่อ Supabase
-- **หลักฐานที่เก็บ:** URL เว็บจริง + ภาพหน้าจอ/บันทึกผล
+  - [x] เปิด URL สาธารณะแล้วหน้าแรกโหลดได้ผ่าน HTTPS (`GET /P-BAC/` = HTTP 200, title ถูกต้อง, ไม่มีรูปเสีย, ไม่มี error ใน Console)
+  - [x] รีเฟรชตรงหน้า `/login`, `/force-change-password`, `/teachers`, `/dashboard/user-roles` ได้โดยไม่ 404 (`GET` 301 ไป trailing slash แล้ว HTTP 200, SPA โหลดและแสดงหน้าถูกต้อง; `/force-change-password` และ `/dashboard/user-roles` เมื่อไม่ล็อกอินจะพาไป `/login` ตามเงื่อนไขสิทธิ์; dynamic/unknown route ใช้ `404.html` fallback โดยไม่พัง)
+  - [x] DevTools Console/Network ไม่มี error ร้ายแรงเกี่ยวกับ env/การเชื่อมต่อ Supabase (ทดสอบหน้าแรก, `/news`, `/teachers`, `/register`, `/check-status`, `/downloads`, `/login`, พอร์ทัลนักศึกษา: ไม่มี console/network error; คำขอ REST/storage ไป Supabase สำเร็จ)
+- **หลักฐานที่เก็บ:** URL เว็บจริง https://suwannaphum1310.github.io/P-BAC/ + workflow `https://github.com/Suwannaphum1310/P-BAC/actions/runs/50520305498` + `docs/verification/2026-12-20-production-verification.md`
 - **ผู้รับผิดชอบ:** นักพัฒนา/ผู้ดูแลระบบ
-- **ผลตรวจรับ:** ☐ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: ______/______/______
+- **ผลตรวจรับ:** ☑ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: 20/12/2569
 
-### ☐ C3. ตรวจรับระบบบน URL production (Acceptance Test)
+### ☐ C3. ตรวจรับระบบบน URL production (Acceptance Test) — ผ่านบางส่วน (รอตรวจรับ flow Admin/อาจารย์)
 
-- **สถานะปัจจุบัน:** ยังไม่ได้ตรวจรับระบบบน URL production; บางรายการทดสอบแล้วบน localhost/preview เท่านั้น
+- **สถานะปัจจุบัน (20 ธ.ค. 2569):** ตรวจบน URL production แล้วในส่วนที่ทดสอบได้โดยไม่ต้องใช้บัญชี Admin/อาจารย์ — ผ่าน: `/signup` และ `/auth/signup` เด้งไป `/login` และ `/login` ไม่มีลิงก์สมัครอาจารย์; หน้า `/teachers` สาธารณะไม่แสดงอาจารย์ที่ถูกระงับ (ไม่พบชื่อ/อีเมล/รหัส `อ.สมหญิง` / `somying` / `TEST-T001`); ทดสอบเพิ่มเติมด้วยบัญชีนักศึกษาสาธิต `DBT26001` บน production พบว่าล็อกอินเข้า `/student` และเปิดครบทุกหน้า (แดชบอร์ด ตารางเรียน ประวัติเข้าเรียน ผลการเรียน เอกสาร โปรไฟล์) ได้โดยไม่มี Console/Network error และนักศึกษาไม่สามารถเข้าหน้า `/dashboard` หรือ `/dashboard/user-roles` ได้ (ขึ้นข้อความ "ไม่สามารถเข้าถึงหน้านี้ได้"); ตรวจ Edge Functions บนโปรเจกต์ production: `OPTIONS /functions/v1/create-teacher` = 200, `POST create-teacher` และ `POST create-user` เมื่อไม่มี user token/ใช้ anon key = 401 — **ส่วนที่ยังไม่ได้ทดสอบบน production ในรอบนี้:** ขั้นตอน Admin/อาจารย์ (สร้างอาจารย์, บังคับเปลี่ยนรหัสผ่าน, ระงับ/เปิดใช้งาน, ลบหมวดหมู่คณะกรรมการ) และการตรวจ `create-teacher` ด้วย teacher token = 403 / `create-user` action `delete` = 410 (เคยตรวจผ่านบนโปรเจกต์จริงเมื่อ 17 ธ.ค. 2569 ตาม A3 แต่ไม่ได้ทดสอบซ้ำบน production รอบนี้ จึงยังไม่นับเป็นผ่านใน C3)
 - **รายการทดสอบที่ต้องผ่าน:**
-  - [ ] เปิด `/signup` และ `/auth/signup` → ต้องเด้งไป `/login`; หน้า `/login` ต้องไม่มีลิงก์สมัครอาจารย์
-  - [ ] Admin login → `/dashboard/user-roles` → เพิ่มอาจารย์ (ใช้บัญชีทดสอบหรือบัญชีจริง) → ต้องเห็นกล่องอีเมล+รหัสชั่วคราว
-  - [ ] Login อาจารย์ครั้งแรก → `/force-change-password`; ก่อนเปลี่ยนรหัสเข้า `/dashboard` ไม่ได้; เปลี่ยนรหัสสำเร็จแล้วเข้า `/dashboard` ได้
-  - [ ] Admin ระงับบัญชี → อาจารย์ถูกบังคับออกจากระบบ + ข้อความ "บัญชีนี้ถูกระงับการใช้งาน"; เปิดใช้งานอีกครั้งแล้ว login ได้
-  - [ ] หน้า `/teachers` สาธารณะ: อาจารย์ที่ถูกระงับต้องไม่แสดง
-  - [ ] ระบบลบหมวดหมู่คณะกรรมการ: Admin → `/dashboard/teachers` → ปุ่มถังขยะท้ายชื่อหมวดหมู่ → กล่องยืนยัน; หมวดที่มีกรรมการต้องลบไม่ได้และมีข้อความแจ้ง; หมวดสุดท้ายลบไม่ได้; หลังลบหมวดเริ่มต้น หน้า `/teachers` ต้องเลือกหมวดอื่นให้อัตโนมัติ
-  - [ ] ตรวจ `create-teacher` ด้วย token อาจารย์ → 403; `create-user` action `delete` → 410 (technical check)
+  - [x] เปิด `/signup` และ `/auth/signup` → ต้องเด้งไป `/login`; หน้า `/login` ต้องไม่มีลิงก์สมัครอาจารย์ (ผ่านบน production: ทั้งสองเส้นทางพาไป `/P-BAC/login`, หน้า login ไม่มีข้อความ/ลิงก์สมัครสมาชิก)
+  - [ ] Admin login → `/dashboard/user-roles` → เพิ่มอาจารย์ (ใช้บัญชีทดสอบหรือบัญชีจริง) → ต้องเห็นกล่องอีเมล+รหัสชั่วคราว (ยังไม่ทดสอบบน production รอบนี้ — ต้องใช้บัญชี Admin; ผ่านบนเครื่องพัฒนาเมื่อ 17 ธ.ค. 2569 ตาม A3)
+  - [ ] Login อาจารย์ครั้งแรก → `/force-change-password`; ก่อนเปลี่ยนรหัสเข้า `/dashboard` ไม่ได้; เปลี่ยนรหัสสำเร็จแล้วเข้า `/dashboard` ได้ (ยังไม่ทดสอบบน production รอบนี้ — ต้องใช้บัญชีอาจารย์ที่ต้องเปลี่ยนรหัส; ผ่านบนเครื่องพัฒนาเมื่อ 17 ธ.ค. 2569 ตาม A3)
+  - [ ] Admin ระงับบัญชี → อาจารย์ถูกบังคับออกจากระบบ + ข้อความ "บัญชีนี้ถูกระงับการใช้งาน"; เปิดใช้งานอีกครั้งแล้ว login ได้ (ยังไม่ทดสอบบน production รอบนี้ — ต้องใช้บัญชี Admin/อาจารย์; ผ่านบนเครื่องพัฒนาเมื่อ 17 ธ.ค. 2569 ตาม A3)
+  - [x] หน้า `/teachers` สาธารณะ: อาจารย์ที่ถูกระงับต้องไม่แสดง (ผ่านบน production: หน้าโหลดได้ แสดง 8 หมวดหมู่ และไม่พบ `อ.สมหญิง`/`somying`/`TEST-T001`)
+  - [ ] ระบบลบหมวดหมู่คณะกรรมการ: Admin → `/dashboard/teachers` → ปุ่มถังขยะท้ายชื่อหมวดหมู่ → กล่องยืนยัน; หมวดที่มีกรรมการต้องลบไม่ได้และมีข้อความแจ้ง; หมวดสุดท้ายลบไม่ได้; หลังลบหมวดเริ่มต้น หน้า `/teachers` ต้องเลือกหมวดอื่นให้อัตโนมัติ (ยังไม่ทดสอบบน production รอบนี้ — ต้องใช้บัญชี Admin)
+  - [ ] ตรวจ `create-teacher` ด้วย token อาจารย์ → 403; `create-user` action `delete` → 410 (technical check) (บน production ตรวจได้เพียง `OPTIONS` = 200 และไม่มี token/anon = 401; ส่วน teacher-token 403 และ admin delete 410 ผ่านบนโปรเจกต์จริงเมื่อ 17 ธ.ค. 2569 ตาม A3 — ยังไม่ทดสอบซ้ำบน production รอบนี้)
 - **วิธีสรุปผล:** บันทึกวันที่ เวอร์ชันเบราว์เซอร์ URL และผลผ่าน/ไม่ผ่าน/ข้อบกพร่องพร้อมผู้รับผิดชอบและกำหนดแก้
 - **ผู้รับผิดชอบ:** ผู้ตรวจรับ/นักพัฒนา
-- **ผลตรวจรับ:** ☐ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: ______/______/______
+- **ผลตรวจรับ:** ☐ ผ่าน ☐ ไม่ผ่าน (ผ่านบางส่วน ณ 20/12/2569 — รอทดสอบ flow Admin/อาจารย์บน production) | ผู้ตรวจ: ______________________ | วันที่: 20/12/2569
 
 ### ☐ C4. (ถ้าต้องการ) จำกัดสิทธิ์หน้า `/dashboard/user-roles` เป็น admin-only
 
@@ -308,7 +310,7 @@
 | D3 | ตัดสินใจเรื่องหน้า e-Learning ตัวอย่าง (เก็บ/ลบ/ติดป้าย) | ☑ ลบออกแล้ว ☐ เก็บไว้ | ลบ `/student/elearning` ออกแล้วเมื่อ 17 ธ.ค. 2569 | |
 | D4 | ตรวจสอบความถูกต้องของข้อมูลบุคลากรจริงที่จะเผยแพร่บน `/teachers` | ☐ อนุมัติ ☐ ไม่อนุมัติ | | |
 | D5 | ตรวจสอบคะแนนความพึงพอใจจากแบบประเมินจริง (ไม่ใช้ข้อมูลสมมติ) | ☐ อนุมัติ ☐ ไม่อนุมัติ | | |
-| D6 | อนุมัติให้ deploy เว็บขึ้น production/เผยแพร่ URL สาธารณะ | ☐ อนุมัติ ☐ ไม่อนุมัติ | | |
+| D6 | อนุมัติให้ deploy เว็บขึ้น production/เผยแพร่ URL สาธารณะ | ☑ อนุมัติ (ได้รับแจ้งจากเจ้าของโครงการ) ☐ ไม่อนุมัติ | เผยแพร่แล้วที่ https://suwannaphum1310.github.io/P-BAC/ (20 ธ.ค. 2569) — รอลงนามยืนยันในเอกสาร | |
 | D7 | ตรวจรับเล่มรายงานฉบับสุดท้าย (DOCX/PDF) และหลักฐานการทดสอบ | ☐ อนุมัติ ☐ ไม่อนุมัติ | | |
 
 **ลงชื่อผู้อนุมัติ/อาจารย์ที่ปรึกษา:** ____________________________________ **วันที่:** ______/______/______
@@ -330,10 +332,10 @@
 
 | ลำดับ | วันที่ | รหัสงาน | รายการที่ตรวจ | ผู้ตรวจ | ผล (ผ่าน/ไม่ผ่าน) | หลักฐาน/ไฟล์อ้างอิง | หมายเหตุ |
 |---|---|---|---|---|---|---|---|
-| 1 | | | | | | | |
-| 2 | | | | | | | |
-| 3 | | | | | | | |
-| 4 | | | | | | | |
+| 1 | 20/12/2569 | C1 | ตรวจ commit/push ขึ้น `origin/main` | ผู้พัฒนา (ตรวจอัตโนมัติ) | ผ่าน | commits `da5ac04`, `8b000a4`, `f45f391`; GitHub API ยืนยัน remote | working tree สะอาด, ไม่ force push, คง `b01a512` |
+| 2 | 20/12/2569 | C2 | ตรวจ production URL, HTTPS, deep link refresh, Console/Network | ผู้พัฒนา (ตรวจอัตโนมัติ) | ผ่าน | https://suwannaphum1310.github.io/P-BAC/ • workflow run `50520305498` • `2026-12-20-production-verification.md` | 4 เส้นทางหลักคืน HTTP 200 หลัง redirect ไป trailing slash |
+| 3 | 20/12/2569 | C3 (public) | `/signup`,`/auth/signup` → `/login`; `/login` ไม่มีลิงก์สมัคร; `/teachers` ไม่แสดงอาจารย์ถูกระงับ; พอร์ทัลนักศึกษาสาธิต | ผู้พัฒนา (ตรวจอัตโนมัติ) | ผ่าน | `2026-12-20-production-verification.md` | นักศึกษา `DBT26001` ใช้งานครบทุกหน้า; `/dashboard` ถูกบล็อก |
+| 4 | 20/12/2569 | C3 (admin/teacher) | สร้าง/ระงับอาจารย์, force-change-password, ลบหมวดหมู่, teacher-token 403, delete 410 | — | ยังไม่ทดสอบบน production | A3 (ผ่านบนเครื่องพัฒนา 17/12/2569) | ต้องใช้บัญชี Admin/อาจารย์ — ยังไม่นับเป็นผ่าน |
 | 5 | | | | | | | |
 | 6 | | | | | | | |
 | 7 | | | | | | | |
@@ -350,6 +352,11 @@
 | `src/pages/auth/ForceChangePassword.tsx` | หน้าบังคับเปลี่ยนรหัสผ่านครั้งแรก |
 | `src/components/ForcePasswordChangeGate.tsx` | Guard บล็อกทุกเส้นทางจนกว่าจะเปลี่ยนรหัสผ่าน |
 | `src/pages/admin/AdminTeachers.tsx`, `src/pages/FindTeachers.tsx` | หน้าจัดการ/แสดงคณะกรรมการและคณาจารย์ (รวมปุ่มลบหมวดหมู่และ fallback) |
+| `https://suwannaphum1310.github.io/P-BAC/` | URL production ล่าสุดของเว็บ P-BAC (GitHub Pages, HTTPS) |
+| `.github/workflows/deploy-pages.yml` | GitHub Actions build และ deploy เว็บขึ้น GitHub Pages (base `/P-BAC/`) |
+| `scripts/generate-pages-routes.mjs` | สร้าง static route entries (`index.html` ต่อเส้นทาง) และ `404.html` fallback สำหรับ GitHub Pages |
+| `src/utils/basePath.ts`, `vite.config.ts` | รองรับการ deploy แบบ sub-path (`withBase`, `stripBase`, `ROUTER_BASENAME`, PWA manifest/scope) |
+| `docs/verification/2026-12-20-production-verification.md` | บันทึกผลตรวจ production 20 ธ.ค. 2569 (commit, workflow, HTTP/browser checks, ข้อจำกัด) |
 | `docs/verification/2026-12-13-ch4/TEST-RESULTS.md` | ผลทดสอบ 13/17 ธ.ค. 2569 (ผ่าน 13 / ไม่ผ่าน 1 / ไม่ได้ทดสอบ 0; ข้อ 14 ผ่าน) |
 | `docs/verification/2026-12-13-ch4/forms/` | แบบประเมิน หนังสือยินยอม ไฟล์ Excel คำนวณคะแนน และสคริปต์สาธิต 7 นาที |
 | `docs/verification/2026-12-17-screenshots/` | ภาพหน้าจอต้นฉบับทั้ง PC และมือถือ (ใช้ทำภาพคอมโพสิตสำหรับรายงาน) |
@@ -362,6 +369,11 @@
 - DOCX: 7,573,816 bytes • SHA-256 `56f43833ac5b4eb4a4c031780ed7d1fa1da267f63d71bd955254394fc230c7ee`
 - PDF: 1,175,623 bytes • SHA-256 `612a0e175b9d5c273815b11ab9d88965ecae5a82f1499e7abdf79311ee2a4b8c`
 - ทั้งไฟล์บน `E:` และใน `Downloads` มีค่า SHA-256 ตรงกัน; PDF 50 หน้า TOC 44/44 จาก Microsoft Word
+
+**ไฟล์เอกสารเช็คงานฉบับล่าสุด (อัปเดต 20 ธ.ค. 2569):**
+- `docs/verification/เอกสารเช็คงานคงค้างและคู่มือผู้ปฏิบัติงาน-P-BAC-20261220.docx`
+- `docs/verification/เอกสารเช็คงานคงค้างและคู่มือผู้ปฏิบัติงาน-P-BAC-20261220.pdf`
+- สำเนาทั้งสองไฟล์อยู่ใน `C:\Users\adew8\Downloads\`; ค่า SHA-256 อยู่ใน `docs/verification/SHA256SUMS-20261220.txt`
 
 ## ภาคผนวก: ภาพหน้าจอระบบล่าสุด (PC และมือถือ)
 
