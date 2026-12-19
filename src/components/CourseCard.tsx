@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { withBase } from '@/utils/basePath';
 
 interface CourseCardProps {
   icon: string;
@@ -123,7 +124,7 @@ const CourseCard = ({ icon, title, description, index = 0 }: CourseCardProps) =>
               </div>
             )}
             <div className="pt-4 border-t border-border">
-              <a href="/register" className="inline-block bg-primary text-primary-foreground px-6 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
+              <a href={withBase('/register')} className="inline-block bg-primary text-primary-foreground px-6 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
                 สมัครเรียนสาขานี้
               </a>
             </div>

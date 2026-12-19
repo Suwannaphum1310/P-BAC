@@ -20,6 +20,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { withBase } from '@/utils/basePath';
 import { DOCUMENT_FONT_FAMILY, openPrintableHtmlWindow } from '@/utils/documentFont';
 
 // Helper format ID card: X-XXXX-XXXXX-XX-X
@@ -252,7 +253,7 @@ const CheckApplicationStatus = () => {
           <div class="highlight">
             <h3>ข้อมูลบัญชีนักศึกษาสำหรับเข้าสู่ระบบสารสนเทศ</h3>
             <div class="credentials">รหัสนักศึกษา: ${app.student_id}</div>
-            <div style="font-size: 14pt; color: #475569; margin-top: 4px;">เข้าใช้งานระบบได้ที่เว็บไซต์: ${window.location.origin}/student-login</div>
+            <div style="font-size: 14pt; color: #475569; margin-top: 4px;">เข้าใช้งานระบบได้ที่เว็บไซต์: ${window.location.origin}${withBase('/student-login')}</div>
           </div>
         `
             : ''

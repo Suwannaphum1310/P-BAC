@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import AdminLayout from '@/components/AdminLayout';
+import { withBase } from '@/utils/basePath';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -352,7 +353,7 @@ export default function AdminPrograms() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" asChild className="text-xs rounded-xl gap-1.5">
-              <a href="/courses" target="_blank" rel="noreferrer">
+              <a href={withBase('/courses')} target="_blank" rel="noreferrer">
                 <ExternalLink size={15} /> ดูหน้าหลักสูตร
               </a>
             </Button>
@@ -563,7 +564,7 @@ export default function AdminPrograms() {
                               className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
                               title="ดูหน้าหลักสูตร"
                             >
-                              <a href={`/courses#${program.slug}`} target="_blank" rel="noreferrer">
+                              <a href={withBase(`/courses#${program.slug}`)} target="_blank" rel="noreferrer">
                                 <ExternalLink size={14} />
                               </a>
                             </Button>

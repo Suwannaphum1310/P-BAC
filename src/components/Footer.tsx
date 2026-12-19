@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import logo from '@/assets/logo.png';
+import { withBase } from '@/utils/basePath';
 import { ChevronUp } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 
@@ -95,7 +96,7 @@ const Footer = () => {
                     src={logo}
                     alt="P-BAC Logo"
                     className="h-12 w-auto"
-                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.png'; }}
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = withBase('/logo.png'); }}
                   />
                 </div>
                 <div>
@@ -153,7 +154,7 @@ const Footer = () => {
                 {quickLinks.map((link, i) => (
                   <li key={i}>
                     {link.to.includes('#') ? (
-                      <a href={link.to} className="text-white/80 hover:text-white transition-colors duration-300 flex items-center gap-1.5 hover:translate-x-1 transition-transform">
+                      <a href={withBase(link.to)} className="text-white/80 hover:text-white transition-colors duration-300 flex items-center gap-1.5 hover:translate-x-1 transition-transform">
                         <span>•</span> {link.label}
                       </a>
                     ) : (

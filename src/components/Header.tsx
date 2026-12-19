@@ -31,6 +31,7 @@ import {
   Headphones
 } from 'lucide-react';
 import logo from '../assets/logo.png';
+import { withBase } from '@/utils/basePath';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -373,7 +374,7 @@ const Header = () => {
                   src={logo}
                   alt="P-BAC Logo"
                   className="h-9 sm:h-11 lg:h-12 xl:h-14 w-auto shrink-0 transition-transform duration-300 group-hover:scale-105"
-                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.png'; }}
+                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = withBase('/logo.png'); }}
                 />
                 <div className="flex flex-col leading-tight text-left min-w-0">
                   <span className="font-extrabold text-base sm:text-xl lg:text-xl xl:text-2xl text-gold-500 dark:text-gold-400 tracking-tight font-display">
@@ -473,7 +474,7 @@ const Header = () => {
 
                   if (isHashLink) {
                     return (
-                      <a key={link.href} href={link.href} className={cls}>
+                      <a key={link.href} href={withBase(link.href)} className={cls}>
                         {labelContent}
                         {active && <span className="absolute bottom-0 left-0 w-full h-[2.5px] bg-[#8b0000] dark:bg-gold-400 rounded-full" />}
                       </a>

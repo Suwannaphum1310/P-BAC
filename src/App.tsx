@@ -10,6 +10,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import ForcePasswordChangeGate from "@/components/ForcePasswordChangeGate";
 import RoleBasedRedirect from "@/components/RoleBasedRedirect";
 import PageTransition from "@/components/PageTransition";
+import { ROUTER_BASENAME } from "@/utils/basePath";
 import Index from "./pages/Index";
 
 import Login from "./pages/Login";
@@ -64,6 +65,7 @@ const queryClient = new QueryClient({
 
 const isFileProtocol = typeof window !== "undefined" && window.location.protocol === "file:";
 const AppRouter = isFileProtocol ? HashRouter : BrowserRouter;
+const routerBasename = isFileProtocol ? undefined : (ROUTER_BASENAME || undefined);
 
 const App = () => (
   <ThemeProvider>
@@ -72,7 +74,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <SnowfallOverlay />
-        <AppRouter>
+        <AppRouter basename={routerBasename}>
           <AuthProvider>
             <ForcePasswordChangeGate>
             <NotificationProvider>

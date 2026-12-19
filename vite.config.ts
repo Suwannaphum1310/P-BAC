@@ -7,12 +7,22 @@ import { VitePWA } from "vite-plugin-pwa";
 
 const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "package.json"), "utf-8"));
 
+const normalizeBase = (value: string) => {
+  let base = (value || "/").trim();
+  if (!base.startsWith("/")) base = `/${base}`;
+  if (!base.endsWith("/")) base = `${base}/`;
+  return base;
+};
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const isElectronBuild = mode === "electron";
+  // Web builds default to "/" (domain root). Set VITE_BASE_PATH=/P-BAC/ when
+  // deploying to a sub-path such as a GitHub Pages project site.
+  const webBase = normalizeBase(process.env.VITE_BASE_PATH || "/");
 
   return {
-    base: isElectronBuild ? "./" : "/",
+    base: isElectronBuild ? "./" : webBase,
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version || "1.0.0"),
     },
@@ -33,7 +43,7 @@ export default defineConfig(({ mode }) => {
         type: "module",
       },
       manifest: {
-        id: "/",
+        id: webBase,
         name: "วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)",
         short_name: "P-BAC",
         description:
@@ -43,25 +53,25 @@ export default defineConfig(({ mode }) => {
         display: "standalone",
         display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
         orientation: "any",
-        scope: "/",
-        start_url: "/",
+        scope: webBase,
+        start_url: webBase,
         lang: "th",
         categories: ["education", "productivity"],
         icons: [
           {
-            src: "/icons/icon-192.png",
+            src: `${webBase}icons/icon-192.png`,
             sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/icons/icon-512.png",
+            src: `${webBase}icons/icon-512.png`,
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/icons/icon-maskable-512.png",
+            src: `${webBase}icons/icon-maskable-512.png`,
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
@@ -72,36 +82,36 @@ export default defineConfig(({ mode }) => {
             name: "พอร์ทัลนักศึกษา",
             short_name: "นักศึกษา",
             description: "เข้าสู่ระบบนักศึกษา ตารางเรียน เกรด และเอกสาร",
-            url: "/student-login",
-            icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
+            url: `${webBase}student-login`,
+            icons: [{ src: `${webBase}icons/icon-192.png`, sizes: "192x192" }],
           },
           {
             name: "พอร์ทัลอาจารย์ / แอดมิน",
             short_name: "อาจารย์",
             description: "เข้าสู่ระบบอาจารย์และผู้ดูแลระบบ",
-            url: "/login",
-            icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
+            url: `${webBase}login`,
+            icons: [{ src: `${webBase}icons/icon-192.png`, sizes: "192x192" }],
           },
           {
             name: "ข่าวสารและกิจกรรม",
             short_name: "ข่าวสาร",
             description: "ติดตามข่าวประชาสัมพันธ์และกิจกรรมวิทยาลัย",
-            url: "/news",
-            icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
+            url: `${webBase}news`,
+            icons: [{ src: `${webBase}icons/icon-192.png`, sizes: "192x192" }],
           },
           {
             name: "ดาวน์โหลดเอกสาร",
             short_name: "ดาวน์โหลด",
             description: "ดาวน์โหลดเอกสารและคู่มือนักศึกษา",
-            url: "/downloads",
-            icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
+            url: `${webBase}downloads`,
+            icons: [{ src: `${webBase}icons/icon-192.png`, sizes: "192x192" }],
           },
         ],
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,woff2,ttf}"],
-        navigateFallback: "/index.html",
+        navigateFallback: `${webBase}index.html`,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,

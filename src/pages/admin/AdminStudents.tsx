@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { usePdfExport } from '@/hooks/usePdfExport';
 import { useExcelExport } from '@/hooks/useExcelExport';
 import { computeGpa } from '@/utils/gradeUtils';
+import { withBase } from '@/utils/basePath';
 
 interface Student {
   id: string;
@@ -1249,7 +1250,7 @@ const AdminStudents = () => {
                       disabled={passwordDialog.isSaving || switchingStudent}
                       onClick={() => {
                         const activeStudentId = passwordDialog.studentIdInput.trim() || passwordDialog.student?.student_id;
-                        const textToCopy = `ข้อมูลเข้าสู่ระบบ P-BAC\nชื่อ-นามสกุล: ${passwordDialog.student?.first_name} ${passwordDialog.student?.last_name}\nรหัสนักศึกษา (Username): ${activeStudentId}\nรหัสผ่าน (Password): ${passwordDialog.newPassword}\nเข้าสู่ระบบได้ที่: ${window.location.origin}/student-login`;
+                        const textToCopy = `ข้อมูลเข้าสู่ระบบ P-BAC\nชื่อ-นามสกุล: ${passwordDialog.student?.first_name} ${passwordDialog.student?.last_name}\nรหัสนักศึกษา (Username): ${activeStudentId}\nรหัสผ่าน (Password): ${passwordDialog.newPassword}\nเข้าสู่ระบบได้ที่: ${window.location.origin}${withBase('/student-login')}`;
                         navigator.clipboard.writeText(textToCopy);
                         toast({
                           title: "คัดลอกแล้ว",
@@ -1282,7 +1283,7 @@ const AdminStudents = () => {
                             }
                             // Keep the newly issued student session; only end the staff Auth session.
                             await supabase.auth.signOut();
-                            window.location.assign('/student');
+                            window.location.assign(withBase('/student'));
                           } catch (err: any) {
                             toast({
                               title: "เกิดข้อผิดพลาด",

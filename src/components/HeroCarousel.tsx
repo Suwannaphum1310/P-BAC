@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from 'lucide
 import { useLanguage } from '@/hooks/useLanguage';
 import { useVideoAutoplay } from '@/hooks/useVideoAutoplay';
 import { detectMediaType } from '@/utils/mediaUtils';
+import { withBase } from '@/utils/basePath';
 import {
   DEFAULT_HERO_SLIDES,
   heroSlideService,
@@ -205,7 +206,8 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
   };
 
   const renderMedia = (slide: HeroSlide, index: number, variant: 'desktop' | 'mobile' = 'desktop') => {
-    const info = detectMediaType(slide.media_url);
+    const mediaUrl = withBase(slide.media_url);
+    const info = detectMediaType(mediaUrl);
     const active = index === activeIndex;
     const transition = transitionClasses(slide.transition, active, index, activeIndex);
     const mobile = variant === 'mobile';
@@ -213,7 +215,7 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
     if (info.type === 'youtube' && info.embedUrl) {
       if (!active) {
         if (mobile) {
-          const match = slide.media_url.match(
+          const match = mediaUrl.match(
             /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/i
           );
           if (match) {
@@ -246,7 +248,7 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
           ref={(element) => {
             videoRefs.current[slide.id] = element;
           }}
-          src={slide.media_url}
+          src={mediaUrl}
           autoPlay={active && videoAutoPlay}
           muted={mobile ? true : isMuted || !videoAutoPlay}
           loop
@@ -260,7 +262,7 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
 
     return (
       <img
-        src={slide.media_url}
+        src={mediaUrl}
         alt={lang === 'th' ? slide.title_th || 'ภาพสไลด์' : slide.title_en || 'Slide image'}
         className={`w-full h-full object-cover transition-transform duration-700 ${transition}`}
         loading={index === 0 ? 'eager' : 'lazy'}

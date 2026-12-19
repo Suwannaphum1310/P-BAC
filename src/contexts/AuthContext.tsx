@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { studentAuthService, StudentAuthRecord } from '@/services/studentAuthService';
 import { resetEntranceAnimation } from '@/hooks/useEntranceAnimation';
+import { stripBase } from '@/utils/basePath';
 
 export type AppRole = 'admin' | 'teacher' | 'student';
 export type AccountStatus = 'active' | 'inactive';
@@ -343,7 +344,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       authUser.user_metadata
     );
     if (loadedProfile?.status === 'inactive') {
-      await forceInactiveSignOut(window.location.pathname !== '/login');
+      await forceInactiveSignOut(stripBase(window.location.pathname) !== '/login');
       return;
     }
     await fetchUserRole(authUser.id, isSilent, authUser.email);

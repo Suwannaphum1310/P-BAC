@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { supabase } from '@/integrations/supabase/client';
+import { withBase } from '@/utils/basePath';
 
 export interface AppReleaseInfo {
   version: string;
@@ -87,7 +88,7 @@ export async function fetchLatestReleaseInfo(): Promise<AppReleaseInfo | null> {
   // Hosted /version.json first when served over HTTP(S): always available on the web
   // and avoids a noisy 400 from the (optional) Storage manifest before falling through.
   if (typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol)) {
-    candidates.push(`${window.location.origin}/version.json`);
+    candidates.push(`${window.location.origin}${withBase('/version.json')}`);
   }
 
   // Shared Supabase Storage release manifest (works in Electron file://, Capacitor, and Web!)

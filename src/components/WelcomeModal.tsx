@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { ArrowRight, Check, MapPin, X } from 'lucide-react';
 import logo from '@/assets/logo.png';
 import { useLanguage } from '@/hooks/useLanguage';
+import { stripBase, withBase } from '@/utils/basePath';
 
 const STORAGE_KEY = 'pbac_welcome_dismissed';
 
@@ -224,7 +225,7 @@ const WelcomeModal: React.FC = () => {
 
   const [isVisible, setIsVisible] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    if (isExcludedPath(window.location.pathname)) return false;
+    if (isExcludedPath(stripBase(window.location.pathname))) return false;
     try {
       return window.localStorage.getItem(STORAGE_KEY) !== 'true';
     } catch {
@@ -381,7 +382,7 @@ const WelcomeModal: React.FC = () => {
                   alt="P-BAC College Logo"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/logo.png';
+                    e.currentTarget.src = withBase('/logo.png');
                   }}
                   className="h-full w-full object-contain rounded-full"
                 />

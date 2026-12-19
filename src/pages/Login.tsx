@@ -9,6 +9,7 @@ import {
   fetchTeacherDirectoryByEmail,
 } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { withBase } from '@/utils/basePath';
 import { z } from 'zod';
 
 const loginSchema = z.object({
@@ -149,7 +150,7 @@ const Login = () => {
         toast.info('กรุณาตั้งรหัสผ่านใหม่ก่อนเข้าใช้งานระบบ', {
           description: 'บัญชีนี้ใช้รหัสผ่านชั่วคราวจากผู้ดูแลระบบ',
         });
-        window.location.href = '/force-change-password';
+        window.location.href = withBase('/force-change-password');
         return;
       }
 
@@ -205,7 +206,7 @@ const Login = () => {
 
       toast.success(`เข้าสู่ระบบในฐานะ${currentRole === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : 'อาจารย์'} สำเร็จ`);
 
-      window.location.href = '/dashboard';
+      window.location.href = withBase('/dashboard');
     } catch (err: any) {
       console.error('[Login] Unexpected error during submit:', err);
       toast.error('เกิดข้อผิดพลาดในการเข้าสู่ระบบ กรุณาลองใหม่อีกครั้ง');

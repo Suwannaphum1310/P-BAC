@@ -4,6 +4,8 @@
  * with zero external dependencies and zero latency.
  */
 
+import { withBase } from './basePath';
+
 class SoundEffectManager {
   private audioCtx: AudioContext | null = null;
   private soundEnabled: boolean = true;
@@ -116,8 +118,8 @@ class SoundEffectManager {
 
     try {
       const notif = new NotificationAPI(title, {
-        icon: '/logo.png',
-        badge: '/logo.png',
+        icon: withBase('/logo.png'),
+        badge: withBase('/logo.png'),
         ...options,
       });
       notif.onclick = () => {

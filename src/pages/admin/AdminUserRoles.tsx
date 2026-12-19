@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import AdminLayout from "@/components/AdminLayout";
+import { withBase } from "@/utils/basePath";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -450,7 +451,7 @@ const AdminUserRoles = () => {
       `ชื่อ-นามสกุล: ${name}`,
       `อีเมล / ชื่อผู้ใช้: ${email}`,
       `รหัสผ่าน: ${password}`,
-      `ลิงก์เข้าสู่ระบบ: ${window.location.origin}/login`,
+      `ลิงก์เข้าสู่ระบบ: ${window.location.origin}${withBase('/login')}`,
     ].join("\n");
     navigator.clipboard.writeText(text);
     toast({ title: "คัดลอกข้อมูลแล้ว", description: "สามารถนำไปส่งให้อาจารย์ทางแชทหรืออีเมลได้ทันที" });

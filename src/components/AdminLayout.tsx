@@ -26,6 +26,7 @@ import {
   IconMenuLogout,
 } from '@/components/icons/PbacIcons';
 import logo from '@/assets/logo.png';
+import { withBase } from '@/utils/basePath';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -216,7 +217,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
         <div className="relative z-10 px-4 h-16 flex items-center justify-between border-b border-slate-200/70 dark:border-white/10 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className={`w-10 h-10 rounded-xl bg-gradient-to-br from-primary/80 to-primary flex items-center justify-center shadow-lg shadow-primary/20 shrink-0 ${isFirstEntrance ? 'animate-in fade-in zoom-in-95 duration-300' : ''}`}>
-              <img src={logo} alt="P-BAC" className="h-7 w-auto object-contain" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.png'; }} />
+              <img src={logo} alt="P-BAC" className="h-7 w-auto object-contain" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = withBase('/logo.png'); }} />
             </div>
             {(sidebarOpen || isMobile) && (
               <div className={`truncate ${isFirstEntrance ? 'animate-in fade-in slide-in-from-left-2 duration-300' : ''}`}>

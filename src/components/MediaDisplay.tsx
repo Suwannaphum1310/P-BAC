@@ -6,6 +6,7 @@ import {
   VolumeX
 } from 'lucide-react';
 import { detectMediaType } from '@/utils/mediaUtils';
+import { withBase } from '@/utils/basePath';
 import { useVideoAutoplay } from '@/hooks/useVideoAutoplay';
 
 interface MediaDisplayProps {
@@ -47,26 +48,28 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
   // Compile active gallery list (never auto-inject unrelated placeholder images)
   const mediaList: string[] = React.useMemo(() => {
     const list: string[] = [];
+    const addUnique = (rawUrl: string, prepend = false) => {
+      const resolved = withBase(rawUrl.trim());
+      if (!resolved || list.includes(resolved)) return;
+      if (prepend) list.unshift(resolved);
+      else list.push(resolved);
+    };
     if (gallery && gallery.length > 0) {
       gallery.forEach((url) => {
-        if (url && typeof url === 'string' && url.trim() && !list.includes(url.trim())) {
-          list.push(url.trim());
-        }
+        if (url && typeof url === 'string' && url.trim()) addUnique(url);
       });
     }
-    if (src && src.trim() && !list.includes(src.trim())) {
-      list.unshift(src.trim());
-    }
+    if (src && src.trim()) addUnique(src, true);
     if (list.length === 0 && fallbackSrc) {
-      return [fallbackSrc];
+      return [withBase(fallbackSrc)];
     }
     return list;
   }, [src, gallery, fallbackSrc]);
 
   // Current media item
-  const currentMediaUrl = mediaList[currentIndex] || src || fallbackSrc || '';
+  const currentMediaUrl = mediaList[currentIndex] || withBase(src) || withBase(fallbackSrc) || '';
   const mediaInfo = detectMediaType(currentMediaUrl, currentIndex === 0 ? facebookEmbed : null);
-  const effectiveSrc = hasError || !currentMediaUrl ? (fallbackSrc || '') : currentMediaUrl;
+  const effectiveSrc = hasError || !currentMediaUrl ? withBase(fallbackSrc) : currentMediaUrl;
 
   // IntersectionObserver: Pause card videos when scrolled out of viewport to preserve 60fps scroll performance
   useEffect(() => {
@@ -142,7 +145,7 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
   // Helper to render media item inside a card frame
   const renderFrameContent = (mediaUrl: string, index: number, isCollage: boolean = false) => {
     const itemInfo = detectMediaType(mediaUrl, index === 0 ? facebookEmbed : null);
-    const itemSrc = hasError || !mediaUrl ? fallbackSrc : mediaUrl;
+    const itemSrc = hasError || !mediaUrl ? withBase(fallbackSrc) : mediaUrl;
 
     if (itemInfo.type === 'youtube') {
       const ytMatch = itemSrc.match(/(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/i);

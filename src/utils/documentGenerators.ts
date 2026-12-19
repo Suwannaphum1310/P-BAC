@@ -12,6 +12,9 @@ import {
   getDocumentFontFaceCss,
   openPrintableHtmlWindow,
 } from './documentFont';
+import { withBase } from './basePath';
+
+const LOGO_SRC = withBase('/logo.png');
 
 export interface DocumentDefinition {
   id: string;
@@ -32,7 +35,7 @@ export const getAdmissionFormHtml = (): string => {
     <div class="doc-header">
       <div style="display: flex; justify-content: space-between; align-items: flex-start;">
         <div style="display: flex; gap: 15px; align-items: center;">
-          <img src="/logo.png" style="width: 75px; height: 75px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
+          <img src="${LOGO_SRC}" style="width: 75px; height: 75px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
           <div>
             <div style="font-size: 16pt; font-weight: bold; color: #8b0000; line-height: 1.2;">วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)</div>
             <div style="font-size: 10pt; color: #444; margin-top: 2px;">PHUWIANG BUNDIT TECHNOLOGICAL COLLEGE</div>
@@ -194,7 +197,7 @@ export const getStudentHandbookHtml = (): string => {
   return `
   <div class="doc-page">
     <div style="text-align: center; border-bottom: 2px solid #8b0000; padding-bottom: 12px; margin-bottom: 15px;">
-      <img src="/logo.png" style="width: 70px; height: 70px; object-fit: contain; margin-bottom: 6px;" alt="P-BAC Logo" onerror="this.style.display='none'" />
+      <img src="${LOGO_SRC}" style="width: 70px; height: 70px; object-fit: contain; margin-bottom: 6px;" alt="P-BAC Logo" onerror="this.style.display='none'" />
       <div style="font-size: 16pt; font-weight: bold; color: #8b0000;">วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)</div>
       <div style="font-size: 13pt; font-weight: bold; color: #111; margin-top: 2px;">คู่มือนักเรียน-นักศึกษาใหม่ ประจำปีการศึกษา 2569</div>
       <div style="font-size: 9.5pt; color: #666;">รหัสคู่มือวิชาการ: PBAC-HB-2569 • งานทะเบียนและวิชาการ</div>
@@ -269,7 +272,7 @@ export const getAcademicCalendarHtml = (): string => {
   return `
   <div class="doc-page">
     <div style="text-align: center; border-bottom: 2px solid #8b0000; padding-bottom: 10px; margin-bottom: 12px;">
-      <img src="/logo.png" style="width: 65px; height: 65px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
+      <img src="${LOGO_SRC}" style="width: 65px; height: 65px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
       <div style="font-size: 15pt; font-weight: bold; color: #8b0000;">วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)</div>
       <div style="font-size: 12pt; font-weight: bold; color: #111;">ปฏิทินการศึกษาอย่างเป็นทางการ ประจำปีการศึกษา 2569</div>
       <div style="font-size: 9pt; color: #666;">กำหนดการสำคัญสำหรับนักเรียน นักศึกษา คณาจารย์ และผู้ปกครอง</div>
@@ -379,7 +382,7 @@ export const getCurriculumGuideHtml = (): string => {
   return `
   <div class="doc-page">
     <div style="text-align: center; border-bottom: 2px solid #8b0000; padding-bottom: 10px; margin-bottom: 12px;">
-      <img src="/logo.png" style="width: 65px; height: 65px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
+      <img src="${LOGO_SRC}" style="width: 65px; height: 65px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
       <div style="font-size: 15pt; font-weight: bold; color: #8b0000;">วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)</div>
       <div style="font-size: 12pt; font-weight: bold; color: #111;">โครงสร้างหลักสูตรและสาขาวิชาที่เปิดสอน ระดับ ปวช. และ ปวส.</div>
       <div style="font-size: 9pt; color: #666;">หลักสูตรประกาศนียบัตรวิชาชีพ พ.ศ. 2567 และ 2569 (ปรับปรุงใหม่ตามมาตรฐานอาเซียน)</div>
@@ -445,7 +448,7 @@ export const getStudentRequestFormHtml = (): string => {
   <div class="doc-page">
     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #8b0000; padding-bottom: 8px;">
       <div style="display: flex; gap: 10px; align-items: center;">
-        <img src="/logo.png" style="width: 55px; height: 55px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
+        <img src="${LOGO_SRC}" style="width: 55px; height: 55px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
         <div>
           <div style="font-size: 14pt; font-weight: bold; color: #8b0000;">วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)</div>
           <div style="font-size: 9pt; color: #666;">งานทะเบียนและประมวลผล ฝ่ายวิชาการ</div>
@@ -513,7 +516,7 @@ export const getUniformGuideHtml = (): string => {
   return `
   <div class="doc-page">
     <div style="text-align: center; border-bottom: 2px solid #8b0000; padding-bottom: 10px; margin-bottom: 12px;">
-      <img src="/logo.png" style="width: 65px; height: 65px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
+      <img src="${LOGO_SRC}" style="width: 65px; height: 65px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
       <div style="font-size: 15pt; font-weight: bold; color: #8b0000;">วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)</div>
       <div style="font-size: 12pt; font-weight: bold; color: #111;">ระเบียบการแต่งกายและเครื่องแบบนักเรียน-นักศึกษา</div>
       <div style="font-size: 9pt; color: #666;">ข้อกำหนดเพื่อความเป็นระเบียบเรียบร้อย สุภาพ ถูกกาลเทศะ และปลอดภัยในการปฏิบัติงาน</div>
@@ -593,7 +596,7 @@ export const getCustomDocumentHtml = (doc: CustomDocInput): string => {
   return `
   <div class="doc-page">
     <div style="text-align: center; border-bottom: 2px solid #8b0000; padding-bottom: 10px; margin-bottom: 14px;">
-      <img src="/logo.png" style="width: 65px; height: 65px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
+      <img src="${LOGO_SRC}" style="width: 65px; height: 65px; object-fit: contain;" alt="P-BAC Logo" onerror="this.style.display='none'" />
       <div style="font-size: 15pt; font-weight: bold; color: #8b0000;">วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)</div>
       <div style="font-size: 12pt; font-weight: bold; color: #111; margin-top: 4px;">${escapeDocHtml(doc.titleTh || 'เอกสารทางการ')}</div>
       ${doc.titleEn ? `<div style="font-size: 9.5pt; color: #555; margin-top: 2px;">${escapeDocHtml(doc.titleEn)}</div>` : ''}

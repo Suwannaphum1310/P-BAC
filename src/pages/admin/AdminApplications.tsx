@@ -20,6 +20,7 @@ import { resolveApplicationFileUrls } from '@/services/applicationFileService';
 import { usePdfExport } from '@/hooks/usePdfExport';
 import { useExcelExport } from '@/hooks/useExcelExport';
 import { downloadRemoteOrLocalFile, inferFileExtension } from '@/utils/fileDownload';
+import { withBase } from '@/utils/basePath';
 import { DOCUMENT_FONT_FAMILY, openPrintableHtmlWindow } from '@/utils/documentFont';
 import {
     Dialog,
@@ -1492,7 +1493,7 @@ const AdminApplications = () => {
                             <div className="flex flex-col gap-2 pt-2">
                                 <button
                                     onClick={() => {
-                                        const textToCopy = `ข้อมูลเข้าสู่ระบบ P-BAC สำหรับนักศึกษาใหม่\nชื่อ-นามสกุล: ${createdAccountModal.studentName}\nรหัสนักศึกษา (Username): ${createdAccountModal.studentId}\nรหัสผ่านเริ่มต้น (Password): ${createdAccountModal.initialPassword}\nเข้าสู่ระบบได้ที่: ${window.location.origin}/student-login`;
+                                        const textToCopy = `ข้อมูลเข้าสู่ระบบ P-BAC สำหรับนักศึกษาใหม่\nชื่อ-นามสกุล: ${createdAccountModal.studentName}\nรหัสนักศึกษา (Username): ${createdAccountModal.studentId}\nรหัสผ่านเริ่มต้น (Password): ${createdAccountModal.initialPassword}\nเข้าสู่ระบบได้ที่: ${window.location.origin}${withBase('/student-login')}`;
                                         navigator.clipboard.writeText(textToCopy);
                                         toast.success('คัดลอกข้อมูลเข้าสู่ระบบไปยังคลิปบอร์ดแล้ว');
                                     }}

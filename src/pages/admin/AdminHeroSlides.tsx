@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import MediaDisplay from '@/components/MediaDisplay';
+import { withBase } from '@/utils/basePath';
 import { toast } from 'sonner';
 import {
   ArrowDown,
@@ -181,13 +182,13 @@ const MediaThumb = ({
   if (type === 'video') {
     return (
       <div className={`${className} w-full overflow-hidden bg-slate-950`}>
-        <video src={src} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+        <video src={withBase(src)} muted playsInline preload="metadata" className="h-full w-full object-cover" />
       </div>
     );
   }
 
   const youtubeId = type === 'youtube' ? getYoutubeId(src) : null;
-  const imageSrc = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : src;
+  const imageSrc = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : withBase(src);
 
   return (
     <div className={`${className} relative w-full overflow-hidden bg-muted`}>

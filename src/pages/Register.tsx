@@ -12,6 +12,7 @@ import { CalendarIcon, HelpCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { th } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { withBase } from '@/utils/basePath';
 
 // Helper component for document info - uses Popover for mobile tap support
 const InfoButton = ({ text, imagePath }: { text: string, imagePath?: string }) => (
@@ -26,7 +27,7 @@ const InfoButton = ({ text, imagePath }: { text: string, imagePath?: string }) =
         {imagePath && (
           <div className="rounded-lg overflow-hidden border border-border">
             <img
-              src={imagePath}
+              src={withBase(imagePath)}
               alt="ตัวอย่าง"
               className="w-full h-auto object-cover"
             />
