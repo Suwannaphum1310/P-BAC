@@ -40,8 +40,8 @@ jobs:
           VITE_BASE_PATH: /P-BAC/
         run: npm run build
 
-      - name: Add SPA 404 fallback for deep links
-        run: cp dist/index.html dist/404.html
+      - name: Generate SPA route entries and 404 fallback for deep links
+        run: node scripts/generate-pages-routes.mjs
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
