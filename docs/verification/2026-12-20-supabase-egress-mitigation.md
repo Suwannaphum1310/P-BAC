@@ -98,6 +98,12 @@
 6. ลบ `SUPABASE_SERVICE_ROLE_KEY` ออกจาก shell (`Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY`), ตรวจหน้าเว็บว่าไม่มีการเรียก `/storage/v1/object/public/...` จากสื่อที่ย้ายแล้ว และตรวจ Network/Console ว่าไม่มี error
 7. หลังตรวจครบตามระยะเวลาหนึ่ง จึงค่อยพิจารณาลบไฟล์เดิมใน Supabase Storage (ต้องได้รับอนุมัติ)
 
+## 4.1 สถานะการ push/deploy ล่าสุด (20 ธ.ค. 2569)
+
+- Commit `ab65f9995c6205dd7271c5ebee988da707651e27` (`fix: prevent Supabase cached egress quota exhaustion`) ถูก push ขึ้น `origin/main` แล้วโดยไม่ force push (คงประวัติเดิมรวม `b01a512`)
+- GitHub Actions workflow run `50604256621` (`Deploy web app to GitHub Pages`) สำเร็จ; ตรวจไฟล์จริงบน production `https://suwannaphum1310.github.io/P-BAC/sw.js` แล้วมีกฎ `pbac-offloaded-media-v1`, `supabase-public-images-v1`, `supabase-public-documents-v1` เรียงก่อน `NetworkOnly` ของ Supabase; `/P-BAC/` และ `/P-BAC/manifest.webmanifest` ตอบ HTTP 200
+- ตรวจ Supabase เมื่อ 20 ธ.ค. 2569 ~15:54 น. (เวลาไทย) ยังตอบ HTTP **402** `exceed_cached_egress_quota` — ยังไม่ได้ทดสอบ flow ที่ต้องใช้ Supabase บน production และยังไม่ได้รัน offload กับข้อมูลจริง
+
 ## 5. ผลทดสอบในเครื่องพัฒนา (20 ธ.ค. 2569)
 
 - `npx tsc --noEmit`: ผ่าน
@@ -113,7 +119,7 @@
 
 ## 6. งานที่ยังค้าง
 
-- [ ] Push/deploy การเปลี่ยนแปลงรอบนี้ขึ้น production (ถ้ายังไม่ได้ push) และตรวจ deployment สำเร็จ
+- [x] Push/deploy การเปลี่ยนแปลงรอบนี้ขึ้น production — commit `ab65f9995c6205dd7271c5ebee988da707651e27`, workflow run `50604256621` สำเร็จ, ตรวจ `sw.js` บน production แล้ว (20 ธ.ค. 2569)
 - [ ] เมื่อ Supabase กลับมาใช้งานได้: ทดสอบ `/auth/v1/settings`, ล็อกอิน Admin/นักศึกษา, อัปโหลดรูปข่าว/hero/โปรไฟล์, ตรวจ Cache-Control ของไฟล์ใหม่ และตรวจว่าโหลดซ้ำไม่ยิง Supabase อีก (จาก Service Worker cache)
 - [ ] รัน `scripts/offload-supabase-media.mjs` ตามขั้นตอนข้อ 4 (หลังได้รับอนุมัติ) และตรวจ production ซ้ำ
 - [ ] ทดสอบ flow Admin/อาจารย์ C3 ตามเช็กลิสต์ (ต้องมีบัญชี Admin/อาจารย์)

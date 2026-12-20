@@ -4,11 +4,12 @@
 
 - **Production URL:** https://suwannaphum1310.github.io/P-BAC/ (GitHub Pages project site, HTTPS enforced)
 - **Repository:** https://github.com/Suwannaphum1310/P-BAC (public, branch `main`)
-- **Commit ล่าสุดบน `origin/main`:** `f45f391427958e7709802c97e8736aa5aa98bd74` (`fix: generate static route entries for GitHub Pages deep links`) — ตรวจผ่าน GitHub API
-- **Commits ที่ push ในรอบนี้ (ไม่ force push, คง commit README เดิม `b01a512`):**
+- **Commits ด้านเว็บที่ push ในรอบนี้ (ไม่ force push, คง commit README เดิม `b01a512`):**
   - `da5ac04aadcd02f5af24b60b71c7c52511346cf9` — feat: complete P-BAC portal, admin controls, PWA and verification docs
   - `8b000a46f5ea7127032078ddfd186ea4fb9c8a9e` — feat: add sub-path deployment support and GitHub Pages workflow
   - `f45f391427958e7709802c97e8736aa5aa98bd74` — fix: generate static route entries for GitHub Pages deep links
+  - `36303165b52595513b40bb9281066f9bf219fbdd` — docs: record production verification and update checklist (20 Dec 2026)
+  - `ab65f9995c6205dd7271c5ebee988da707651e27` — fix: prevent Supabase cached egress quota exhaustion (pushes/deploys 20 ธ.ค. 2569 ~15:53 น.; workflow run `50604256621` สำเร็จ)
 - **GitHub Pages:** เปิดใช้งานเมื่อ 20 ธ.ค. 2569 ประมาณ 00:49 น. (เวลาไทย) `build_type = workflow`, `https_enforced = true`, `html_url = https://suwannaphum1310.github.io/P-BAC/`
 - **Workflow:** `.github/workflows/deploy-pages.yml` (trigger: push `main`, `workflow_dispatch`; Node 22, `npm ci`, `npx tsc --noEmit`, `npm run build` ด้วย `VITE_BASE_PATH=/P-BAC/`, `node scripts/generate-pages-routes.mjs`, upload/deploy Pages artifact)
   - Run `50519741518` (commit `8b000a4`): success — build job และ deploy job สำเร็จทุกขั้นตอน
@@ -73,7 +74,8 @@
   3. `vite.config.ts` (Workbox): เพิ่ม runtime cache แบบ `CacheFirst` สำหรับไฟล์ใน `/media/offloaded/` และสำหรับ **public Supabase Storage** เฉพาะ bucket `applications`/`avatars`: รูป (`supabase-public-images-v1`, 200 รายการ/1 ปี) และเอกสารใน `applications` (`supabase-public-documents-v1`, 30 รายการ/60 วัน) พร้อม `CacheableResponsePlugin`/`ExpirationPlugin` และ `purgeOnQuotaError` โดยวางกฎไว้ก่อนกฎ `NetworkOnly` ของ Supabase; คำขอ auth/REST/functions/private/signed/`application-documents` และวิดีโอยังเป็น `NetworkOnly`; ตรวจ `dist/sw.js` แล้วว่ามีกฎและลำดับถูกต้อง; ไม่ใช้ Supabase Image Transformation (ต้องใช้ Pro plan)
   4. แก้เส้นทาง asset/base path ให้สื่อที่ย้ายมา `/media/offloaded/...` แสดงผลได้ใต้ `/P-BAC/` ในหน้าสาธารณะ หน้าผู้ดูแล และลิงก์ดาวน์โหลด/คัดลอกลิงก์; เพิ่ม `decoding="async"` กับรูปการ์ด/hero ตามจุดที่เหมาะสมโดยไม่กระทบแอนิเมชัน
   5. เพิ่ม `scripts/offload-supabase-media.mjs` สำหรับย้ายสื่อสาธารณะเดิม (`news`, `hero_slides`, `documents`, `profiles`, `teachers`) ไปไว้ใน `public/media/offloaded/`: ค่าเริ่มต้นเป็น audit อ่านอย่างเดียว, `--download` ดาวน์โหลดลงเครื่อง, `--apply --confirm-deployed` จึงแก้ URL ในฐานข้อมูลและต้องมีไฟล์ staged ครบ; ข้ามวิดีโอและไม่แตะข้อมูลผู้สมัคร/PII; ต้องใช้ `SUPABASE_SERVICE_ROLE_KEY` เฉพาะใน shell session และห้าม commit
-- **สิ่งที่ยังต้องทำเมื่อ Supabase กลับมาใช้งานได้:** push/deploy โค้ดชุดนี้ (หากยังไม่ได้ push), ทดสอบอัปโหลด/แคช/โหลดซ้ำบน production, รัน `scripts/offload-supabase-media.mjs` ตามลำดับ audit → download → commit/push/deploy → apply (หลังได้รับอนุมัติ), ทดสอบ flow Admin/อาจารย์ C3 และติดตามปริมาณ egress ใน Supabase Dashboard; รายละเอียดอยู่ใน `docs/verification/2026-12-20-supabase-egress-mitigation.md`
+- **Push/deploy โค้ดชุดนี้แล้ว (20 ธ.ค. 2569):** commit `ab65f9995c6205dd7271c5ebee988da707651e27` ขึ้น `origin/main` โดยไม่ force push; GitHub Actions workflow run `50604256621` (`Deploy web app to GitHub Pages`) สำเร็จ; ตรวจ `https://suwannaphum1310.github.io/P-BAC/sw.js` แล้วพบกฎ `pbac-offloaded-media-v1`, `supabase-public-images-v1`, `supabase-public-documents-v1` อยู่ก่อน `NetworkOnly` ของ Supabase; หน้าแรกและ manifest ตอบ 200 (ยังยืนยันด้วย `curl`/HTTP เท่านั้น ยังไม่ได้ทดสอบ flow ล็อกอิน/อัปโหลดบน production); ตรวจ Supabase ณ 20 ธ.ค. 2569 ~15:54 น. ยังตอบ HTTP **402** `exceed_cached_egress_quota`
+- **สิ่งที่ยังต้องทำเมื่อ Supabase กลับมาใช้งานได้:** ทดสอบอัปโหลด/แคช/โหลดซ้ำบน production, รัน `scripts/offload-supabase-media.mjs` ตามลำดับ audit → download → commit/push/deploy → apply (หลังได้รับอนุมัติ), ทดสอบ flow Admin/อาจารย์ C3 และติดตามปริมาณ egress ใน Supabase Dashboard; รายละเอียดอยู่ใน `docs/verification/2026-12-20-supabase-egress-mitigation.md`
 
 ## ข้อสังเกต/สิ่งที่ควรทำต่อ
 
