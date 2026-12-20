@@ -27,6 +27,8 @@ export interface CommitteeMember {
   duties?: string;
   displayOrder: number;
   isActive: boolean;
+  /** true = ข้อมูลตัวอย่างเพื่อสาธิตการทำงานของระบบ (ไม่ใช่ข้อมูลบุคลากรจริง) */
+  isDemo?: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -112,16 +114,167 @@ export const DEFAULT_COMMITTEE_CATEGORIES: CommitteeCategory[] = [
     badgeColor: 'border-teal-500/40 bg-teal-500/10 text-teal-500',
     displayOrder: 8,
   },
+  {
+    id: 'faculty',
+    nameTh: 'คณาจารย์ผู้สอน',
+    nameEn: 'Faculty',
+    orderNumber: '',
+    description: 'คณาจารย์ผู้สอนของวิทยาลัยเทคโนโลยีภูเวียงบัณฑิต',
+    officialRef: '',
+    badgeColor: 'border-indigo-500/40 bg-indigo-500/10 text-indigo-500',
+    displayOrder: 9,
+  },
 ];
 
-// รายชื่อคณะกรรมการ/ผู้บริหารถูกลบออกจากโค้ดตามนโยบายเว้นข้อมูลบุคลากรไว้ก่อน
-// เมื่อมีข้อมูลจริง ให้เพิ่มผ่านหน้า Admin > คณะกรรมการ/คณาจารย์
-export const DEFAULT_COMMITTEE_MEMBERS: CommitteeMember[] = [];
+// ข้อมูลตัวอย่าง (DEMO) สำหรับสาธิตการทำงานของหน้าทำเนียบบุคลากรเท่านั้น
+// ไม่ใช่ข้อมูลบุคลากรจริงของวิทยาลัย และไม่ถูกนำไปอ้างอิงในรายงานฉบับทางการ
+// เมื่อมีข้อมูลจริง ให้เพิ่ม/แก้ไขผ่านหน้า Admin > อาจารย์และคณะกรรมการ
+export const DEMO_COMMITTEE_MEMBERS: CommitteeMember[] = [
+  {
+    id: 'demo-teacher-01',
+    name: 'ผศ.ดร.สมชาย วงศ์สว่าง',
+    categoryId: 'faculty',
+    categoryName: 'คณาจารย์ผู้สอน',
+    committeeRole: 'อาจารย์ผู้สอน',
+    orderNumber: '๑.๑',
+    collegePosition: 'ผู้ช่วยศาสตราจารย์ ดร. ประจำสาขาวิชาช่างยนต์',
+    department: 'สาขาวิชาช่างยนต์',
+    avatarUrl: '',
+    phone: '',
+    email: 'demo.teacher01@example.com',
+    duties: 'อาจารย์ประจำสาขาวิชาช่างยนต์ เชี่ยวชาญด้านเครื่องยนต์ดีเซลและระบบขับเคลื่อนไฟฟ้า',
+    displayOrder: 1,
+    isActive: true,
+    isDemo: true,
+  },
+  {
+    id: 'demo-teacher-02',
+    name: 'รศ.ดร.สมหญิง รักเรียน',
+    categoryId: 'faculty',
+    categoryName: 'คณาจารย์ผู้สอน',
+    committeeRole: 'อาจารย์ผู้สอน',
+    orderNumber: '๑.๒',
+    collegePosition: 'รองศาสตราจารย์ ดร. ประจำสาขาวิชาช่างอิเล็กทรอนิกส์',
+    department: 'สาขาวิชาช่างอิเล็กทรอนิกส์',
+    avatarUrl: '',
+    phone: '',
+    email: 'demo.teacher02@example.com',
+    duties: 'อาจารย์ประจำสาขาวิชาช่างอิเล็กทรอนิกส์ เชี่ยวชาญด้าน IoT และระบบฝังตัว',
+    displayOrder: 2,
+    isActive: true,
+    isDemo: true,
+  },
+  {
+    id: 'demo-teacher-03',
+    name: 'อ.วิชัย พิทักษ์สันต์',
+    categoryId: 'faculty',
+    categoryName: 'คณาจารย์ผู้สอน',
+    committeeRole: 'อาจารย์ผู้สอน',
+    orderNumber: '๑.๓',
+    collegePosition: 'อาจารย์ประจำสาขาวิชาเทคโนโลยีธุรกิจดิจิทัล',
+    department: 'สาขาวิชาเทคโนโลยีธุรกิจดิจิทัล',
+    avatarUrl: '',
+    phone: '',
+    email: 'demo.teacher03@example.com',
+    duties: 'อาจารย์ประจำสาขาวิชาเทคโนโลยีธุรกิจดิจิทัล เชี่ยวชาญด้าน e-commerce และการตลาดดิจิทัล',
+    displayOrder: 3,
+    isActive: true,
+    isDemo: true,
+  },
+  {
+    id: 'demo-teacher-04',
+    name: 'อ.พิมพ์ใจ สุขสวัสดิ์',
+    categoryId: 'faculty',
+    categoryName: 'คณาจารย์ผู้สอน',
+    committeeRole: 'อาจารย์ผู้สอน',
+    orderNumber: '๑.๔',
+    collegePosition: 'อาจารย์ประจำสาขาวิชาการจัดการงานบริการสถานพยาบาล',
+    department: 'สาขาวิชาการจัดการงานบริการสถานพยาบาล',
+    avatarUrl: '',
+    phone: '',
+    email: 'demo.teacher04@example.com',
+    duties: 'อาจารย์ประจำสาขาวิชาการจัดการงานบริการสถานพยาบาล เชี่ยวชาญด้านระบบเวชระเบียนและโรงพยาบาลอัจฉริยะ',
+    displayOrder: 4,
+    isActive: true,
+    isDemo: true,
+  },
+  {
+    id: 'demo-teacher-05',
+    name: 'ผศ.ดร.ธนวัฒน์ ใจกว้าง',
+    categoryId: 'faculty',
+    categoryName: 'คณาจารย์ผู้สอน',
+    committeeRole: 'อาจารย์ผู้สอน',
+    orderNumber: '๑.๕',
+    collegePosition: 'ผู้ช่วยศาสตราจารย์ ดร. ประจำสาขาวิชาช่างยนต์',
+    department: 'สาขาวิชาช่างยนต์',
+    avatarUrl: '',
+    phone: '',
+    email: 'demo.teacher05@example.com',
+    duties: 'อาจารย์ประจำสาขาวิชาช่างยนต์ เชี่ยวชาญด้านพลังงานทดแทนและยานยนต์ไฟฟ้า',
+    displayOrder: 5,
+    isActive: true,
+    isDemo: true,
+  },
+  {
+    id: 'demo-teacher-06',
+    name: 'อ.สุภาพร ดีอุดม',
+    categoryId: 'faculty',
+    categoryName: 'คณาจารย์ผู้สอน',
+    committeeRole: 'อาจารย์ผู้สอน',
+    orderNumber: '๑.๖',
+    collegePosition: 'อาจารย์ประจำสาขาวิชาช่างอิเล็กทรอนิกส์',
+    department: 'สาขาวิชาช่างอิเล็กทรอนิกส์',
+    avatarUrl: '',
+    phone: '',
+    email: 'demo.teacher06@example.com',
+    duties: 'อาจารย์ประจำสาขาวิชาช่างอิเล็กทรอนิกส์ เชี่ยวชาญด้านหุ่นยนต์และ AI ประยุกต์',
+    displayOrder: 6,
+    isActive: true,
+    isDemo: true,
+  },
+  {
+    id: 'demo-teacher-07',
+    name: 'อ.ดร.ประเสริฐ มั่นคง',
+    categoryId: 'faculty',
+    categoryName: 'คณาจารย์ผู้สอน',
+    committeeRole: 'อาจารย์ผู้สอน',
+    orderNumber: '๑.๗',
+    collegePosition: 'อาจารย์ ดร. ประจำสาขาวิชาเทคโนโลยีธุรกิจดิจิทัล',
+    department: 'สาขาวิชาเทคโนโลยีธุรกิจดิจิทัล',
+    avatarUrl: '',
+    phone: '',
+    email: 'demo.teacher07@example.com',
+    duties: 'อาจารย์ประจำสาขาวิชาเทคโนโลยีธุรกิจดิจิทัล เชี่ยวชาญด้านความมั่นคงไซเบอร์ โครงข่าย และคลาวด์',
+    displayOrder: 7,
+    isActive: true,
+    isDemo: true,
+  },
+  {
+    id: 'demo-teacher-08',
+    name: 'อ.นภา สดใส',
+    categoryId: 'faculty',
+    categoryName: 'คณาจารย์ผู้สอน',
+    committeeRole: 'อาจารย์ผู้สอน',
+    orderNumber: '๑.๘',
+    collegePosition: 'อาจารย์ประจำสาขาวิชาการจัดการงานบริการสถานพยาบาล',
+    department: 'สาขาวิชาการจัดการงานบริการสถานพยาบาล',
+    avatarUrl: '',
+    phone: '',
+    email: 'demo.teacher08@example.com',
+    duties: 'อาจารย์ประจำสาขาวิชาการจัดการงานบริการสถานพยาบาล เชี่ยวชาญด้านคุณภาพโรงพยาบาลและสุขอนามัย',
+    displayOrder: 8,
+    isActive: true,
+    isDemo: true,
+  },
+];
+
+export const DEFAULT_COMMITTEE_MEMBERS: CommitteeMember[] = DEMO_COMMITTEE_MEMBERS;
 
 const STORAGE_MEMBERS_KEY = 'pbac_committee_members_v2';
 const LEGACY_STORAGE_MEMBERS_KEY = 'pbac_committee_members';
 const STORAGE_CATEGORIES_KEY = 'pbac_committee_categories_v2';
 const LEGACY_STORAGE_CATEGORIES_KEY = 'pbac_committee_categories';
+const FACULTY_CATEGORY_MIGRATED_KEY = 'pbac_committee_faculty_category_migrated_v1';
 const EVENT_NAME = 'pbac-committees-updated';
 
 export const committeeService = {
@@ -137,10 +290,19 @@ export const committeeService = {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          if (!localStorage.getItem(FACULTY_CATEGORY_MIGRATED_KEY)) {
+            const faculty = DEFAULT_COMMITTEE_CATEGORIES.find(c => c.id === 'faculty');
+            if (faculty && !parsed.some((c: CommitteeCategory) => c.id === 'faculty')) {
+              parsed.push(faculty);
+              localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(parsed));
+            }
+            localStorage.setItem(FACULTY_CATEGORY_MIGRATED_KEY, '1');
+          }
           return parsed;
         }
       }
       localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(DEFAULT_COMMITTEE_CATEGORIES));
+      localStorage.setItem(FACULTY_CATEGORY_MIGRATED_KEY, '1');
       return DEFAULT_COMMITTEE_CATEGORIES;
     } catch (err) {
       console.error('Error loading committee categories:', err);
@@ -218,7 +380,7 @@ export const committeeService = {
       localStorage.removeItem(LEGACY_STORAGE_MEMBERS_KEY);
 
       const stored = localStorage.getItem(STORAGE_MEMBERS_KEY);
-      if (stored) {
+      if (stored !== null) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
           return parsed.map((m: CommitteeMember) => {
@@ -229,7 +391,8 @@ export const committeeService = {
           });
         }
       }
-      return [];
+      // ยังไม่เคยบันทึกข้อมูลในเบราว์เซอร์นี้ → แสดงข้อมูลตัวอย่าง (DEMO) เพื่อสาธิตการทำงาน
+      return DEMO_COMMITTEE_MEMBERS.map(m => ({ ...m }));
     } catch (err) {
       console.error('Error loading committee members:', err);
       return [];
@@ -326,18 +489,18 @@ export const committeeService = {
   },
 
   /**
-   * ล้างข้อมูลคณะกรรมการทั้งหมด และคืนค่าหมวดหมู่เริ่มต้น
-   * (รายชื่อบุคลากรว่างไว้จนกว่าจะมีข้อมูลจริง)
+   * ล้างรายชื่อที่แก้ไขไว้ และคืนค่าหมวดหมู่/ข้อมูลตัวอย่างเริ่มต้น (DEMO)
    */
   resetToOfficialDecree(): { categories: CommitteeCategory[]; members: CommitteeMember[] } {
     localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(DEFAULT_COMMITTEE_CATEGORIES));
+    localStorage.setItem(FACULTY_CATEGORY_MIGRATED_KEY, '1');
     localStorage.removeItem(LEGACY_STORAGE_CATEGORIES_KEY);
     localStorage.removeItem(STORAGE_MEMBERS_KEY);
     localStorage.removeItem(LEGACY_STORAGE_MEMBERS_KEY);
     window.dispatchEvent(new Event(EVENT_NAME));
     return {
       categories: DEFAULT_COMMITTEE_CATEGORIES,
-      members: []
+      members: DEMO_COMMITTEE_MEMBERS.map(m => ({ ...m }))
     };
   },
 

@@ -239,11 +239,11 @@ const AdminTeachers = () => {
   };
 
   const handleResetDecree = () => {
-    if (window.confirm('คุณต้องการล้างรายชื่อคณะกรรมการทั้งหมดและคืนค่าหมวดหมู่เริ่มต้นใช่หรือไม่? รายชื่อที่กรอกไว้จะหายไปทั้งหมด')) {
+    if (window.confirm('คุณต้องการล้างรายชื่อที่แก้ไขไว้ทั้งหมดและคืนค่าข้อมูลตัวอย่าง (DEMO) เริ่มต้นใช่หรือไม่? รายชื่อที่กรอกไว้จะหายไปทั้งหมด')) {
       committeeService.resetToOfficialDecree();
       toast({
-        title: 'ล้างข้อมูลสำเร็จ',
-        description: 'รายชื่อคณะกรรมการถูกล้างแล้ว เหลือเพียงหมวดหมู่เริ่มต้น',
+        title: 'คืนค่าข้อมูลตัวอย่างเริ่มต้นแล้ว',
+        description: 'รายชื่อถูกคืนค่าเป็นข้อมูลตัวอย่าง (DEMO) และหมวดหมู่เริ่มต้น',
       });
       loadCommitteeData();
     }
@@ -635,6 +635,12 @@ const AdminTeachers = () => {
         </button>
       </div>
 
+      {members.some(m => m.isDemo) && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
+          <strong>ข้อมูลตัวอย่าง (DEMO):</strong> รายชื่อเริ่มต้นในแท็บ “หมวดหมู่คณะกรรมการ” ใช้เพื่อสาธิตการทำงานของหน้า <code>/teachers</code> เท่านั้น ไม่ใช่ข้อมูลบุคลากรจริงของวิทยาลัย — แก้ไขหรือลบได้จากหน้านี้ และจะไม่ถูกนำไปอ้างอิงในรายงานฉบับทางการ
+        </div>
+      )}
+
       {/* ═══════════════ SECTION 1: COMMITTEES MANAGEMENT ═══════════════ */}
       {currentSection === 'committees' && (
         <div className="space-y-5">
@@ -771,7 +777,14 @@ const AdminTeachers = () => {
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <div className="font-bold text-foreground truncate">{m.name}</div>
+                                <div className="font-bold text-foreground truncate flex items-center gap-1.5">
+                                  <span className="truncate">{m.name}</span>
+                                  {m.isDemo && (
+                                    <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-md border border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">
+                                      DEMO
+                                    </span>
+                                  )}
+                                </div>
                                 {m.orderNumber && (
                                   <div className="text-[11px] text-muted-foreground font-mono">ลำดับ {m.orderNumber}</div>
                                 )}

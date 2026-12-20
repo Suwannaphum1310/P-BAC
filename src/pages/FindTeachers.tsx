@@ -58,7 +58,7 @@ const FindTeachers = () => {
   const [categories, setCategories] = useState<CommitteeCategory[]>([]);
   const [members, setMembers] = useState<CommitteeMember[]>([]);
   const [filteredMembers, setFilteredMembers] = useState<CommitteeMember[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('directing'); // Default to "คณะกรรมการอำนวยการ"
+  const [selectedCategory, setSelectedCategory] = useState<string>('faculty'); // Default to "คณาจารย์ผู้สอน"
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -190,9 +190,13 @@ const FindTeachers = () => {
                     ? (lang === 'th'
                         ? 'ยังไม่มีข้อมูลคณะกรรมการ/คณาจารย์ — อยู่ระหว่างรวบรวมข้อมูลจากวิทยาลัย'
                         : 'No personnel data yet — awaiting verified college records')
-                    : (lang === 'th'
-                        ? 'ทำเนียบคณะกรรมการและคณาจารย์ วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต'
-                        : 'Executive & Faculty Directory — Phuwiang Bundit Technological College')}
+                    : members.some(m => m.isDemo)
+                      ? (lang === 'th'
+                          ? 'ข้อมูลตัวอย่าง (DEMO) เพื่อสาธิตการทำงานของระบบ — ไม่ใช่ข้อมูลบุคลากรจริงของวิทยาลัย'
+                          : 'DEMO data for system demonstration only — not official college personnel records')
+                      : (lang === 'th'
+                          ? 'ทำเนียบคณะกรรมการและคณาจารย์ วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต'
+                          : 'Executive & Faculty Directory — Phuwiang Bundit Technological College')}
                 </span>
               </div>
             </div>
@@ -338,6 +342,16 @@ const FindTeachers = () => {
 
       {/* ═══════════════ COMMITTEE MEMBERS GRID ═══════════════ */}
       <section className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pb-24">
+        {/* Demo data notice */}
+        {!loading && members.some(m => m.isDemo) && (
+          <div className="mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
+            <strong>{lang === 'th' ? 'ข้อมูลตัวอย่าง (DEMO):' : 'DEMO data:'}</strong>{' '}
+            {lang === 'th'
+              ? 'รายชื่อในหน้านี้ใช้เพื่อสาธิตการทำงานของระบบเท่านั้น ไม่ใช่ข้อมูลบุคลากรจริงของวิทยาลัย และไม่ถูกนำไปอ้างอิงในรายงานฉบับทางการ'
+              : 'The names shown here are for system demonstration only, not official college personnel records.'}
+          </div>
+        )}
+
         {/* Results count header */}
         <div className="flex items-center justify-between mb-6">
           <p className="text-xs sm:text-sm text-muted-foreground">
@@ -459,9 +473,16 @@ const CommitteeMemberCard = ({ member }: MemberCardProps) => {
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1 text-xs px-3 py-1 rounded-full border border-slate-200/80 dark:border-white/10 bg-slate-100/90 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-semibold shadow-2xs">
-            <span>{member.committeeRole}</span>
-          </span>
+          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+            {member.isDemo && (
+              <span className="inline-flex items-center text-[10px] px-2 py-0.5 rounded-full border border-amber-500/50 bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold uppercase tracking-wide">
+                DEMO
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 text-xs px-3 py-1 rounded-full border border-slate-200/80 dark:border-white/10 bg-slate-100/90 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-semibold shadow-2xs">
+              <span>{member.committeeRole}</span>
+            </span>
+          </div>
         </div>
 
         {/* Member Profile Block */}
