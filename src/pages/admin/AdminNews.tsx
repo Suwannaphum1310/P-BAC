@@ -12,11 +12,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
+import { withBase } from '@/utils/basePath';
 import { supabase } from '@/integrations/supabase/client';
 import { notifyNewAnnouncement } from '@/utils/notifications';
 import MediaDisplay from '@/components/MediaDisplay';
 import { IconCategoryAll } from '@/components/icons/PbacIcons';
-import { compressImageClientSide, detectMediaType, parseNewsMedia } from '@/utils/mediaUtils';
+import {
+    optimizeImageForUpload,
+    detectMediaType,
+    parseNewsMedia,
+    getFileExtension,
+    PUBLIC_MEDIA_CACHE_CONTROL,
+} from '@/utils/mediaUtils';
 import { 
   parseNewsCategory, 
   formatCategoryString, 
@@ -1098,34 +1105,43 @@ const AdminNews = () => {
                                                     setUploadStatus(`กำลังเตรียมไฟล์ (${i + 1}/${files.length}): ${file.name}...`);
 
                                                     try {
-                                                        let uploadFile = file;
+                                                        let uploadFile: File = file;
+                                                        let uploadMimeType = file.type || '';
 
                                                         if (isGif) {
                                                             setUploadStatus(`กำลังเตรียมภาพเคลื่อนไหว GIF (${i + 1}/${files.length})...`);
                                                             uploadFile = file; // Preserve 100% animation frames
+                                                            uploadMimeType = 'image/gif';
                                                         } else if (isSvg) {
                                                             setUploadStatus(`กำลังเตรียมภาพเวกเตอร์ SVG (${i + 1}/${files.length})...`);
                                                             uploadFile = file; // Preserve 100% vector paths
+                                                            uploadMimeType = 'image/svg+xml';
                                                         } else if (file.type.startsWith('image/')) {
-                                                            setUploadStatus(`กำลังปรับขนาด HD (${i + 1}/${files.length})...`);
+                                                            setUploadStatus(`กำลังย่อและบีบอัดภาพอัตโนมัติ (${i + 1}/${files.length})...`);
                                                             try {
-                                                                const optimized = await compressImageClientSide(file, 2560, 0.88);
+                                                                const optimized = await optimizeImageForUpload(file, 'news');
                                                                 uploadFile = optimized.file;
+                                                                uploadMimeType = optimized.mimeType;
                                                             } catch (compErr) {
                                                                 uploadFile = file;
+                                                                uploadMimeType = file.type || '';
                                                             }
                                                         } else if (file.type.startsWith('video/')) {
                                                             setUploadStatus(`กำลังอัปโหลดวิดีโอ (${i + 1}/${files.length})...`);
                                                         }
 
-                                                        const fileExt = isGif ? 'gif' : isSvg ? 'svg' : (uploadFile.name.split('.').pop()?.toLowerCase() || (file.type.startsWith('video/') ? 'mp4' : 'jpg'));
+                                                        const fileExt = isGif
+                                                            ? 'gif'
+                                                            : isSvg
+                                                                ? 'svg'
+                                                                : (getFileExtension(uploadFile.name) || (file.type.startsWith('video/') ? 'mp4' : 'jpg'));
                                                         const fileName = `news/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-                                                        const contentType = isGif ? 'image/gif' : isSvg ? 'image/svg+xml' : uploadFile.type || undefined;
+                                                        const contentType = uploadMimeType || undefined;
 
                                                         const { error: uploadError } = await supabase.storage
                                                             .from('applications')
                                                             .upload(fileName, uploadFile, {
-                                                                cacheControl: '3600',
+                                                                cacheControl: PUBLIC_MEDIA_CACHE_CONTROL,
                                                                 upsert: false,
                                                                 contentType
                                                             });
@@ -1184,7 +1200,7 @@ const AdminNews = () => {
                                                             {mediaItems.length > 0 ? '+ คลิกเพื่อเลือกรูปภาพ, ไฟล์ GIF หรือวิดีโอเพิ่ม (เลือกหลายไฟล์ได้)' : 'คลิกเพื่อเลือกไฟล์รูปภาพ, ภาพเคลื่อนไหว GIF หรือวิดีโอ (เลือกหลายไฟล์ได้)'}
                                                         </p>
                                                         <p className="text-xs text-muted-foreground mt-1">
-                                                            รองรับทุกรูปแบบ: ภาพเคลื่อนไหว .GIF, .WEBP, .PNG, .JPG (Auto HD), .SVG และไฟล์วิดีโอ .MP4, .WEBM, .MOV
+                                                            รองรับทุกรูปแบบ: ภาพเคลื่อนไหว .GIF, .WEBP, .PNG, .JPG (ย่อ/บีบอัดอัตโนมัติ), .SVG และไฟล์วิดีโอ .MP4, .WEBM, .MOV
                                                         </p>
                                                         <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1 font-medium">
                                                             ข้อแนะนำ: ภาพเคลื่อนไหว .GIF รองรับแอนิเมชันเต็มรูปแบบ 100% | วิดีโอแนะนำใช้ Codec H.264 หรือวางลิงก์ YouTube
@@ -1251,7 +1267,7 @@ const AdminNews = () => {
                                                         <span className="text-[9px] mt-1 font-mono uppercase">{item.type}</span>
                                                     </div>
                                                 ) : (
-                                                    <img src={item.url} alt={`Media ${idx + 1}`} className="w-full h-full object-cover" />
+                                                    <img src={withBase(item.url)} alt={`Media ${idx + 1}`} className="w-full h-full object-cover" />
                                                 )}
 
                                                 {/* Cover Badge */}

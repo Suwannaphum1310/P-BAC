@@ -266,6 +266,7 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
         alt={lang === 'th' ? slide.title_th || 'ภาพสไลด์' : slide.title_en || 'Slide image'}
         className={`w-full h-full object-cover transition-transform duration-700 ${transition}`}
         loading={index === 0 ? 'eager' : 'lazy'}
+        decoding="async"
       />
     );
   };

@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import BackToTop from '@/components/BackToTop';
 import MessengerButton from '@/components/MessengerButton';
 import { useLanguage } from '@/hooks/useLanguage';
+import { withBase } from '@/utils/basePath';
 import { supabase } from '@/integrations/supabase/client';
 import { committeeService } from '@/services/committeeService';
 import { extractBioText } from '@/services/teacherAuthService';
@@ -137,7 +138,7 @@ const TeacherDetail = () => {
             <div className="relative flex-shrink-0">
               <div className={`w-32 h-32 md:w-40 md:h-40 rounded-3xl shadow-2xl overflow-hidden border-4 border-white/10 ${!teacher.avatar_url || imageError ? `bg-gradient-to-br ${getColor(teacher.name)}` : 'bg-slate-200'} flex items-center justify-center`}>
                 {teacher.avatar_url && !imageError ? (
-                  <img src={teacher.avatar_url} alt={teacher.name} className="w-full h-full object-cover" onError={() => setImageError(true)} />
+                  <img src={withBase(teacher.avatar_url)} alt={teacher.name} className="w-full h-full object-cover" onError={() => setImageError(true)} />
                 ) : (
                   <span className="text-white text-4xl md:text-5xl font-bold">{getInitials(teacher.name)}</span>
                 )}

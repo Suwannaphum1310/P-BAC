@@ -1,4 +1,5 @@
 ﻿import { supabase } from '@/integrations/supabase/client';
+import { PUBLIC_MEDIA_CACHE_CONTROL } from '@/utils/mediaUtils';
 
 export type DocumentCategory = 
   | 'forms' 
@@ -646,12 +647,12 @@ export const documentService = {
     fileType: string;
   }> {
     const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storagePath = `documents/${Date.now()}_${cleanName}`;
+    const storagePath = `documents/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${cleanName}`;
 
     const { error: uploadError } = await supabase.storage
       .from('applications')
       .upload(storagePath, file, {
-        cacheControl: '3600',
+        cacheControl: PUBLIC_MEDIA_CACHE_CONTROL,
         upsert: false,
         contentType: file.type || undefined
       });

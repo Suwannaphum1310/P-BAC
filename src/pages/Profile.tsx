@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import ReactCrop, { type Crop as CropType, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
+import { withBase } from '@/utils/basePath';
 
 // Helper function to create cropped image
 function getCroppedImg(image: HTMLImageElement, crop: CropType): Promise<Blob> {
@@ -287,7 +288,7 @@ const ProfilePageContent = () => {
                     <div className="relative group">
                         <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-muted relative">
                             {previewImage ? (
-                                <img src={previewImage} alt="Profile" className="w-full h-full object-cover" />
+                                <img src={withBase(previewImage)} alt="Profile" className="w-full h-full object-cover" />
                             ) : (
                                 <div className="w-full h-full bg-primary/10 flex items-center justify-center text-primary text-3xl font-bold">
                                     {initials}

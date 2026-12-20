@@ -690,7 +690,7 @@ const AdminUserRoles = () => {
                             <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-white/[0.08] border border-slate-200/70 dark:border-white/10 flex items-center justify-center text-xs font-semibold text-foreground shrink-0 overflow-hidden">
                               {teacher.avatar_url ? (
                                 <img
-                                  src={teacher.avatar_url}
+                                  src={withBase(teacher.avatar_url)}
                                   alt={teacher.name}
                                   className="w-full h-full object-cover"
                                 />

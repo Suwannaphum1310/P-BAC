@@ -1,5 +1,11 @@
 import { supabase } from '@/integrations/supabase/client';
-import { compressImageClientSide, detectMediaType } from '@/utils/mediaUtils';
+import {
+  optimizeImageForUpload,
+  detectMediaType,
+  getFileExtension,
+  extensionForMimeType,
+  PUBLIC_MEDIA_CACHE_CONTROL,
+} from '@/utils/mediaUtils';
 
 export type HeroTransition = 'fade' | 'slide' | 'zoom';
 
@@ -262,21 +268,25 @@ class HeroSlideService {
       throw new Error('ไฟล์ใหญ่เกิน 50 MB กรุณาเลือกไฟล์ที่เล็กลง');
     }
 
-    const originalExt = (file.name.split('.').pop() || 'bin').toLowerCase();
-    const isVectorOrGif = ['gif', 'svg'].includes(originalExt);
-    const isImage = file.type.startsWith('image/') || isVectorOrGif;
-    let uploadFile: File | Blob = file;
-    let extension = originalExt;
+    const originalExt = getFileExtension(file.name) || 'bin';
+    const isVectorOrGif = ['gif', 'svg', 'apng'].includes(originalExt);
+    const isRasterImageExt = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'bmp'].includes(originalExt);
+    const isImage = file.type.startsWith('image/') || isVectorOrGif || isRasterImageExt;
+    let uploadFile: File = file;
+    let extension = isImage ? extensionForMimeType(file.type, file.name) : originalExt;
+    let contentType = file.type || undefined;
 
-    if (isImage && !isVectorOrGif) {
-      const optimized = await compressImageClientSide(file, 2560, 0.88);
+    if (isImage) {
+      const optimized = await optimizeImageForUpload(file, 'hero');
       uploadFile = optimized.file;
-      extension = 'jpg';
+      extension = optimized.extension;
+      contentType = optimized.mimeType || contentType;
     }
 
     const path = `${MEDIA_FOLDER}/${Date.now()}_${Math.random().toString(36).slice(2)}.${extension}`;
     const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, uploadFile, {
-      contentType: isVectorOrGif ? file.type : undefined,
+      cacheControl: PUBLIC_MEDIA_CACHE_CONTROL,
+      contentType,
       upsert: false,
     });
     if (error) throw error;
@@ -289,7 +299,7 @@ class HeroSlideService {
       path,
       url,
       type: detectMediaType(url).type,
-      size: file.size,
+      size: uploadFile.size,
       createdAt: new Date().toISOString(),
     };
   }

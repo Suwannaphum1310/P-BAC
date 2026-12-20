@@ -5,6 +5,7 @@ import BackToTop from '@/components/BackToTop';
 import MessengerButton from '@/components/MessengerButton';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useSEO } from '@/hooks/useSEO';
+import { withBase } from '@/utils/basePath';
 import { 
   Users, Trophy, BookOpen, Heart, Sparkles, Building2, 
   ShieldCheck, Coffee, Wifi, Dumbbell, Music, Flag, 
@@ -244,7 +245,7 @@ export const CampusLifePage: React.FC = () => {
                           {act.imageUrl && (
                             <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
                               <img
-                                src={act.imageUrl}
+                                src={withBase(act.imageUrl)}
                                 alt={lang === 'th' ? act.titleTh : act.titleEn}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                 loading="lazy"
@@ -419,7 +420,7 @@ export const CampusLifePage: React.FC = () => {
               {selectedActivity.imageUrl && (
                 <div className="relative aspect-video w-full overflow-hidden bg-slate-950">
                   <img
-                    src={selectedActivity.imageUrl}
+                    src={withBase(selectedActivity.imageUrl)}
                     alt={lang === 'th' ? selectedActivity.titleTh : selectedActivity.titleEn}
                     className="w-full h-full object-cover"
                   />

@@ -11,6 +11,7 @@ import {
   Check, Info
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { withBase } from '@/utils/basePath';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
@@ -460,7 +461,7 @@ export const DownloadsPage: React.FC = () => {
                       previewDoc.format.toLowerCase().includes('pdf') || previewDoc.fileUrl.toLowerCase().endsWith('.pdf') ? (
                         <div className="w-full max-w-4xl mx-auto rounded-xl overflow-hidden shadow-md border border-slate-300 dark:border-slate-800 bg-white">
                           <iframe
-                            src={previewDoc.fileUrl}
+                            src={withBase(previewDoc.fileUrl)}
                             className="w-full h-[650px]"
                             title={previewDoc.titleTh}
                           />

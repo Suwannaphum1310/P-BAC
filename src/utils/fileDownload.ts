@@ -2,6 +2,7 @@
  * Universal reliable file downloader for same-origin, Blob/Data URLs,
  * Supabase Storage public URLs, and external document links.
  */
+import { withBase } from '@/utils/basePath';
 
 const MIME_TO_EXT: Record<string, string> = {
   'application/pdf': 'pdf',
@@ -104,7 +105,7 @@ export async function downloadRemoteOrLocalFile(
     return { ok: false, method: 'error', error: 'ไม่พบลิงก์หรือไฟล์สำหรับดาวน์โหลด' };
   }
 
-  const normalizedUrl = normalizeDownloadUrl(rawUrl);
+  const normalizedUrl = withBase(normalizeDownloadUrl(rawUrl));
   const urlExt = inferFileExtension(normalizedUrl, '');
   let targetName = sanitizeFileName(suggestedFileName || '');
 

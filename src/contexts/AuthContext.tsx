@@ -5,6 +5,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { studentAuthService, StudentAuthRecord } from '@/services/studentAuthService';
 import { resetEntranceAnimation } from '@/hooks/useEntranceAnimation';
 import { stripBase } from '@/utils/basePath';
+import {
+  optimizeImageForUpload,
+  extensionForMimeType,
+  PUBLIC_MEDIA_CACHE_CONTROL,
+} from '@/utils/mediaUtils';
 
 export type AppRole = 'admin' | 'teacher' | 'student';
 export type AccountStatus = 'active' | 'inactive';
@@ -727,22 +732,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const uploadAvatar = async (file: File) => {
     if (!user) return { url: null, error: new Error('No user logged in') };
 
-    const rawExt = file.name.split('.').pop() || 'jpg';
-    const fileExt = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-    const contentType = file.type || 'image/jpeg';
+    // Resize/compress avatars before upload. GIF/SVG/APNG are preserved by the util.
+    let uploadFile = file;
+    let fileExt = extensionForMimeType(file.type, file.name);
+    let contentType = file.type || 'image/jpeg';
+    try {
+      const optimized = await optimizeImageForUpload(file, 'profileAvatar');
+      uploadFile = optimized.file;
+      fileExt = optimized.extension;
+      contentType = optimized.mimeType || contentType;
+    } catch (err) {
+      console.warn('Avatar optimisation skipped:', err);
+    }
+
+    const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
     const canUseAvatarsBucket =
       role !== 'student' &&
       Boolean(session?.user?.id && session.user.id === user.id && isUuidString(user.id));
 
     let bucketName: 'avatars' | 'applications' = 'applications';
-    let objectPath = `avatars/${role === 'student' ? 'students' : 'teachers'}/${user.id}_${Date.now()}.${fileExt}`;
+    let objectPath = `avatars/${role === 'student' ? 'students' : 'teachers'}/${user.id}_${uniqueSuffix}.${fileExt}`;
 
     if (canUseAvatarsBucket) {
-      const authPath = `${user.id}/avatar.${fileExt}`;
+      // Unique immutable paths let Storage/CDN + the PWA cache avatars for a year
+      // without stale overwrites or cache-busting query strings.
+      const authPath = `${user.id}/avatar_${uniqueSuffix}.${fileExt}`;
       const { error: primaryErr } = await supabase.storage
         .from('avatars')
-        .upload(authPath, file, { upsert: true, contentType });
+        .upload(authPath, uploadFile, {
+          cacheControl: PUBLIC_MEDIA_CACHE_CONTROL,
+          upsert: false,
+          contentType,
+        });
 
       if (!primaryErr) {
         bucketName = 'avatars';
@@ -751,7 +773,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         console.warn('avatars bucket upload failed, falling back to applications bucket:', primaryErr.message);
         const { error: fallbackErr } = await supabase.storage
           .from('applications')
-          .upload(objectPath, file, { upsert: true, contentType });
+          .upload(objectPath, uploadFile, {
+            cacheControl: PUBLIC_MEDIA_CACHE_CONTROL,
+            upsert: false,
+            contentType,
+          });
         if (fallbackErr) {
           return { url: null, error: fallbackErr as Error };
         }
@@ -759,7 +785,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } else {
       const { error: appUploadErr } = await supabase.storage
         .from('applications')
-        .upload(objectPath, file, { upsert: true, contentType });
+        .upload(objectPath, uploadFile, {
+          cacheControl: PUBLIC_MEDIA_CACHE_CONTROL,
+          upsert: false,
+          contentType,
+        });
       if (appUploadErr) {
         return { url: null, error: appUploadErr as Error };
       }
@@ -769,15 +799,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       .from(bucketName)
       .getPublicUrl(objectPath);
 
-    // Add cache-busting timestamp to force browser to reload the new image
-    const urlWithCacheBuster = `${publicUrl}?t=${Date.now()}`;
-
-    const { error: saveError } = await updateProfile({ avatar_url: urlWithCacheBuster });
+    const { error: saveError } = await updateProfile({ avatar_url: publicUrl });
     if (saveError) {
       return { url: null, error: saveError };
     }
 
-    return { url: urlWithCacheBuster, error: null };
+    return { url: publicUrl, error: null };
   };
 
   const isAdmin = role === 'admin';

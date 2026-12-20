@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import BackToTop from '@/components/BackToTop';
 import MessengerButton from '@/components/MessengerButton';
 import { useLanguage } from '@/hooks/useLanguage';
+import { withBase } from '@/utils/basePath';
 import { 
   committeeService, 
   CommitteeCategory, 
@@ -470,7 +471,7 @@ const CommitteeMemberCard = ({ member }: MemberCardProps) => {
             <div className="w-20 h-20 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/15 bg-slate-100 dark:bg-slate-800 flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105">
               {member.avatarUrl && !imageError ? (
                 <img
-                  src={member.avatarUrl}
+                  src={withBase(member.avatarUrl)}
                   alt={member.name}
                   className="w-full h-full object-cover"
                   onError={() => setImageError(true)}

@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { compressImageClientSide } from '@/utils/mediaUtils';
+import { optimizeImageForUpload, PUBLIC_MEDIA_CACHE_CONTROL } from '@/utils/mediaUtils';
 
 export interface CommitteeCategory {
   id: string;
@@ -345,13 +345,16 @@ export const committeeService = {
    * Upload avatar image to Supabase Storage bucket 'applications' under 'committees/...'
    */
   async uploadAvatar(file: File): Promise<string> {
-    const optimized = await compressImageClientSide(file, 1024, 0.9);
-    const fileExt = optimized.file.name.split('.').pop() || 'jpg';
-    const filePath = `committees/avatar_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+    const optimized = await optimizeImageForUpload(file, 'committeeAvatar');
+    const filePath = `committees/avatar_${Date.now()}_${Math.random().toString(36).substring(7)}.${optimized.extension}`;
 
     const { error: uploadError } = await supabase.storage
       .from('applications')
-      .upload(filePath, optimized.file, { upsert: false });
+      .upload(filePath, optimized.file, {
+        cacheControl: PUBLIC_MEDIA_CACHE_CONTROL,
+        contentType: optimized.mimeType || undefined,
+        upsert: false,
+      });
 
     if (uploadError) {
       // Fallback to base64 data url if upload fails

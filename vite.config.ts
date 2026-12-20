@@ -111,11 +111,64 @@ export default defineConfig(({ mode }) => {
       workbox: {
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,woff2,ttf}"],
+        // Offloaded media (scripts/offload-supabase-media.mjs) can be large; cache
+        // it on first view via runtimeCaching instead of precaching on install.
+        globIgnores: ["media/offloaded/**"],
         navigateFallback: `${webBase}index.html`,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
         runtimeCaching: [
+          // Media moved out of Supabase into the site's own public/media/offloaded/
+          // folder. CacheFirst keeps repeat visits off both Supabase and GitHub Pages.
+          {
+            urlPattern:
+              /\/media\/offloaded\/[^?#]+\.(?:avif|webp|png|jpe?g|gif|svg|pdf|docx?|xlsx?|pptx?|zip|txt|csv)(?:[?#].*)?$/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "pbac-offloaded-media-v1",
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 300,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+                purgeOnQuotaError: true,
+              },
+            },
+          },
+          // Public Supabase Storage images: cache in the browser/PWA so repeat
+          // views do not consume the project's cached egress quota. Only truly
+          // public object URLs are matched; auth, REST, functions, signed/private
+          // URLs and videos stay network-only below.
+          {
+            urlPattern:
+              /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/(?:object|render\/image)\/public\/(?:applications|avatars)\/[^?#]+\.(?:avif|webp|png|jpe?g|gif|svg)(?:[?#].*)?$/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "supabase-public-images-v1",
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 200,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+                purgeOnQuotaError: true,
+              },
+            },
+          },
+          // Public documents (PDF/Office files) were previously re-downloaded
+          // from Storage on every request.
+          {
+            urlPattern:
+              /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/applications\/[^?#]+\.(?:pdf|docx?|xlsx?|pptx?|zip|txt|csv)(?:[?#].*)?$/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "supabase-public-documents-v1",
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 60,
+                purgeOnQuotaError: true,
+              },
+            },
+          },
           {
             urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
             handler: "NetworkOnly",

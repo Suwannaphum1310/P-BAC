@@ -48,6 +48,7 @@ import { calendarService, CalendarEvent } from '@/services/calendarService';
 import { committeeService } from '@/services/committeeService';
 import { documentService } from '@/services/documentService';
 import { downloadRemoteOrLocalFile } from '@/utils/fileDownload';
+import { withBase } from '@/utils/basePath';
 import { printOrSavePdf, exportAsWordDoc } from '@/utils/documentGenerators';
 
 // Canvas Gold Dust / Stardust Particle Component
@@ -825,7 +826,7 @@ const Index = () => {
                     const isVideo = mediaInfo.type === 'video';
                     const isYoutube = mediaInfo.type === 'youtube';
                     const ytMatch = isYoutube ? parsed.coverUrl.match(/(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/i) : null;
-                    const thumbSrc = isYoutube && ytMatch ? `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg` : parsed.coverUrl;
+                    const thumbSrc = isYoutube && ytMatch ? `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg` : withBase(parsed.coverUrl);
 
                     return (
                       <div
@@ -838,7 +839,7 @@ const Index = () => {
                             {isVideo ? (
                               <div className="w-full h-full relative">
                                 <video
-                                  src={parsed.coverUrl}
+                                  src={withBase(parsed.coverUrl)}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                   muted
                                   playsInline
@@ -850,7 +851,7 @@ const Index = () => {
                               </div>
                             ) : (
                               <img
-                                src={thumbSrc}
+                                src={withBase(thumbSrc)}
                                 alt="Sidebar item"
                                 onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -942,7 +943,7 @@ const Index = () => {
                       <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-xl overflow-hidden bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center flex-shrink-0 shadow-sm border border-[#8b0000]/30">
                         {realDirectorAvatar ? (
                           <img
-                            src={realDirectorAvatar}
+                            src={withBase(realDirectorAvatar)}
                             alt={directorMember?.name || 'Director'}
                             className="w-full h-full object-cover object-top"
                           />

@@ -289,7 +289,7 @@ const TeacherLayout = ({ children, title }: TeacherLayoutProps) => {
             >
               {profile?.avatar_url ? (
                 <img
-                  src={profile.avatar_url}
+                  src={withBase(profile.avatar_url)}
                   alt={displayName}
                   className="w-8 h-8 rounded-xl object-cover ring-2 ring-border/50 group-hover:ring-primary/30 transition-all"
                 />

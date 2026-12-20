@@ -7,6 +7,7 @@ import {
   getFormatColor,
 } from '@/services/documentService';
 import { downloadRemoteOrLocalFile } from '@/utils/fileDownload';
+import { withBase } from '@/utils/basePath';
 import {
   printOrSavePdf,
   exportAsWordDoc,
@@ -332,7 +333,7 @@ const StudentDocuments = () => {
                     previewDoc.fileUrl.toLowerCase().endsWith('.pdf') ? (
                       <div className="w-full max-w-4xl mx-auto rounded-xl overflow-hidden border border-border bg-white ">
                         <iframe
-                          src={previewDoc.fileUrl}
+                          src={withBase(previewDoc.fileUrl)}
                           className="w-full h-[600px]"
                           title={previewDoc.titleTh}
                         />

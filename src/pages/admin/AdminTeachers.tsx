@@ -20,6 +20,7 @@ import {
   CommitteeCategory,
   CommitteeMember
 } from '@/services/committeeService';
+import { withBase } from '@/utils/basePath';
 import { usePdfExport } from '@/hooks/usePdfExport';
 import { useExcelExport } from '@/hooks/useExcelExport';
 
@@ -762,7 +763,7 @@ const AdminTeachers = () => {
                             <div className="flex items-center gap-3">
                               <div className="w-11 h-11 rounded-xl overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center relative">
                                 {m.avatarUrl ? (
-                                  <img src={m.avatarUrl} alt={m.name} className="w-full h-full object-cover" />
+                                  <img src={withBase(m.avatarUrl)} alt={m.name} className="w-full h-full object-cover" />
                                 ) : (
                                   <span className="font-bold text-xs text-muted-foreground">
                                     {m.name.slice(0, 2)}
@@ -921,7 +922,7 @@ const AdminTeachers = () => {
                           <div className="flex items-center gap-2.5">
                             <div className="w-9 h-9 rounded-xl overflow-hidden bg-muted border border-border shrink-0 flex items-center justify-center">
                               {t.avatar_url ? (
-                                <img src={t.avatar_url} alt={t.name} className="w-full h-full object-cover" />
+                                <img src={withBase(t.avatar_url)} alt={t.name} className="w-full h-full object-cover" />
                               ) : (
                                 <UserCheck size={16} className="text-muted-foreground" />
                               )}
@@ -985,7 +986,7 @@ const AdminTeachers = () => {
                 <div className="w-24 h-24 rounded-2xl border-2 border-amber-400 bg-muted overflow-hidden flex items-center justify-center shrink-0 relative shadow-md">
                   {memberForm.avatarUrl ? (
                     <>
-                      <img src={memberForm.avatarUrl} alt="Preview" className="w-full h-full object-cover" />
+                      <img src={withBase(memberForm.avatarUrl)} alt="Preview" className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => setMemberForm(prev => ({ ...prev, avatarUrl: '' }))}

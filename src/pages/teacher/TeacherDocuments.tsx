@@ -25,6 +25,7 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { downloadRemoteOrLocalFile } from '@/utils/fileDownload';
+import { siteUrl, withBase } from '@/utils/basePath';
 import { printOrSavePdf, exportAsWordDoc, exportAsTextDoc } from '@/utils/documentGenerators';
 
 const getCategoryIcon = (categoryId: string) => {
@@ -298,7 +299,8 @@ export const TeacherDocuments: React.FC = () => {
 
   // Copy link
   const handleCopyLink = (url: string) => {
-    navigator.clipboard.writeText(url);
+    const isAbsolute = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
+    navigator.clipboard.writeText(isAbsolute ? url : siteUrl(url));
     toast.success('คัดลอกลิงก์ดาวน์โหลดเรียบร้อย');
   };
 

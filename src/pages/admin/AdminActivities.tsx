@@ -39,6 +39,7 @@ import {
 } from '@/services/activityService';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
+import { withBase } from '@/utils/basePath';
 
 const PRESET_TAGS = [
   'ประเพณีสำคัญ',
@@ -290,7 +291,7 @@ export default function AdminActivities() {
               {act.imageUrl && (
                 <div className="relative h-44 w-full overflow-hidden bg-slate-900/10">
                   <img
-                    src={act.imageUrl}
+                    src={withBase(act.imageUrl)}
                     alt={act.titleTh}
                     className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                     onError={e => {

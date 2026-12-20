@@ -221,6 +221,7 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
           src={itemSrc}
           alt={`${alt} ${index + 1}`}
           loading="lazy"
+          decoding="async"
           onError={() => setHasError(true)}
           className="relative z-10 w-full h-full object-cover transition-transform duration-300 group-hover/frame:scale-105"
         />
