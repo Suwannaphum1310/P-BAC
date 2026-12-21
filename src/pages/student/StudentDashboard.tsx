@@ -152,7 +152,7 @@ const StudentDashboard = () => {
         // Fetch latest news
         const { data: news } = await supabase
           .from('news')
-          .select('*')
+          .select('id, title, content, image_url, category, created_at')
           .eq('is_published', true)
           .order('created_at', { ascending: false })
           .limit(3);

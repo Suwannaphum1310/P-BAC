@@ -262,26 +262,35 @@ class HeroSlideService {
     }
   }
 
-  /** Uploads an image/GIF/SVG or video to applications/hero and returns its public URL. */
+  /** Uploads an image/GIF/SVG to applications/hero and returns its public URL. Direct video uploads are not allowed. */
   async uploadMedia(file: File): Promise<HeroMediaItem> {
+    const originalExt = getFileExtension(file.name) || '';
+    const isVideo =
+      file.type.startsWith('video/') ||
+      ['mp4', 'webm', 'ogg', 'mov', 'm4v', 'mkv', 'avi', 'flv', '3gp', 'wmv'].includes(originalExt);
+    if (isVideo) {
+      throw new Error('ไม่รองรับการอัปโหลดไฟล์วิดีโอโดยตรง กรุณาอัปโหลดคลิปขึ้น YouTube แล้วใช้ลิงก์ YouTube แทน');
+    }
+
+    const isVectorOrGif = ['gif', 'svg', 'apng'].includes(originalExt);
+    const isRasterImageExt = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'bmp'].includes(originalExt);
+    const isImage = file.type.startsWith('image/') || isVectorOrGif || isRasterImageExt;
+    if (!isImage) {
+      throw new Error('รองรับเฉพาะไฟล์รูปภาพและ GIF เท่านั้น กรุณาเลือกไฟล์รูปภาพหรือใช้ลิงก์ YouTube สำหรับวิดีโอ');
+    }
+
     if (file.size > MAX_UPLOAD_BYTES) {
       throw new Error('ไฟล์ใหญ่เกิน 50 MB กรุณาเลือกไฟล์ที่เล็กลง');
     }
 
-    const originalExt = getFileExtension(file.name) || 'bin';
-    const isVectorOrGif = ['gif', 'svg', 'apng'].includes(originalExt);
-    const isRasterImageExt = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'bmp'].includes(originalExt);
-    const isImage = file.type.startsWith('image/') || isVectorOrGif || isRasterImageExt;
     let uploadFile: File = file;
-    let extension = isImage ? extensionForMimeType(file.type, file.name) : originalExt;
+    let extension = extensionForMimeType(file.type, file.name);
     let contentType = file.type || undefined;
 
-    if (isImage) {
-      const optimized = await optimizeImageForUpload(file, 'hero');
-      uploadFile = optimized.file;
-      extension = optimized.extension;
-      contentType = optimized.mimeType || contentType;
-    }
+    const optimized = await optimizeImageForUpload(file, 'hero');
+    uploadFile = optimized.file;
+    extension = optimized.extension;
+    contentType = optimized.mimeType || contentType;
 
     const path = `${MEDIA_FOLDER}/${Date.now()}_${Math.random().toString(36).slice(2)}.${extension}`;
     const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, uploadFile, {

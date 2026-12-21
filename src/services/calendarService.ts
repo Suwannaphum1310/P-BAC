@@ -211,7 +211,7 @@ export const calendarService = {
       // 2. Try Supabase news table (where category = 'ปฏิทินการศึกษา')
       const { data: newsData, error: newsErr } = await supabase
         .from('news')
-        .select('*')
+        .select('id, title, content, is_published, created_at, updated_at')
         .eq('category', 'ปฏิทินการศึกษา')
         .order('created_at', { ascending: false });
 

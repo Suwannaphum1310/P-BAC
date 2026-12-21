@@ -72,7 +72,7 @@ type DeleteTarget =
   | { type: 'media'; media: HeroMediaItem };
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
-const MEDIA_ACCEPT = 'image/*,video/*,.gif,.webp,.svg,.png,.jpg,.jpeg,.mp4,.webm,.mov,.m4v,.ogg';
+const MEDIA_ACCEPT = 'image/*,.gif,.webp,.svg,.png,.jpg,.jpeg,.bmp,.avif,.apng';
 
 const EMPTY_FORM: SlideForm = {
   title_th: '',
@@ -180,9 +180,12 @@ const MediaThumb = ({
   }
 
   if (type === 'video') {
+    // Existing stored videos stay supported, but admin thumbnails never fetch
+    // video metadata/bytes from Storage; preview loads only when explicitly opened.
     return (
-      <div className={`${className} w-full overflow-hidden bg-slate-950`}>
-        <video src={withBase(src)} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+      <div className={`${className} w-full overflow-hidden bg-slate-950 flex flex-col items-center justify-center gap-1 text-white/85`}>
+        <Film size={24} />
+        <span className="text-[10px] font-bold">วิดีโอ (เปิดพรีวิวเพื่อเล่น)</span>
       </div>
     );
   }
@@ -332,6 +335,18 @@ export default function AdminHeroSlides() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    const lowerName = file.name.toLowerCase();
+    const isVideoFile =
+      file.type.startsWith('video/') ||
+      /\.(mp4|webm|ogg|mov|m4v|mkv|avi|flv|3gp|wmv)$/i.test(lowerName);
+    if (isVideoFile) {
+      toast.error('ไม่รองรับการอัปโหลดวิดีโอโดยตรง', {
+        description: 'กรุณาอัปโหลดคลิปขึ้น YouTube แล้วใช้แท็บ “ใส่ลิงก์ URL” เพื่อประหยัด bandwidth ของเซิร์ฟเวอร์',
+      });
+      event.target.value = '';
+      return;
+    }
+
     if (file.size > MAX_UPLOAD_BYTES) {
       toast.error('ไฟล์ใหญ่เกิน 50 MB', { description: 'กรุณาเลือกไฟล์ที่เล็กลงแล้วลองอีกครั้ง' });
       event.target.value = '';
@@ -362,8 +377,15 @@ export default function AdminHeroSlides() {
       toast.error('กรุณาใส่ลิงก์ URL ก่อน');
       return;
     }
+    const mediaType = detectMediaType(cleanUrl).type;
+    if (mediaType === 'video') {
+      toast.error('ไม่รองรับลิงก์ไฟล์วิดีโอโดยตรง', {
+        description: 'กรุณาใช้ลิงก์ YouTube หรือ YouTube Shorts สำหรับสไลด์วิดีโอ เพื่อลดการใช้ bandwidth ของเซิร์ฟเวอร์',
+      });
+      return;
+    }
     setForm((prev) => ({ ...prev, media_url: cleanUrl }));
-    toast.success('เพิ่มลิงก์แล้ว', { description: `ตรวจพบประเภทสื่อ: ${MEDIA_LABELS[detectMediaType(cleanUrl).type].label}` });
+    toast.success('เพิ่มลิงก์แล้ว', { description: `ตรวจพบประเภทสื่อ: ${MEDIA_LABELS[mediaType].label}` });
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -462,6 +484,18 @@ export default function AdminHeroSlides() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    const lowerName = file.name.toLowerCase();
+    const isVideoFile =
+      file.type.startsWith('video/') ||
+      /\.(mp4|webm|ogg|mov|m4v|mkv|avi|flv|3gp|wmv)$/i.test(lowerName);
+    if (isVideoFile) {
+      toast.error('ไม่รองรับการอัปโหลดวิดีโอโดยตรง', {
+        description: 'กรุณาใช้ลิงก์ YouTube สำหรับสไลด์วิดีโอ เพื่อประหยัด bandwidth ของเซิร์ฟเวอร์',
+      });
+      event.target.value = '';
+      return;
+    }
+
     if (file.size > MAX_UPLOAD_BYTES) {
       toast.error('ไฟล์ใหญ่เกิน 50 MB', { description: 'กรุณาเลือกไฟล์ที่เล็กลงแล้วลองอีกครั้ง' });
       event.target.value = '';
@@ -553,7 +587,7 @@ export default function AdminHeroSlides() {
               <h1 className="text-2xl font-bold text-foreground tracking-tight">จัดการสไลด์หน้าแรก</h1>
             </div>
             <p className="text-xs text-muted-foreground">
-              เพิ่ม แก้ไข จัดลำดับ และกำหนดระยะเวลาการแสดงของแต่ละสไลด์ รวมถึงอัปโหลดไฟล์สื่อเข้าคลัง
+              เพิ่ม แก้ไข จัดลำดับ และกำหนดระยะเวลาการแสดงของแต่ละสไลด์ รวมถึงอัปโหลดไฟล์รูปภาพเข้าคลัง (วิดีโอใช้ลิงก์ YouTube)
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -779,7 +813,7 @@ export default function AdminHeroSlides() {
                   <FolderOpen size={16} className="text-[#8b0000]" /> คลังสื่อหน้าแรก
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  ไฟล์ในโฟลเดอร์ hero · รองรับภาพและวิดีโอ ขนาดสูงสุด 50 MB ต่อไฟล์
+                  ไฟล์รูปภาพในโฟลเดอร์ hero · รองรับเฉพาะภาพ ขนาดสูงสุด 50 MB ต่อไฟล์ (วิดีโอใช้ลิงก์ YouTube)
                 </p>
               </div>
               <input
@@ -797,7 +831,7 @@ export default function AdminHeroSlides() {
                 className="gap-2 bg-[#8b0000] hover:bg-[#700000] text-white text-xs font-bold rounded-xl"
               >
                 {libraryUploading ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
-                {libraryUploading ? libraryUploadStatus || 'กำลังอัปโหลด...' : 'อัปโหลดไฟล์'}
+                {libraryUploading ? libraryUploadStatus || 'กำลังอัปโหลด...' : 'อัปโหลดรูปภาพ'}
               </Button>
             </div>
 
@@ -810,7 +844,7 @@ export default function AdminHeroSlides() {
               <div className="flex flex-col items-center justify-center gap-2 py-20 rounded-2xl border border-dashed border-border bg-card/40 text-muted-foreground ">
                 <FolderOpen size={32} className="opacity-50" />
                 <p className="text-sm font-semibold">ยังไม่มีไฟล์ในคลังสื่อ</p>
-                <p className="text-xs">อัปโหลดภาพหรือวิดีโอเพื่อนำไปใช้กับสไลด์หน้าแรก</p>
+                <p className="text-xs">อัปโหลดภาพเพื่อนำไปใช้กับสไลด์หน้าแรก (สำหรับวิดีโอให้ใช้ลิงก์ YouTube)</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1018,8 +1052,9 @@ export default function AdminHeroSlides() {
                     ) : (
                       <>
                         <UploadCloud size={26} className="text-[#8b0000]" />
-                        <span className="text-xs font-bold text-foreground">คลิกเพื่อเลือกภาพหรือวิดีโอ (สูงสุด 50 MB)</span>
-                        <span className="text-[10px] text-muted-foreground">รองรับ JPG, PNG, GIF, WebP, SVG, MP4, WebM, MOV, M4V, OGG</span>
+                        <span className="text-xs font-bold text-foreground">คลิกเพื่อเลือกไฟล์รูปภาพ (สูงสุด 50 MB)</span>
+                        <span className="text-[10px] text-muted-foreground">รองรับ JPG, PNG, GIF, WebP, SVG, BMP, AVIF, APNG</span>
+                        <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">สำหรับวิดีโอ กรุณาใช้ลิงก์ YouTube ผ่านแท็บ “ใส่ลิงก์ URL”</span>
                       </>
                     )}
                   </button>
@@ -1036,7 +1071,7 @@ export default function AdminHeroSlides() {
                           handleAddUrl();
                         }
                       }}
-                      placeholder="https://... รูปภาพ วิดีโอ หรือ YouTube"
+                      placeholder="https://... ลิงก์รูปภาพ หรือ YouTube"
                       className="text-xs rounded-xl font-mono "
                     />
                     <Button type="button" onClick={handleAddUrl} className="shrink-0 gap-1 bg-[#8b0000] hover:bg-[#700000] text-white text-xs rounded-xl">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -32,7 +32,8 @@ interface HeroCarouselProps {
 
 const HeroCarousel = ({ children }: HeroCarouselProps) => {
   const { lang } = useLanguage();
-  const { autoPlay: videoAutoPlay, toggleAutoPlay } = useVideoAutoplay();
+  // Kept for external YouTube embeds only; direct Storage video is click-to-play.
+  const { autoPlay: videoAutoPlay } = useVideoAutoplay();
   const [slides, setSlides] = useState<HeroSlide[]>(DEFAULT_HERO_SLIDES);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -41,10 +42,34 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
   );
-  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const [containerEl, setContainerEl] = useState<HTMLElement | null>(null);
+  const setContainerRef = useCallback((element: HTMLElement | null) => setContainerEl(element), []);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
+  const [isDocumentVisible, setIsDocumentVisible] = useState(
+    () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
+  );
   const touchStartX = useRef<number | null>(null);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
   const mobileScrollTimer = useRef<number | null>(null);
+
+  // Stop auto-advancing while the hero is off-screen or the tab is in the background.
+  // Otherwise the carousel keeps downloading later slide media that nobody is viewing.
+  useEffect(() => {
+    if (!containerEl || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => setIsHeroVisible(entries[0]?.isIntersecting !== false),
+      { threshold: 0.05 }
+    );
+    observer.observe(containerEl);
+    return () => observer.disconnect();
+  }, [containerEl]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const handleVisibilityChange = () => setIsDocumentVisible(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -117,7 +142,10 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
 
   const activeSlide = slides[activeIndex] || slides[0];
   const activeDuration = activeSlide?.duration_ms || 6500;
-  const shouldAdvance = isPlaying && !isHovered && slides.length > 1;
+  // Directly stored videos are click-to-play, so keep their slide on screen until
+  // the visitor finishes watching or navigates manually instead of advancing away.
+  const activeIsDirectVideo = detectMediaType(activeSlide?.media_url || '').type === 'video';
+  const shouldAdvance = isPlaying && !isHovered && isHeroVisible && isDocumentVisible && !activeIsDirectVideo && slides.length > 1;
 
   useEffect(() => {
     if (!shouldAdvance) return;
@@ -126,29 +154,6 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
     }, activeDuration);
     return () => window.clearTimeout(timer);
   }, [activeDuration, activeIndex, shouldAdvance, slides.length]);
-
-  // Keep only the active video playing, and sync it with the global autoplay setting.
-  useEffect(() => {
-    const activeId = activeSlide?.id;
-    Object.entries(videoRefs.current).forEach(([id, video]) => {
-      if (id !== activeId) video?.pause();
-    });
-
-    const activeVideo = activeId ? videoRefs.current[activeId] : null;
-    if (!activeVideo) return;
-
-    if (videoAutoPlay) {
-      activeVideo.muted = isMuted;
-      const playPromise = activeVideo.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          // Browsers may block unmuted autoplay; the unmute control remains available.
-        });
-      }
-    } else {
-      activeVideo.pause();
-    }
-  }, [activeIndex, activeSlide?.id, videoAutoPlay, isMuted]);
 
   const goTo = (index: number) => {
     setActiveIndex((index + slides.length) % slides.length);
@@ -243,19 +248,17 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
     }
 
     if (info.type === 'video') {
+      // Click-to-play only: no preload/autoplay means a stored MP4 is not fetched
+      // from Storage until the visitor explicitly presses play.
       return (
         <video
-          ref={(element) => {
-            videoRefs.current[slide.id] = element;
-          }}
           src={mediaUrl}
-          autoPlay={active && videoAutoPlay}
-          muted={mobile ? true : isMuted || !videoAutoPlay}
+          muted={mobile ? true : isMuted}
           loop
           playsInline
-          controls={!mobile && active && !videoAutoPlay}
-          preload={active ? 'auto' : 'metadata'}
-          className={`${mobile ? 'pointer-events-none' : 'pointer-events-auto'} w-full h-full object-cover transition-transform duration-700 ${transition}`}
+          controls
+          preload="none"
+          className={`pointer-events-auto w-full h-full object-cover transition-transform duration-700 ${transition}`}
         />
       );
     }
@@ -265,7 +268,7 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
         src={mediaUrl}
         alt={lang === 'th' ? slide.title_th || 'ภาพสไลด์' : slide.title_en || 'Slide image'}
         className={`w-full h-full object-cover transition-transform duration-700 ${transition}`}
-        loading={index === 0 ? 'eager' : 'lazy'}
+        loading="eager"
         decoding="async"
       />
     );
@@ -274,6 +277,7 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
   if (isMobile) {
     return (
       <section
+        ref={setContainerRef}
         className="relative -mx-4"
         role="region"
         aria-roledescription="carousel"
@@ -306,7 +310,13 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
                 aria-roledescription="slide"
                 aria-label={`${index + 1} / ${slides.length}`}
               >
-                <div className="absolute inset-0 overflow-hidden">{renderMedia(slide, index, 'mobile')}</div>
+                <div className="absolute inset-0 overflow-hidden">
+                  {active ? (
+                    renderMedia(slide, index, 'mobile')
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950" aria-hidden="true" />
+                  )}
+                </div>
 
                 {active && (
                   <>
@@ -376,6 +386,7 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
 
   return (
     <div
+      ref={setContainerRef}
       className="relative rounded-3xl md:rounded-[2.5rem] overflow-hidden min-h-0 sm:min-h-[380px] md:min-h-[400px] flex items-center p-5 sm:p-8 md:p-14 spotlight-card transition-shadow duration-300"
       onMouseMove={handleCardMouseMove}
       onMouseEnter={() => setIsHovered(true)}
@@ -393,24 +404,19 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
     >
       {children}
 
-      {/* Media layers — images, direct videos and YouTube embeds */}
+      {/* Media layer — render only the active slide so hidden slides are not downloaded */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-        {slides.map((slide, index) => {
-          const active = index === activeIndex;
-          return (
-            <div
-              key={slide.id}
-              className={`hero-media-fade absolute inset-y-0 right-0 w-full md:w-[45%] overflow-hidden transition-opacity duration-700 ${
-                active ? 'opacity-100' : 'opacity-0'
-              }`}
-            >
-              <div className="w-full h-full opacity-20 md:opacity-100 md:[clip-path:polygon(18%_0,100%_0,100%_100%,0_100%)]">
-                {renderMedia(slide, index)}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-r from-white/40 via-transparent to-black/10 dark:from-slate-850/50 pointer-events-none" />
+        {activeSlide && (
+          <div
+            key={activeSlide.id}
+            className="hero-media-fade absolute inset-y-0 right-0 w-full md:w-[45%] overflow-hidden opacity-100"
+          >
+            <div className="w-full h-full opacity-20 md:opacity-100 md:[clip-path:polygon(18%_0,100%_0,100%_100%,0_100%)]">
+              {renderMedia(activeSlide, activeIndex)}
             </div>
-          );
-        })}
+            <div className="absolute inset-0 bg-gradient-to-r from-white/40 via-transparent to-black/10 dark:from-slate-850/50 pointer-events-none" />
+          </div>
+        )}
       </div>
 
       {/* Text layer */}
@@ -498,7 +504,6 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
             type="button"
             onClick={() => {
               setIsMuted((value) => !value);
-              if (!videoAutoPlay) toggleAutoPlay();
             }}
             className="w-8 h-8 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-[#8b0000] hover:text-white transition-colors"
             aria-label={isMuted ? (lang === 'th' ? 'เปิดเสียง' : 'Unmute') : (lang === 'th' ? 'ปิดเสียง' : 'Mute')}

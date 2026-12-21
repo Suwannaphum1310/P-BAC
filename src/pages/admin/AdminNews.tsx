@@ -340,6 +340,14 @@ const AdminNews = () => {
         if (!cleanUrl) return;
 
         const info = detectMediaType(cleanUrl);
+        if (info.type === 'video') {
+            toast({
+                title: "ไม่รองรับลิงก์ไฟล์วิดีโอโดยตรง",
+                description: "กรุณาอัปโหลดคลิปขึ้น YouTube แล้ววางลิงก์ YouTube หรือ YouTube Shorts เพื่อลดการใช้ bandwidth ของเว็บไซต์",
+                variant: "destructive",
+            });
+            return;
+        }
         const newItem: AdminMediaItem = {
             id: `media-url-${Date.now()}`,
             url: cleanUrl,
@@ -415,6 +423,7 @@ const AdminNews = () => {
                 content: formData.content.trim(),
                 category: finalCategory,
                 image_url: finalImageUrl,
+                facebook_embed: formData.facebook_embed.trim() || null,
                 is_published: formData.is_published,
             };
 
@@ -474,7 +483,7 @@ const AdminNews = () => {
         const missing: string[] = [];
         if (!formData.title.trim()) missing.push('หัวข้อข่าว');
         if (!subCategory.trim()) missing.push('หมวดหมู่ย่อย (Subcategory)');
-        if (mediaItems.length === 0 && !formData.image_url?.trim()) missing.push('รูปภาพ / วิดีโอประกอบข่าว');
+        if (mediaItems.length === 0 && !formData.image_url?.trim()) missing.push('รูปภาพประกอบข่าว (หรือลิงก์ YouTube)');
         if (!formData.content.trim()) missing.push('เนื้อหาข่าว');
 
         if (missing.length > 0) {
@@ -994,10 +1003,10 @@ const AdminNews = () => {
                                 <div className="space-y-0.5">
                                     <Label className="text-sm font-bold flex items-center gap-1.5">
                                         <Sparkles size={16} className="text-[#8b0000]" />
-                                        <span>คลังสื่อประกอบข่าว (รูปภาพหลายไฟล์ & วิดีโอ)</span>
+                                        <span>คลังสื่อประกอบข่าว (รูปภาพหลายไฟล์ & ลิงก์วิดีโอ YouTube)</span>
                                     </Label>
                                     <p className="text-xs text-muted-foreground">
-                                        อัปโหลดได้หลายรูปภาพ/วิดีโอพร้อมกัน และนำลิงก์ YouTube มาใส่ได้ไม่จำกัด
+                                        อัปโหลดรูปภาพได้หลายไฟล์พร้อมกัน (ระบบย่อ/บีบอัดอัตโนมัติ) และใช้ลิงก์ YouTube สำหรับคลิปวิดีโอ
                                     </p>
                                 </div>
                                 
@@ -1073,7 +1082,7 @@ const AdminNews = () => {
                                             ref={fileInputRef}
                                             type="file"
                                             multiple
-                                            accept="image/*,video/*,.gif,.webp,.svg,.png,.jpg,.jpeg,.bmp,.avif,.mp4,.webm,.mov,.avi,.mkv,.m4v,.ogg"
+                                            accept="image/*,.gif,.webp,.svg,.png,.jpg,.jpeg,.bmp,.avif,.apng"
                                             className="hidden "
                                             disabled={uploading}
                                             onChange={async (e) => {
@@ -1089,6 +1098,30 @@ const AdminNews = () => {
                                                     const lowerName = file.name.toLowerCase();
                                                     const isGif = file.type === 'image/gif' || lowerName.endsWith('.gif');
                                                     const isSvg = file.type === 'image/svg+xml' || lowerName.endsWith('.svg');
+                                                    const isVideoFile =
+                                                        file.type.startsWith('video/') ||
+                                                        /\.(mp4|webm|mov|m4v|avi|mkv|ogg|flv|3gp|wmv)$/i.test(lowerName);
+                                                    const isImageFile =
+                                                        file.type.startsWith('image/') ||
+                                                        /\.(gif|webp|svg|png|jpe?g|bmp|avif|apng)$/i.test(lowerName);
+
+                                                    // Direct video uploads to Supabase Storage burn through the egress quota.
+                                                    if (isVideoFile) {
+                                                        toast({
+                                                            title: `ไม่รองรับการอัปโหลดวิดีโอ (${file.name})`,
+                                                            description: 'กรุณาอัปโหลดคลิปขึ้น YouTube แล้วเพิ่มเป็นลิงก์ในแท็บ "เพิ่มลิงก์ YouTube / URL" แทน',
+                                                            variant: 'destructive',
+                                                        });
+                                                        continue;
+                                                    }
+                                                    if (!isImageFile) {
+                                                        toast({
+                                                            title: `ไม่รองรับไฟล์ประเภทนี้ (${file.name})`,
+                                                            description: 'รองรับเฉพาะไฟล์รูปภาพและ GIF เท่านั้น สำหรับวิดีโอกรุณาใช้ลิงก์ YouTube',
+                                                            variant: 'destructive',
+                                                        });
+                                                        continue;
+                                                    }
 
                                                     // Check file size against 50MB storage limit
                                                     const MAX_STORAGE_SIZE = 50 * 1024 * 1024;
@@ -1096,7 +1129,7 @@ const AdminNews = () => {
                                                         const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
                                                         toast({
                                                             title: `ไฟล์ขนาดใหญ่เกินไป (${file.name})`,
-                                                            description: `ไฟล์มีขนาด ${sizeMb} MB เกินขีดจำกัดเซิร์ฟเวอร์ (สูงสุดไม่เกิน 50 MB) แนะนำให้ย่อขนาดไฟล์ หรือแปลงเป็น MP4 หรืออัปโหลดขึ้น YouTube`,
+                                                            description: `ไฟล์มีขนาด ${sizeMb} MB เกินขีดจำกัดเซิร์ฟเวอร์ (สูงสุดไม่เกิน 50 MB) แนะนำให้ย่อขนาดไฟล์`,
                                                             variant: 'destructive',
                                                         });
                                                         continue;
@@ -1116,7 +1149,7 @@ const AdminNews = () => {
                                                             setUploadStatus(`กำลังเตรียมภาพเวกเตอร์ SVG (${i + 1}/${files.length})...`);
                                                             uploadFile = file; // Preserve 100% vector paths
                                                             uploadMimeType = 'image/svg+xml';
-                                                        } else if (file.type.startsWith('image/')) {
+                                                        } else {
                                                             setUploadStatus(`กำลังย่อและบีบอัดภาพอัตโนมัติ (${i + 1}/${files.length})...`);
                                                             try {
                                                                 const optimized = await optimizeImageForUpload(file, 'news');
@@ -1126,15 +1159,13 @@ const AdminNews = () => {
                                                                 uploadFile = file;
                                                                 uploadMimeType = file.type || '';
                                                             }
-                                                        } else if (file.type.startsWith('video/')) {
-                                                            setUploadStatus(`กำลังอัปโหลดวิดีโอ (${i + 1}/${files.length})...`);
                                                         }
 
                                                         const fileExt = isGif
                                                             ? 'gif'
                                                             : isSvg
                                                                 ? 'svg'
-                                                                : (getFileExtension(uploadFile.name) || (file.type.startsWith('video/') ? 'mp4' : 'jpg'));
+                                                                : (getFileExtension(uploadFile.name) || 'jpg');
                                                         const fileName = `news/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
                                                         const contentType = uploadMimeType || undefined;
 
@@ -1197,13 +1228,13 @@ const AdminNews = () => {
                                                     </div>
                                                     <div>
                                                         <p className="text-sm font-bold text-foreground">
-                                                            {mediaItems.length > 0 ? '+ คลิกเพื่อเลือกรูปภาพ, ไฟล์ GIF หรือวิดีโอเพิ่ม (เลือกหลายไฟล์ได้)' : 'คลิกเพื่อเลือกไฟล์รูปภาพ, ภาพเคลื่อนไหว GIF หรือวิดีโอ (เลือกหลายไฟล์ได้)'}
+                                                            {mediaItems.length > 0 ? '+ คลิกเพื่อเลือกรูปภาพหรือไฟล์ GIF เพิ่ม (เลือกหลายไฟล์ได้)' : 'คลิกเพื่อเลือกไฟล์รูปภาพหรือภาพเคลื่อนไหว GIF (เลือกหลายไฟล์ได้)'}
                                                         </p>
                                                         <p className="text-xs text-muted-foreground mt-1">
-                                                            รองรับทุกรูปแบบ: ภาพเคลื่อนไหว .GIF, .WEBP, .PNG, .JPG (ย่อ/บีบอัดอัตโนมัติ), .SVG และไฟล์วิดีโอ .MP4, .WEBM, .MOV
+                                                            รองรับ: ภาพเคลื่อนไหว .GIF, .WEBP, .PNG, .JPG (ย่อ/บีบอัดอัตโนมัติ), .SVG, .APNG
                                                         </p>
                                                         <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1 font-medium">
-                                                            ข้อแนะนำ: ภาพเคลื่อนไหว .GIF รองรับแอนิเมชันเต็มรูปแบบ 100% | วิดีโอแนะนำใช้ Codec H.264 หรือวางลิงก์ YouTube
+                                                            วิดีโอ: กรุณาอัปโหลดคลิปขึ้น YouTube แล้วเพิ่มเป็นลิงก์ในแท็บ “เพิ่มลิงก์ YouTube / URL” เพื่อประหยัด bandwidth ของเซิร์ฟเวอร์
                                                         </p>
                                                     </div>
                                                 </>
@@ -1215,7 +1246,7 @@ const AdminNews = () => {
                                 <div className="space-y-3">
                                     <div className="flex gap-2">
                                         <Input
-                                            placeholder="วางลิงก์ YouTube (https://youtu.be/...) หรือ URL รูปภาพ/วิดีโอ ที่นี่..."
+                                            placeholder="วางลิงก์ YouTube (https://youtu.be/...) หรือ URL รูปภาพ ที่นี่..."
                                             value={urlInput}
                                             onChange={(e) => setUrlInput(e.target.value)}
                                             onKeyDown={(e) => {
@@ -1236,7 +1267,7 @@ const AdminNews = () => {
                                         </Button>
                                     </div>
                                     <p className="text-xs text-muted-foreground">
-                                        เคล็ดลับ: สามารถวางลิงก์คลิปวิดีโอจาก YouTube หรือ YouTube Shorts ได้ไม่จำกัดจำนวน
+                                        เคล็ดลับ: วางลิงก์คลิปวิดีโอจาก YouTube หรือ YouTube Shorts ได้ไม่จำกัดจำนวน (ไม่รองรับลิงก์ไฟล์วิดีโอโดยตรง) และสำหรับโพสต์ Facebook หลายภาพสามารถวาง Embed Code ในช่อง Facebook Embed Code ด้านล่างได้
                                     </p>
                                 </div>
                             )}
@@ -1267,7 +1298,13 @@ const AdminNews = () => {
                                                         <span className="text-[9px] mt-1 font-mono uppercase">{item.type}</span>
                                                     </div>
                                                 ) : (
-                                                    <img src={withBase(item.url)} alt={`Media ${idx + 1}`} className="w-full h-full object-cover" />
+                                                    <img
+                                                        src={withBase(item.url)}
+                                                        alt={`Media ${idx + 1}`}
+                                                        loading={idx === activePreviewIndex ? 'eager' : 'lazy'}
+                                                        decoding="async"
+                                                        className="w-full h-full object-cover"
+                                                    />
                                                 )}
 
                                                 {/* Cover Badge */}
@@ -1315,8 +1352,8 @@ const AdminNews = () => {
                         {/* FACEBOOK EMBED */}
                         <div className="space-y-1.5">
                             <Label htmlFor="facebook_embed" className="font-semibold text-xs sm:text-sm flex items-center justify-between">
-                                <span>Facebook Embed Code</span>
-                                <span className="text-xs text-muted-foreground font-normal">(ไม่จำเป็น)</span>
+                                <span>Facebook Embed Code (โพสต์ Facebook)</span>
+                                <span className="text-xs text-muted-foreground font-normal">(ไม่จำเป็น — ช่วยลด bandwidth สำหรับโพสต์หลายภาพ)</span>
                             </Label>
                             <Textarea
                                 id="facebook_embed"

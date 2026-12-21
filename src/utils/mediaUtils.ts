@@ -160,8 +160,8 @@ export interface OptimizedImageResult {
 }
 
 export const IMAGE_UPLOAD_PRESETS = {
-  news: { maxDimension: 1600, quality: 0.82, maxBytes: 600 * 1024, minDimension: 960, preferWebp: true },
-  hero: { maxDimension: 1920, quality: 0.84, maxBytes: 800 * 1024, minDimension: 1024, preferWebp: true },
+  news: { maxDimension: 1440, quality: 0.80, maxBytes: 450 * 1024, minDimension: 960, preferWebp: true },
+  hero: { maxDimension: 1920, quality: 0.80, maxBytes: 600 * 1024, minDimension: 1280, preferWebp: true },
   committeeAvatar: { maxDimension: 512, quality: 0.82, maxBytes: 150 * 1024, minDimension: 256, preferWebp: true },
   profileAvatar: { maxDimension: 512, quality: 0.82, maxBytes: 150 * 1024, minDimension: 256, preferWebp: true },
 } as const satisfies Record<string, ImageUploadOptions>;

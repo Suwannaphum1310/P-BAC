@@ -207,7 +207,7 @@ const Index = () => {
       try {
         const { data, error } = await supabase
           .from('news')
-          .select('*')
+          .select('id, title, content, image_url, facebook_embed, source, category, facebook_post_url, created_at')
           .eq('is_published', true)
           .not('category', 'in', '("ปฏิทินการศึกษา","academic_calendar")')
           .order('created_at', { ascending: false });
@@ -826,7 +826,11 @@ const Index = () => {
                     const isVideo = mediaInfo.type === 'video';
                     const isYoutube = mediaInfo.type === 'youtube';
                     const ytMatch = isYoutube ? parsed.coverUrl.match(/(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/i) : null;
-                    const thumbSrc = isYoutube && ytMatch ? `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg` : withBase(parsed.coverUrl);
+                    const thumbSrc = isYoutube && ytMatch
+                      ? `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`
+                      : parsed.coverUrl
+                        ? withBase(parsed.coverUrl)
+                        : '';
 
                     return (
                       <div
@@ -837,22 +841,16 @@ const Index = () => {
                         {thumbSrc && (
                           <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-slate-200 dark:bg-slate-800 relative shadow-sm">
                             {isVideo ? (
-                              <div className="w-full h-full relative">
-                                <video
-                                  src={withBase(parsed.coverUrl)}
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                  muted
-                                  playsInline
-                                  preload="metadata"
-                                />
-                                <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white">
-                                  <Film size={14} />
-                                </span>
+                              // Placeholder only: never request video metadata/bytes from Storage for a sidebar thumbnail.
+                              <div className="w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-black flex items-center justify-center text-white/90">
+                                <Film size={14} />
                               </div>
                             ) : (
                               <img
-                                src={withBase(thumbSrc)}
+                                src={thumbSrc}
                                 alt="Sidebar item"
+                                loading="lazy"
+                                decoding="async"
                                 onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
@@ -945,6 +943,8 @@ const Index = () => {
                           <img
                             src={withBase(realDirectorAvatar)}
                             alt={directorMember?.name || 'Director'}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover object-top"
                           />
                         ) : (
@@ -1068,6 +1068,7 @@ const Index = () => {
                     title="แผนที่ตั้งวิทยาลัยเทคโนโลยีภูเวียงบัณฑิต"
                     src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3822.428481476901!2d102.3703182!3d16.6730915!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3122392b743deb45%3A0x61c90650408cbb3f!2z4Lin4Li04LiX4Lii4Liy4Lil4Lix4Lii4LmA4LiX4LiE4LmC4LiZ4LmC4Lil4Lii4Lig4Li54LmA4Lin4Li14Lii4LiH4Lia4Lix4LiT4LiR4Li04LiV!5e0!3m2!1sth!2sth!4v1731128000000!5m2!1sth!2sth"
                     className="w-full h-full border-0 filter contrast-[1.02]"
+                    loading="lazy"
                     allowFullScreen
                     referrerPolicy="no-referrer-when-downgrade"
                   />

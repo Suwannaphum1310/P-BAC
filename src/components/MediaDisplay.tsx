@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   Play, Maximize2, Film, Image as ImageIcon, 
-  X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Images, AlertTriangle,
-  VolumeX
+  X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Images, AlertTriangle
 } from 'lucide-react';
 import { detectMediaType } from '@/utils/mediaUtils';
 import { withBase } from '@/utils/basePath';
@@ -32,8 +31,10 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
   gallery = [],
   autoPlay,
 }) => {
-  const { autoPlay: globalAutoPlay, toggleAutoPlay } = useVideoAutoplay();
-  // If autoPlay prop is explicitly passed, use it; otherwise use the global user setting (default: true)
+  const { autoPlay: globalAutoPlay } = useVideoAutoplay();
+  // YouTube embeds are external and may honour the autoplay preference. Direct
+  // video files are always click-to-play to avoid downloading large files from
+  // Storage when a card/page merely renders.
   const isAutoPlayEnabled = autoPlay !== undefined ? autoPlay : globalAutoPlay;
 
   const [hasError, setHasError] = useState(false);
@@ -41,9 +42,6 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
   const [zoomLevel, setZoomLevel] = useState(1);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [videoHasPicture, setVideoHasPicture] = useState(true);
-  const [isMuted, setIsMuted] = useState(mode === 'card'); // Cards must be muted for browser autoplay policies
-  const [isInViewport, setIsInViewport] = useState(mode !== 'card');
-  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   // Compile active gallery list (never auto-inject unrelated placeholder images)
   const mediaList: string[] = React.useMemo(() => {
@@ -71,51 +69,9 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
   const mediaInfo = detectMediaType(currentMediaUrl, currentIndex === 0 ? facebookEmbed : null);
   const effectiveSrc = hasError || !currentMediaUrl ? withBase(fallbackSrc) : currentMediaUrl;
 
-  // IntersectionObserver: Pause card videos when scrolled out of viewport to preserve 60fps scroll performance
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || mode !== 'card') {
-      setIsInViewport(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setIsInViewport(entries[0].isIntersecting);
-      },
-      { threshold: 0.1 }
-    );
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, [mode, effectiveSrc]);
-
   useEffect(() => {
     setVideoHasPicture(true);
   }, [effectiveSrc]);
-
-  // Handle autoplay / pause IMMEDIATELY in real-time across ALL modes (card, detail, preview)
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || mediaInfo.type !== 'video') return;
-
-    if (isAutoPlayEnabled && isInViewport) {
-      if (mode === 'card') {
-        video.muted = true;
-      }
-      const promise = video.play();
-      if (promise !== undefined) {
-        promise.catch(() => {
-          // If browser policy blocked unmuted autoplay (e.g. in detail view), mute and play
-          video.muted = true;
-          setIsMuted(true);
-          video.play().catch(() => {});
-        });
-      }
-    } else {
-      // Immediately pause whenever autoplay is turned OFF or scrolled off-screen!
-      video.pause();
-    }
-  }, [isAutoPlayEnabled, isInViewport, mode, mediaInfo.type, effectiveSrc]);
 
   // Extract YouTube ID if applicable
   const ytMatch = effectiveSrc.match(/(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/i);
@@ -157,6 +113,8 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
           <img
             src={thumb}
             alt={alt}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover transition-transform duration-300 group-hover/frame:scale-105"
           />
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -173,43 +131,23 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
     }
 
     if (itemInfo.type === 'video') {
+      // Never mount or preload a direct video in cards/lists: doing so downloads
+      // the whole file from Supabase Storage on every card view. Users can open
+      // the card and press play, which loads the video only on demand.
       return (
         <div className="relative w-full h-full flex items-center justify-center bg-slate-950 overflow-hidden">
-          {index === 0 && !isCollage ? (
-            <video
-              ref={videoRef}
-              src={itemSrc}
-              autoPlay={isAutoPlayEnabled && isInViewport}
-              muted
-              loop
-              playsInline
-              preload={isAutoPlayEnabled && isInViewport ? "auto" : "none"}
-              onCanPlay={() => {
-                if (isAutoPlayEnabled && isInViewport && videoRef.current && videoRef.current.paused) {
-                  videoRef.current.play().catch(() => {});
-                }
-              }}
-              className="max-h-full max-w-full object-contain mx-auto"
-            />
-          ) : (
-            <>
-              <video
-                src={itemSrc}
-                muted
-                playsInline
-                preload="metadata"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover/frame:scale-105"
-              />
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-9 h-9 rounded-full bg-[#8b0000]/90 text-white flex items-center justify-center shadow-md backdrop-blur-xs">
-                  <Play size={16} className="fill-current ml-0.5" />
-                </div>
-              </div>
-            </>
-          )}
-          <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1 bg-black/75 backdrop-blur-xs text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm border border-white/10">
-            <Film size={10} className={isAutoPlayEnabled && index === 0 ? "text-emerald-400" : "text-slate-300"} />
-            <span>{isCollage ? 'วิดีโอ' : isAutoPlayEnabled ? 'วิดีโอ (Auto)' : 'วิดีโอ (หยุดเล่น)'}</span>
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-black" aria-hidden="true" />
+          <div className="relative z-10 flex flex-col items-center gap-1.5 text-white/90 pointer-events-none">
+            <div className="w-10 h-10 rounded-full bg-[#8b0000]/90 text-white flex items-center justify-center shadow-lg backdrop-blur-xs">
+              <Play size={18} className="fill-current ml-0.5" />
+            </div>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/50 border border-white/10">
+              วิดีโอ • เปิดเพื่อเล่น
+            </span>
+          </div>
+          <div className="absolute top-2 right-2 z-10 flex items-center gap-1 bg-black/75 backdrop-blur-xs text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm border border-white/10">
+            <Film size={10} />
+            <span>วิดีโอ</span>
           </div>
         </div>
       );
@@ -368,9 +306,8 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
               <video
                 src={effectiveSrc}
                 controls
-                autoPlay
                 playsInline
-                preload="metadata"
+                preload="none"
                 className="w-full h-full object-contain"
               />
             </div>
@@ -415,8 +352,14 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
                       <div className="w-full h-full bg-slate-800 flex items-center justify-center text-white">
                         <Play size={14} className="fill-current" />
                       </div>
-                    ) : (
+                    ) : idx === currentIndex ? (
+                      // Only the already-loaded current image is shown. Other thumbnails
+                      // are placeholders so opening one photo does not download the full gallery.
                       <img src={url} alt={`Thumb ${idx + 1}`} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-slate-800 flex items-center justify-center text-[11px] font-bold text-white/70">
+                        {idx + 1}
+                      </div>
                     )}
                   </button>
                 );
@@ -442,45 +385,27 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
     return null;
   }
 
-  // CARD MODE (Facebook-style Collage: Max 3 frames, +N overlay, clicking opens Lightbox)
+  // CARD MODE: show only the cover image and fetch the rest of the gallery on demand.
+  // Loading a 2-image collage or video in every list card multiplied Storage egress.
   if (mode === 'card') {
     const totalCount = mediaList.length;
+    const coverUrl = mediaList[0] || effectiveSrc;
 
     return (
       <div className={`relative ${aspectRatioClass} w-full overflow-hidden bg-slate-950 select-none ${className}`}>
-        {totalCount <= 1 ? (
-          /* Single Media Display */
-          <div 
-            className="relative w-full h-full group/frame cursor-pointer"
-            onClick={(e) => handleFrameClick(e, 0)}
-          >
-            {renderFrameContent(effectiveSrc, 0, false)}
-          </div>
-        ) : (
-          /* 2+ Photos: Clean 50% / 50% split at full height with NO photo covered up */
-          <div className="grid grid-cols-2 gap-0.5 w-full h-full relative">
-            <div 
-              className="relative w-full h-full group/frame cursor-pointer overflow-hidden"
-              onClick={(e) => handleFrameClick(e, 0)}
-            >
-              {renderFrameContent(mediaList[0], 0, true)}
-            </div>
-            <div 
-              className="relative w-full h-full group/frame cursor-pointer overflow-hidden"
-              onClick={(e) => handleFrameClick(e, 1)}
-            >
-              {renderFrameContent(mediaList[1], 1, true)}
-            </div>
+        <div
+          className="relative w-full h-full group/frame cursor-pointer"
+          onClick={(e) => handleFrameClick(e, 0)}
+        >
+          {renderFrameContent(coverUrl, 0, false)}
+        </div>
 
-            {/* Sleek Floating Album Pill in corner (only if more than 2 photos, never obscuring/covering the image) */}
-            {totalCount > 2 && (
-              <div 
-                className="absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1.5 bg-black/80 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/20 shadow-xl pointer-events-none"
-              >
-                <Images size={13} className="text-[#8b0000]" />
-                <span>+{totalCount - 2} รูป</span>
-              </div>
-            )}
+        {totalCount > 1 && (
+          <div
+            className="absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1.5 bg-black/80 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/20 shadow-xl pointer-events-none"
+          >
+            <Images size={13} className="text-[#8b0000]" />
+            <span>+{totalCount - 1} รูป</span>
           </div>
         )}
 
@@ -495,12 +420,16 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
     return (
       <div className="space-y-3">
         <div className={`relative w-full max-h-[75vh] flex items-center justify-center bg-slate-950 rounded-xl overflow-hidden border border-border shadow-inner group ${className}`}>
-          {/* Ambient Glow */}
-          <div 
-            className="absolute inset-0 w-full h-full bg-cover bg-center filter blur-2xl opacity-25 scale-125 pointer-events-none"
-            style={{ backgroundImage: `url(${ytThumbnail || effectiveSrc})` }}
-            aria-hidden="true"
-          />
+          {/* Ambient Glow — only reuse the external YouTube poster; never fetch a second copy of Storage media */}
+          {ytThumbnail ? (
+            <div
+              className="absolute inset-0 w-full h-full bg-cover bg-center filter blur-2xl opacity-25 scale-125 pointer-events-none"
+              style={{ backgroundImage: `url(${ytThumbnail})` }}
+              aria-hidden="true"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-950 to-black pointer-events-none" aria-hidden="true" />
+          )}
 
           {/* Previous / Next buttons for multi-media */}
           {mediaList.length > 1 && (
@@ -539,18 +468,10 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
           ) : mediaInfo.type === 'video' ? (
             <div className="relative z-10 w-full aspect-video max-h-[75vh] flex items-center justify-center bg-black rounded-lg overflow-hidden p-1 group/video">
               <video
-                ref={videoRef}
                 src={effectiveSrc}
                 controls
-                autoPlay={isAutoPlayEnabled}
-                muted={isMuted}
                 playsInline
-                preload="auto"
-                onCanPlay={() => {
-                  if (isAutoPlayEnabled && videoRef.current && videoRef.current.paused) {
-                    videoRef.current.play().catch(() => {});
-                  }
-                }}
+                preload="none"
                 onLoadedMetadata={(e) => {
                   const v = e.currentTarget;
                   if (v.videoWidth === 0 && v.duration > 0) setVideoHasPicture(false);
@@ -561,44 +482,6 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
                 }}
                 className="w-full h-full object-contain mx-auto rounded-lg shadow-2xl"
               />
-
-              {/* Detail Video Controls Overlay */}
-              <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
-                {isMuted && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (videoRef.current) {
-                        videoRef.current.muted = false;
-                        setIsMuted(false);
-                      }
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg bg-amber-600/90 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md transition-all active:scale-95 cursor-pointer border border-amber-400/30"
-                    title="คลิกเพื่อเปิดเสียง"
-                  >
-                    <VolumeX size={14} />
-                    <span>เปิดเสียง</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleAutoPlay();
-                  }}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 backdrop-blur-md transition-all shadow-md active:scale-95 border cursor-pointer ${
-                    isAutoPlayEnabled
-                      ? 'bg-emerald-600/85 hover:bg-emerald-600 text-white border-emerald-400/40'
-                      : 'bg-black/70 hover:bg-black/90 text-slate-300 border-white/20'
-                  }`}
-                  title={isAutoPlayEnabled ? 'เล่นวิดีโออัตโนมัติ: เปิดอยู่ (คลิกเพื่อปิด)' : 'เล่นวิดีโออัตโนมัติ: ปิดอยู่ (คลิกเพื่อเปิด)'}
-                >
-                  <Film size={13} className={isAutoPlayEnabled ? 'text-white' : 'text-slate-400'} />
-                  <span>เล่นอัตโนมัติ: {isAutoPlayEnabled ? 'เปิด' : 'ปิด'}</span>
-                </button>
-              </div>
               {!videoHasPicture && (
                 <div className="absolute inset-0 bg-black/92 flex flex-col items-center justify-center p-4 text-center z-20 text-white pointer-events-auto">
                   <div className="w-12 h-12 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mb-2">
@@ -668,8 +551,13 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
                     <div className="w-full h-full bg-slate-900 flex items-center justify-center text-white">
                       <Play size={16} className="fill-current text-[#8b0000]" />
                     </div>
-                  ) : (
+                  ) : idx === currentIndex ? (
+                    // Reuse the already-loaded current image instead of downloading every gallery photo.
                     <img src={url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      {idx + 1}
+                    </div>
                   )}
                 </button>
               );
@@ -696,7 +584,7 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
             src={effectiveSrc} 
             controls 
             playsInline 
-            preload="metadata"
+            preload="none"
             onLoadedMetadata={(e) => {
               const v = e.currentTarget;
               if (v.videoWidth === 0 && v.duration > 0) setVideoHasPicture(false);
@@ -722,10 +610,7 @@ export const MediaDisplay: React.FC<MediaDisplayProps> = ({
         </div>
       ) : (
         <div className="relative h-56 flex items-center justify-center overflow-hidden bg-slate-900">
-          <div 
-            className="absolute inset-0 bg-cover bg-center filter blur-md opacity-35"
-            style={{ backgroundImage: `url(${effectiveSrc})` }}
-          />
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-black" aria-hidden="true" />
           <img
             src={effectiveSrc}
             alt={alt}

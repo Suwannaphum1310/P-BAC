@@ -1,5 +1,7 @@
 # มาตรการป้องกัน Supabase egress quota — P-BAC Portal (20 ธันวาคม 2569)
 
+> มาตรการลด egress เพิ่มเติมระยะที่ 2 (21 ธันวาคม 2569): ดู [`2026-12-21-supabase-egress-phase2.md`](./2026-12-21-supabase-egress-phase2.md) (pagination `/news`, โหลดเฉพาะปก/สไลด์ที่แสดง, วิดีโอ click-to-play, บล็อกอัปโหลดวิดีโอตรง)
+
 ## 1. อาการและสถานะปัจจุบัน
 
 - โปรเจกต์ Supabase `adqfgtizpkonkfpkaquk` (Free plan) ถูกจำกัดบริการและตอบ HTTP **402** กับทุก endpoint ที่ทดสอบ (`/auth/v1/settings`, `/rest/v1/*`, `/storage/v1/object/public/*`, `/functions/v1/*`) โดยข้อความ:

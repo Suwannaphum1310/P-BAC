@@ -5,7 +5,7 @@ import Footer from '@/components/Footer';
 import BackToTop from '@/components/BackToTop';
 import NewsCard from '@/components/NewsCard';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, ArrowLeft, Search, Facebook, ExternalLink, Newspaper, Radio, Film, Tag, CalendarDays } from 'lucide-react';
+import { Loader2, ArrowLeft, Search, Facebook, ExternalLink, Newspaper, Radio, Film, Tag, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSEO } from '@/hooks/useSEO';
 import { useVideoAutoplay } from '@/hooks/useVideoAutoplay';
 import { parseNewsCategory, MainCategoryType } from '@/utils/categoryUtils';
@@ -18,6 +18,24 @@ import {
 
 const FB_PAGE_URL = 'https://www.facebook.com/profile.php?id=61552255512101';
 const FB_EMBED_URL = `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(FB_PAGE_URL)}&tabs=timeline&width=500&height=800&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true`;
+// Limit rendered cards per page so unpublished pages/galleries are never fetched or rendered.
+const NEWS_PAGE_SIZE = 9;
+
+const getPaginationItems = (totalPages: number, currentPage: number): Array<number | 'ellipsis'> => {
+    if (totalPages <= 7) {
+        return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+    const pages = new Set<number>([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
+    const sorted = Array.from(pages)
+        .filter((page) => page >= 1 && page <= totalPages)
+        .sort((a, b) => a - b);
+    const items: Array<number | 'ellipsis'> = [];
+    sorted.forEach((page, index) => {
+        if (index > 0 && page - sorted[index - 1] > 1) items.push('ellipsis');
+        items.push(page);
+    });
+    return items;
+};
 
 const NewsPage = () => {
     useSEO({
@@ -31,6 +49,7 @@ const NewsPage = () => {
     const [activeCategory, setActiveCategory] = useState<'all' | 'pr' | 'activities' | 'general'>('all');
     const [activeSubCategory, setActiveSubCategory] = useState<string>('all');
     const [activeTab, setActiveTab] = useState<'cards' | 'facebook_live'>('cards');
+    const [currentPage, setCurrentPage] = useState(1);
     const { autoPlay, toggleAutoPlay } = useVideoAutoplay();
 
     useEffect(() => {
@@ -38,7 +57,7 @@ const NewsPage = () => {
             try {
                 const { data } = await supabase
                     .from('news')
-                    .select('*')
+                    .select('id, title, content, image_url, facebook_embed, source, category, facebook_post_url, created_at')
                     .eq('is_published', true)
                     .not('category', 'in', '("ปฏิทินการศึกษา","academic_calendar")')
                     .order('created_at', { ascending: false });
@@ -127,6 +146,30 @@ const NewsPage = () => {
         if (!aPinned && bPinned) return 1;
         return 0;
     });
+
+    // Reset to the first page whenever the search/filter changes.
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, activeCategory, activeSubCategory]);
+
+    const totalPages = Math.max(1, Math.ceil(sortedNews.length / NEWS_PAGE_SIZE));
+    const safePage = Math.min(currentPage, totalPages);
+    const paginatedNews = sortedNews.slice(
+        (safePage - 1) * NEWS_PAGE_SIZE,
+        safePage * NEWS_PAGE_SIZE
+    );
+    const firstVisibleIndex = sortedNews.length === 0 ? 0 : (safePage - 1) * NEWS_PAGE_SIZE + 1;
+    const lastVisibleIndex = Math.min(safePage * NEWS_PAGE_SIZE, sortedNews.length);
+    const paginationItems = getPaginationItems(totalPages, safePage);
+
+    const goToPage = (page: number) => {
+        const targetPage = Math.min(Math.max(1, page), totalPages);
+        if (targetPage === safePage) return;
+        setCurrentPage(targetPage);
+        if (typeof document !== 'undefined') {
+            document.getElementById('news-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-300">
@@ -413,18 +456,79 @@ const NewsPage = () => {
                                     ลองเปลี่ยนคำค้นหา หรือเลือกหมวดหมู่อื่นเพื่อดูโพสต์เพิ่มเติม
                                 </p>
                                 <button
-                                    onClick={() => { setSearchTerm(''); setActiveCategory('all'); }}
+                                    onClick={() => { setSearchTerm(''); setActiveCategory('all'); setActiveSubCategory('all'); }}
                                     className="text-xs text-[#8b0000] dark:text-[#FFD166] font-bold hover:underline"
                                 >
                                     ล้างการค้นหา
                                 </button>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
-                                {sortedNews.map((item, index) => (
-                                    <NewsCard key={item.id || index} {...item} />
-                                ))}
-                            </div>
+                            <>
+                                <div id="news-grid" className="scroll-mt-24">
+                                    <div className="mb-3 sm:mb-4 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                                        <span>
+                                            แสดง {firstVisibleIndex}–{lastVisibleIndex} จาก {sortedNews.length} ข่าว
+                                        </span>
+                                        {totalPages > 1 && (
+                                            <span className="font-semibold text-slate-600 dark:text-slate-300">
+                                                หน้า {safePage} / {totalPages}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
+                                        {paginatedNews.map((item, index) => (
+                                            <NewsCard key={item.id || `${safePage}-${index}`} {...item} />
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {totalPages > 1 && (
+                                    <nav
+                                        aria-label="แบ่งหน้าข่าวสาร"
+                                        className="mt-8 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => goToPage(safePage - 1)}
+                                            disabled={safePage <= 1}
+                                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-[#8b0000] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                        >
+                                            <ChevronLeft size={15} />
+                                            <span>ก่อนหน้า</span>
+                                        </button>
+
+                                        {paginationItems.map((item, index) => (
+                                            item === 'ellipsis' ? (
+                                                <span key={`ellipsis-${index}`} className="px-1.5 text-slate-400 select-none">…</span>
+                                            ) : (
+                                                <button
+                                                    key={item}
+                                                    type="button"
+                                                    onClick={() => goToPage(item)}
+                                                    aria-current={item === safePage ? 'page' : undefined}
+                                                    className={`min-w-[36px] h-9 sm:h-10 px-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
+                                                        item === safePage
+                                                            ? 'bg-[#8b0000] border-[#8b0000] text-white shadow-sm'
+                                                            : 'bg-white/80 dark:bg-slate-900/70 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:border-[#8b0000]'
+                                                    }`}
+                                                >
+                                                    {item}
+                                                </button>
+                                            )
+                                        ))}
+
+                                        <button
+                                            type="button"
+                                            onClick={() => goToPage(safePage + 1)}
+                                            disabled={safePage >= totalPages}
+                                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 hover:border-[#8b0000] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                        >
+                                            <span>ถัดไป</span>
+                                            <ChevronRight size={15} />
+                                        </button>
+                                    </nav>
+                                )}
+                            </>
                         )}
                     </section>
                 )}
