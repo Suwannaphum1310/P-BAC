@@ -57,6 +57,13 @@
   - `/dashboard/hero-slides`: สไลด์วิดีโอเดิมแสดงข้อความ `วิดีโอ (เปิดพรีวิวเพื่อเล่น)` และมี `<video>` ในหน้า **0 ตัว** (ไม่ดึง metadata); แปะ URL `.mp4` → ขึ้น toast `ไม่รองรับลิงก์ไฟล์วิดีโอโดยตรง` ไม่มี preview; เลือกไฟล์ `hero-clip.mp4` → ขึ้น toast `ไม่รองรับการอัปโหลดวิดีโอโดยตรง` และไม่มี Storage write; แปะลิงก์ YouTube → ผ่านและสร้าง iframe preview `https://www.youtube.com/embed/...`
   - หมายเหตุ: เป็นการทดสอบ UI/Service กับ mock เท่านั้น ยังไม่ใช่การทดสอบ flow แอดมินบน Supabase จริง (ติด 402)
 
+### 3.3 การ push/deploy (21 ธันวาคม 2569)
+
+- Commit `eb506b4d918e5f0138baded25909ea8221a89836` (`perf: reduce Supabase egress with paged news and on-demand media`) ถูก push ขึ้น `origin/main` แบบปกติ (ไม่ force push; คงประวัติเดิมรวม `b01a512` และ commit ก่อนหน้า)
+- GitHub Actions workflow run `50749122190` (`Deploy web app to GitHub Pages`) สำเร็จ
+- ตรวจ production `https://suwannaphum1310.github.io/P-BAC/`: ตอบ HTTP 200 และโหลดสคริปต์ `assets/index-DypY7BsF.js` ตรงกับไฟล์ที่ build ในเครื่อง; ตรวจในไฟล์ JS บน production พบข้อความ/คีย์ใหม่ (`ไม่รองรับลิงก์ไฟล์วิดีโอโดยตรง`, `ไม่รองรับการอัปโหลดวิดีโอโดยตรง`, `วิดีโอ (เปิดพรีวิวเพื่อเล่น)`, `facebook_embed`) แล้ว; `/P-BAC/news` ตอบ 200 และ `/P-BAC/sw.js` ตอบ 200 พร้อมกฎ `pbac-offloaded-media-v1` เดิม
+- ตรวจ Supabase ซ้ำเมื่อ 21 ธ.ค. 2569 ~14:14 น. (เวลาไทย): `/auth/v1/settings` และ `/rest/v1/news` ยังตอบ HTTP **402** — ยังไม่ได้ทดสอบ flow ที่ต้องใช้ข้อมูลจริงบน production และยังไม่ได้รัน offload
+
 ## 4. ผลที่คาดว่าจะลดลงและข้อจำกัด
 
 - การเปิด `/news` หนึ่งครั้งจากเดิมที่อาจดาวน์โหลดรูปทุกภาพในทุกข่าว (รวมแกลเลอรี/วิดีโอ) เหลือเพียงรูปปกของ 9 การ์ดในหน้าแรก และภาพ/วิดีโออื่นจะถูกโหลดเมื่อผู้ใช้เปิดดูหรือกดเล่นเท่านั้น
