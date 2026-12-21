@@ -876,7 +876,7 @@ const AboutPage = () => {
                 </div>
 
                 <div className="flex items-center gap-4 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-white/5">
-                  <div className="w-10 h-10 rounded-xl bg-[#8b0000] shadow-md shrink-0 border border-white/20" />
+                  <div className="w-10 h-10 rounded-xl bg-gold-500 shadow-md shrink-0 border border-white/20" />
                   <div>
                     <h4 className="text-xs font-bold text-slate-900 dark:text-white">
                       {lang === 'th' ? 'สีทอง (Gold)' : 'Golden Yellow'}
