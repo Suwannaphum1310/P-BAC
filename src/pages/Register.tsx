@@ -29,6 +29,7 @@ const InfoButton = ({ text, imagePath }: { text: string, imagePath?: string }) =
             <img
               src={withBase(imagePath)}
               alt="ตัวอย่าง"
+              decoding="async"
               className="w-full h-auto object-cover"
             />
           </div>
@@ -1227,7 +1228,7 @@ const Register = () => {
                 <div className="grid md:grid-cols-2 gap-6">
                   {/* รูปถ่ายผู้สมัคร */}
                   <div ref={photoSectionRef}>
-                    <label className={labelClass}>รูปถ่ายผู้สมัคร <span className="text-destructive">*</span><InfoButton text="รูปถ่ายหน้าตรง ขนาด 1 นิ้ว หรือ 1.5 นิ้ว พื้นหลังสีขาวหรือสีฟ้า แต่งกายสุภาพ" imagePath="/examples/example_photo_1767889070728.png" /></label>
+                    <label className={labelClass}>รูปถ่ายผู้สมัคร <span className="text-destructive">*</span><InfoButton text="รูปถ่ายหน้าตรง ขนาด 1 นิ้ว หรือ 1.5 นิ้ว พื้นหลังสีขาวหรือสีฟ้า แต่งกายสุภาพ" imagePath="/examples/example_photo_1767889070728.webp" /></label>
                     <div
                       onClick={() => photoInputRef.current?.click()}
                       className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-[#8b0000] hover:bg-[#8b0000]/5 transition-all"
@@ -1258,7 +1259,7 @@ const Register = () => {
 
                   {/* สำเนาบัตรประชาชน */}
                   <div ref={idCardDocSectionRef}>
-                    <label className={labelClass}>สำเนาบัตรประชาชน <span className="text-destructive">*</span><InfoButton text="ถ่ายสำเนาบัตรประชาชนด้านหน้าให้ชัดเจน เซ็นรับรองสำเนาถูกต้อง" imagePath="/examples/example_idcard_1767889088017.png" /></label>
+                    <label className={labelClass}>สำเนาบัตรประชาชน <span className="text-destructive">*</span><InfoButton text="ถ่ายสำเนาบัตรประชาชนด้านหน้าให้ชัดเจน เซ็นรับรองสำเนาถูกต้อง" imagePath="/examples/example_idcard_1767889088017.webp" /></label>
                     <div
                       onClick={() => idCardInputRef.current?.click()}
                       className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-[#8b0000] hover:bg-[#8b0000]/5 transition-all"
@@ -1301,7 +1302,7 @@ const Register = () => {
                   <div className="grid md:grid-cols-2 gap-6">
                     {/* สำเนาทะเบียนบ้าน */}
                     <div ref={houseRegSectionRef}>
-                      <label className={labelClass}>สำเนาทะเบียนบ้าน <span className="text-destructive">*</span><InfoButton text="ถ่ายสำเนาทะเบียนบ้านหน้าที่มีชื่อนักเรียน เซ็นรับรองสำเนาถูกต้อง" imagePath="/examples/example_house_reg_1767889110289.png" /></label>
+                      <label className={labelClass}>สำเนาทะเบียนบ้าน <span className="text-destructive">*</span><InfoButton text="ถ่ายสำเนาทะเบียนบ้านหน้าที่มีชื่อนักเรียน เซ็นรับรองสำเนาถูกต้อง" imagePath="/examples/example_house_reg_1767889110289.webp" /></label>
                       <div
                         onClick={() => houseRegInputRef.current?.click()}
                         className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-[#8b0000] hover:bg-[#8b0000]/5 transition-all"
@@ -1336,7 +1337,7 @@ const Register = () => {
 
                     {/* ใบ ปพ.1 / ใบรับรองผลการเรียน */}
                     <div ref={transcriptSectionRef}>
-                      <label className={labelClass}>ใบ ปพ.1 / ใบรับรองผลการเรียน <span className="text-destructive">*</span><InfoButton text="ใบ ปพ.1 คือใบแสดงผลการเรียน (Transcript) ขอได้จากโรงเรียนเดิม แสดงเกรดเฉลี่ยสะสม" imagePath="/examples/example_transcript_1767889150278.png" /></label>
+                      <label className={labelClass}>ใบ ปพ.1 / ใบรับรองผลการเรียน <span className="text-destructive">*</span><InfoButton text="ใบ ปพ.1 คือใบแสดงผลการเรียน (Transcript) ขอได้จากโรงเรียนเดิม แสดงเกรดเฉลี่ยสะสม" imagePath="/examples/example_transcript_1767889150278.webp" /></label>
                       <div
                         onClick={() => transcriptInputRef.current?.click()}
                         className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-[#8b0000] hover:bg-[#8b0000]/5 transition-all"
@@ -1378,7 +1379,7 @@ const Register = () => {
                         ) : (
                           <span className="text-muted-foreground text-xs font-normal ml-2">(เฉพาะผู้มีโรคประจำตัว)</span>
                         )}
-                        <InfoButton text="ใบรับรองแพทย์ขอได้จากโรงพยาบาลหรือคลินิก รับรองว่าสุขภาพแข็งแรง ไม่มีโรคติดต่อ" imagePath="/examples/example_medical_1767889169244.png" />
+                        <InfoButton text="ใบรับรองแพทย์ขอได้จากโรงพยาบาลหรือคลินิก รับรองว่าสุขภาพแข็งแรง ไม่มีโรคติดต่อ" imagePath="/examples/example_medical_1767889169244.webp" />
                       </label>
                       <div
                         onClick={() => medicalCertInputRef.current?.click()}
@@ -1414,7 +1415,7 @@ const Register = () => {
 
                     {/* สำเนาบัตรประชาชนผู้ปกครอง */}
                     <div ref={parentIdDocSectionRef}>
-                      <label className={labelClass}>สำเนาบัตรประชาชนผู้ปกครอง <span className="text-destructive">*</span><InfoButton text="สำเนาบัตรประชาชนของผู้ปกครอง (บิดา/มารดา) เซ็นรับรองสำเนาถูกต้อง" imagePath="/examples/example_parent_id_1767889187886.png" /></label>
+                      <label className={labelClass}>สำเนาบัตรประชาชนผู้ปกครอง <span className="text-destructive">*</span><InfoButton text="สำเนาบัตรประชาชนของผู้ปกครอง (บิดา/มารดา) เซ็นรับรองสำเนาถูกต้อง" imagePath="/examples/example_parent_id_1767889187886.webp" /></label>
                       <div
                         onClick={() => parentIdInputRef.current?.click()}
                         className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-[#8b0000] hover:bg-[#8b0000]/5 transition-all"

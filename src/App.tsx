@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,45 +11,48 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import ForcePasswordChangeGate from "@/components/ForcePasswordChangeGate";
 import RoleBasedRedirect from "@/components/RoleBasedRedirect";
 import PageTransition from "@/components/PageTransition";
+import RouteLoading from "@/components/RouteLoading";
+import ServiceStatusBanner from "@/components/ServiceStatusBanner";
 import { ROUTER_BASENAME } from "@/utils/basePath";
 import Index from "./pages/Index";
 
-import Login from "./pages/Login";
-import StudentLogin from "./pages/StudentLogin";
-
-import ForceChangePassword from "./pages/auth/ForceChangePassword";
-import Register from "./pages/Register";
-import CheckApplicationStatus from "./pages/CheckApplicationStatus";
-import NewsPage from "./pages/NewsPage";
-import About from "./pages/About";
-import Profile from "./pages/Profile";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminNews from "./pages/admin/AdminNews";
-import AdminStudents from "./pages/admin/AdminStudents";
-import AdminAttendance from "./pages/admin/AdminAttendance";
-import AdminGrades from "./pages/admin/AdminGrades";
-import AdminSchedule from "./pages/admin/AdminSchedule";
-import AdminSubjects from "./pages/admin/AdminSubjects";
-import AdminTeachers from "./pages/admin/AdminTeachers";
-import AdminRooms from "./pages/admin/AdminRooms";
-import AdminUserRoles from "./pages/admin/AdminUserRoles";
-import AdminApplications from "./pages/admin/AdminApplications";
-import AdminCalendar from "./pages/admin/AdminCalendar";
-import AdminHeroSlides from "./pages/admin/AdminHeroSlides";
-import AdminPrograms from "./pages/admin/AdminPrograms";
-import AcademicCalendarPage from "./pages/AcademicCalendarPage";
-import ActivitiesCalendarPage from "./pages/ActivitiesCalendarPage";
-import StudentDashboard from "./pages/student/StudentDashboard";
-import StudentSchedule from "./pages/student/StudentSchedule";
-import StudentAttendance from "./pages/student/StudentAttendance";
-import StudentGrades from "./pages/student/StudentGrades";
-import StudentDocuments from "./pages/student/StudentDocuments";
-import TeacherDocuments from "./pages/teacher/TeacherDocuments";
-import NotFound from "./pages/NotFound";
-import FindTeachers from "./pages/FindTeachers";
-import TeacherDetail from "./pages/TeacherDetail";
-import CoursesPage from "./pages/CoursesPage";
-import DownloadsPage from "./pages/DownloadsPage";
+// Secondary and portal pages are split into separate chunks so the public
+// homepage does not download admin/student/reporting libraries up front.
+const Login = lazy(() => import("./pages/Login"));
+const StudentLogin = lazy(() => import("./pages/StudentLogin"));
+const ForceChangePassword = lazy(() => import("./pages/auth/ForceChangePassword"));
+const Register = lazy(() => import("./pages/Register"));
+const CheckApplicationStatus = lazy(() => import("./pages/CheckApplicationStatus"));
+const NewsPage = lazy(() => import("./pages/NewsPage"));
+const About = lazy(() => import("./pages/About"));
+const Profile = lazy(() => import("./pages/Profile"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminNews = lazy(() => import("./pages/admin/AdminNews"));
+const AdminStudents = lazy(() => import("./pages/admin/AdminStudents"));
+const AdminAttendance = lazy(() => import("./pages/admin/AdminAttendance"));
+const AdminGrades = lazy(() => import("./pages/admin/AdminGrades"));
+const AdminSchedule = lazy(() => import("./pages/admin/AdminSchedule"));
+const AdminSubjects = lazy(() => import("./pages/admin/AdminSubjects"));
+const AdminTeachers = lazy(() => import("./pages/admin/AdminTeachers"));
+const AdminRooms = lazy(() => import("./pages/admin/AdminRooms"));
+const AdminUserRoles = lazy(() => import("./pages/admin/AdminUserRoles"));
+const AdminApplications = lazy(() => import("./pages/admin/AdminApplications"));
+const AdminCalendar = lazy(() => import("./pages/admin/AdminCalendar"));
+const AdminHeroSlides = lazy(() => import("./pages/admin/AdminHeroSlides"));
+const AdminPrograms = lazy(() => import("./pages/admin/AdminPrograms"));
+const AcademicCalendarPage = lazy(() => import("./pages/AcademicCalendarPage"));
+const ActivitiesCalendarPage = lazy(() => import("./pages/ActivitiesCalendarPage"));
+const StudentDashboard = lazy(() => import("./pages/student/StudentDashboard"));
+const StudentSchedule = lazy(() => import("./pages/student/StudentSchedule"));
+const StudentAttendance = lazy(() => import("./pages/student/StudentAttendance"));
+const StudentGrades = lazy(() => import("./pages/student/StudentGrades"));
+const StudentDocuments = lazy(() => import("./pages/student/StudentDocuments"));
+const TeacherDocuments = lazy(() => import("./pages/teacher/TeacherDocuments"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const FindTeachers = lazy(() => import("./pages/FindTeachers"));
+const TeacherDetail = lazy(() => import("./pages/TeacherDetail"));
+const CoursesPage = lazy(() => import("./pages/CoursesPage"));
+const DownloadsPage = lazy(() => import("./pages/DownloadsPage"));
 import SnowfallOverlay from "@/components/SnowfallOverlay";
 import WelcomeModal from "@/components/WelcomeModal";
 import PWAInstallBanner from "@/components/PWAInstallBanner";
@@ -81,6 +85,8 @@ const App = () => (
               <WelcomeModal />
               <PWAInstallBanner />
               <AppUpdateDialog />
+              <ServiceStatusBanner />
+              <Suspense fallback={<RouteLoading />}>
               <Routes>
                 <Route path="/" element={<PageTransition><Index /></PageTransition>} />
                 <Route path="/grades" element={<Navigate to="/student-login" replace />} />
@@ -244,6 +250,7 @@ const App = () => (
 
                 <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
               </Routes>
+              </Suspense>
             </NotificationProvider>
             </ForcePasswordChangeGate>
           </AuthProvider>

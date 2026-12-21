@@ -37,7 +37,6 @@ export default defineConfig(({ mode }) => {
       !isElectronBuild &&
         VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "logo.png", "icons/*.png"],
       devOptions: {
         enabled: true,
         type: "module",
@@ -110,10 +109,12 @@ export default defineConfig(({ mode }) => {
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,woff2,ttf}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff2,ttf}"],
         // Offloaded media (scripts/offload-supabase-media.mjs) can be large; cache
         // it on first view via runtimeCaching instead of precaching on install.
-        globIgnores: ["media/offloaded/**"],
+        // Legacy news seed images and non-default hero slides are also fetched
+        // on demand so the initial PWA precache stays small on mobile.
+        globIgnores: ["media/offloaded/**", "news/**", "hero2.jpg", "hero3.jpg"],
         navigateFallback: `${webBase}index.html`,
         cleanupOutdatedCaches: true,
         clientsClaim: true,

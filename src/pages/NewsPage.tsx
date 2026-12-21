@@ -5,7 +5,7 @@ import Footer from '@/components/Footer';
 import BackToTop from '@/components/BackToTop';
 import NewsCard from '@/components/NewsCard';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, ArrowLeft, Search, Facebook, ExternalLink, Newspaper, Radio, Film, Tag, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, ArrowLeft, Search, Facebook, ExternalLink, Newspaper, Radio, Film, Tag, CalendarDays, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useSEO } from '@/hooks/useSEO';
 import { useVideoAutoplay } from '@/hooks/useVideoAutoplay';
 import { parseNewsCategory, MainCategoryType } from '@/utils/categoryUtils';
@@ -45,6 +45,8 @@ const NewsPage = () => {
 
     const [news, setNews] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
     const [searchTerm, setSearchTerm] = useState('');
     const [activeCategory, setActiveCategory] = useState<'all' | 'pr' | 'activities' | 'general'>('all');
     const [activeSubCategory, setActiveSubCategory] = useState<string>('all');
@@ -54,13 +56,16 @@ const NewsPage = () => {
 
     useEffect(() => {
         const fetchNews = async () => {
+            setLoadError(false);
             try {
-                const { data } = await supabase
+                const { data, error } = await supabase
                     .from('news')
                     .select('id, title, content, image_url, facebook_embed, source, category, facebook_post_url, created_at')
                     .eq('is_published', true)
                     .not('category', 'in', '("ปฏิทินการศึกษา","academic_calendar")')
                     .order('created_at', { ascending: false });
+
+                if (error) throw error;
 
                 if (data) {
                     setNews(data.map(n => {
@@ -80,12 +85,13 @@ const NewsPage = () => {
                 }
             } catch (error) {
                 console.error('Error fetching news:', error);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
         fetchNews();
-    }, []);
+    }, [reloadKey]);
 
     // Parse categories for all news items
     const newsWithCategory = useMemo(() => {
@@ -445,6 +451,23 @@ const NewsPage = () => {
                             <div className="flex flex-col items-center justify-center py-24 gap-3">
                                 <Loader2 className="w-8 h-8 animate-spin text-[#8b0000] dark:text-[#FFD166]" />
                                 <p className="text-xs text-muted-foreground">กำลังโหลดข่าวสาร...</p>
+                            </div>
+                        ) : loadError ? (
+                            <div className="text-center py-20 bg-card rounded-2xl border border-dashed border-amber-400/70 p-8">
+                                <div className="w-16 h-16 bg-amber-100 dark:bg-amber-950/50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <AlertTriangle className="text-amber-600 dark:text-amber-400" size={28} />
+                                </div>
+                                <h3 className="text-lg font-bold text-foreground mb-1">ไม่สามารถโหลดข่าวสารได้ในขณะนี้</h3>
+                                <p className="text-xs sm:text-sm text-muted-foreground mb-4">
+                                    ระบบข่าวสารอยู่ระหว่างปิดปรับปรุงชั่วคราว กรุณาลองใหม่อีกครั้งภายหลัง
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => { setLoading(true); setReloadKey((key) => key + 1); }}
+                                    className="text-xs text-[#8b0000] dark:text-[#FFD166] font-bold hover:underline cursor-pointer"
+                                >
+                                    ลองโหลดอีกครั้ง
+                                </button>
                             </div>
                         ) : filteredNews.length === 0 ? (
                             <div className="text-center py-20 bg-card rounded-2xl border border-dashed border-border p-8 ">
