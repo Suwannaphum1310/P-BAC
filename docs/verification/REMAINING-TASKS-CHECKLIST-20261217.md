@@ -1,17 +1,19 @@
 # เอกสารเช็คงานคงค้างและคู่มือผู้ปฏิบัติงาน
 
 **โครงการพัฒนาระบบสารสนเทศและศูนย์บริการการศึกษาออนไลน์ (P-BAC Portal)**  
-ฉบับวันที่ 20 ธันวาคม 2569 (อัปเดตล่าสุด) • สำหรับผู้ปฏิบัติงานและผู้ตรวจรับ
+ฉบับวันที่ 21 ธันวาคม 2569 (อัปเดตล่าสุด) • สำหรับผู้ปฏิบัติงานและผู้ตรวจรับ
 
 > เอกสารนี้สรุปสถานะงานล่าสุด: งานที่ดำเนินการเสร็จแล้วจะแสดงเครื่องหมาย ☑ และงานที่ยังต้องดำเนินการต่อจะแสดงเครื่องหมาย ☐ แต่ละข้อมีวิธีทำ วิธีตรวจว่าผ่าน และหลักฐานที่ควรเก็บ พร้อมช่องลงชื่อผู้ตรวจท้ายงาน
 
-**สถานะระบบ ณ วันอัปเดต (20 ธ.ค. 2569):** commit/push งานขึ้น `origin/main` แล้ว (ล่าสุด `f45f391`) และ deploy เว็บขึ้น production ที่ https://suwannaphum1310.github.io/P-BAC/ สำเร็จผ่าน GitHub Actions (`.github/workflows/deploy-pages.yml`, HTTPS, base path `/P-BAC/`, deep link static route entries + `404.html` fallback); ตรวจ production แล้ว: หน้าแรก/ข่าว/หลักสูตร/สมัครเรียน/ตรวจสถานะ/ดาวน์โหลด/คณะกรรมการ/พอร์ทัลนักศึกษาสาธิต (`DBT26001`) ทำงานได้ ไม่มี error ใน Console/Network, `/signup` และ `/auth/signup` เด้งไป `/login`, `/login` ไม่มีลิงก์สมัครอาจารย์, `/teachers` ไม่แสดงอาจารย์ที่ถูกระงับ; Supabase ยังคงปิด Self Sign-up (`disable_signup = true`, `mailer_autoconfirm = false`); รายงาน DOCX/PDF ฉบับทางการบน `E:` อัปเดตล่าสุด 19 ธ.ค. 2569 (50 หน้า TOC 44/44 พร้อมประโยคกลุ่มเป้าหมายผู้สนใจศึกษาต่อใน §1.1) — ส่วนที่ยังเหลือคือการตรวจรับ flow Admin/อาจารย์บน production (C3 ส่วนที่เหลือ ต้องใช้บัญชี Admin/อาจารย์), นามสกุลอาจารย์ที่ปรึกษา, ข้อมูลบุคลากรจริง (ข้อ 4), ผลประเมินจริง (ตาราง 4.3), การอนุมัติขนาดตัวอย่าง, อัปเดต Google Doc, ตรวจรับ/ลงนามเล่มสุดท้าย และตรวจความสอดคล้องของป้าย `15 Tables` ในภาพ 4.3 กับตาราง 3.4
+**สถานะระบบ ณ วันอัปเดต (21 ธ.ค. 2569):** commit/push งานขึ้น `origin/main` แล้ว (โค้ดล่าสุด `c0a883f`; ก่อนหน้า `117a506`, `f45f391`; ตามด้วย commit เอกสารชุดนี้) และ deploy เว็บขึ้น production ที่ https://suwannaphum1310.github.io/P-BAC/ สำเร็จผ่าน GitHub Actions (`.github/workflows/deploy-pages.yml`, HTTPS, base path `/P-BAC/`, deep link static route entries + `404.html` fallback); ตรวจ production แล้ว: หน้าแรก/ข่าว/หลักสูตร/สมัครเรียน/ตรวจสถานะ/ดาวน์โหลด/คณะกรรมการ/พอร์ทัลนักศึกษาสาธิต (`DBT26001`) ทำงานได้ ไม่มี error ใน Console/Network, `/signup` และ `/auth/signup` เด้งไป `/login`, `/login` ไม่มีลิงก์สมัครอาจารย์, `/teachers` ไม่แสดงอาจารย์ที่ถูกระงับ; Supabase ยังคงปิด Self Sign-up (`disable_signup = true`, `mailer_autoconfirm = false`); รายงาน DOCX/PDF ฉบับทางการบน `E:` อัปเดตล่าสุด 19 ธ.ค. 2569 (50 หน้า TOC 44/44 พร้อมประโยคกลุ่มเป้าหมายผู้สนใจศึกษาต่อใน §1.1) — ส่วนที่ยังเหลือคือการตรวจรับ flow Admin/อาจารย์บน production (C3 ส่วนที่เหลือ ต้องใช้บัญชี Admin/อาจารย์), นามสกุลอาจารย์ที่ปรึกษา, ข้อมูลบุคลากรจริง (ข้อ 4), ผลประเมินจริง (ตาราง 4.3), การอนุมัติขนาดตัวอย่าง, อัปเดต Google Doc, ตรวจรับ/ลงนามเล่มสุดท้าย และตรวจความสอดคล้องของป้าย `15 Tables` ในภาพ 4.3 กับตาราง 3.4
+
+**อัปเดตเพิ่มเติม (21 ธ.ค. 2569):** Supabase โปรเจกต์ `adqfgtizpkonkfpkaquk` ยังตอบ HTTP 402 `exceed_cached_egress_quota` (ตรวจเมื่อ 14:47 น.) คาดว่ารอบ billing จะรีเซ็ตประมาณ 28 ธ.ค. 2569 (อาจดีเลย์) หรือใช้งานได้ทันทีหากอัปเกรด Pro; เว็บ production อัปเดตแล้วด้วย commit `117a506` (ลดขนาด static, แบ่งโค้ดตามเส้นทาง, ประกาศปิดปรับปรุงชั่วคราวเมื่อ 402, error state หน้า `/news`) และ `c0a883f` (แก้สีทองในหน้า `/about` เป็น `bg-gold-500`); PWA precache ลดจาก ~19 MB เหลือ 5.57 MB; ยังไม่ทดสอบ dynamic flow จริงบน production และยังไม่ได้รัน offload — รายละเอียด/แผน 28 ธ.ค. 2569 อยู่ใน `docs/verification/2026-12-21-static-assets-and-maintenance.md`; งานคงค้างหลักยังเป็น C3 ส่วน Admin/อาจารย์, ข้อมูลบุคลากรจริง/ผลประเมินจริง และเล่มรายงานตามเดิม
 
 ## 1. สรุปภาพรวมงานคงค้าง
 
 ### 1.1 ด้านระบบ เว็บไซต์ และผู้ดูแลระบบ
 
-**เสร็จแล้ว (อัปเดต 17–20 ธ.ค. 2569):**
+**เสร็จแล้ว (อัปเดต 17–21 ธ.ค. 2569):**
 - ☑ ปิด Self Sign-up ใน Supabase (`disable_signup = true`, `mailer_autoconfirm = false`)
 - ☑ แก้ `supabase/config.toml` เป็น `project_id = "adqfgtizpkonkfpkaquk"`
 - ☑ ตรวจรับ Edge Functions `create-teacher` และ `create-user` (action `delete` = HTTP 410, teacher token = 403)
@@ -20,6 +22,10 @@
 - ☑ Commit และ push งานขึ้น `origin/main` แล้ว (commits `da5ac04`, `8b000a4`, `f45f391`; ไม่ force push; คง commit README เดิม `b01a512`; working tree สะอาด) — ดู C1
 - ☑ Deploy เว็บขึ้น production ที่ GitHub Pages: https://suwannaphum1310.github.io/P-BAC/ (workflow `.github/workflows/deploy-pages.yml` สำเร็จ; HTTPS; base `/P-BAC/`; deep link `/login`, `/force-change-password`, `/teachers`, `/dashboard/user-roles` เปิด/รีเฟรชได้ด้วย HTTP 200 หลัง redirect ไป trailing slash) — ดู C2
 - ☑ ตรวจ production เบื้องต้น: `/signup` และ `/auth/signup` เด้งไป `/login`, `/login` ไม่มีลิงก์สมัครอาจารย์, `/teachers` ไม่แสดงอาจารย์ที่ถูกระงับ, บัญชีนักศึกษาสาธิต `DBT26001` ล็อกอินและใช้งานพอร์ทัลนักศึกษาได้ครบทุกหน้า (แดชบอร์ด ตารางเรียน ประวัติเข้าเรียน ผลการเรียน เอกสาร โปรไฟล์) โดยไม่มี error ใน Console/Network — ดู C3 และ `docs/verification/2026-12-20-production-verification.md`
+- ☑ ลดขนาดไฟล์ static (รูป/ไอคอน/สไลด์/ข่าว/ตัวอย่างใบสมัคร PNG→WebP) ทำให้ `public/` เหลือ 3.12 MB (จาก 11.13 MB), แบ่งโค้ดทุกหน้าแบบ lazy ยกเว้นหน้าแรก และลด PWA precache เหลือ 5.57 MB — commit `117a506` (production ตรวจแล้ว)
+- ☑ เพิ่มประกาศปิดปรับปรุงชั่วคราวเมื่อ Supabase ตอบ 402 (`ServiceStatusBanner` แสดงเฉพาะ 402, แคช 10 นาที, ปิดได้, ซ่อนบนหน้า dashboard/student/profile/force-change-password) และปรับ `/news` ให้แสดงข้อความโหลดข่าวไม่สำเร็จพร้อมปุ่ม `ลองโหลดอีกครั้ง`; ประกาศจะซ่อนอัตโนมัติเมื่อ Supabase กลับมาปกติ
+- ☑ แก้สีประจำวิทยาลัยในหน้า `/about`: swatch `สีทอง (Gold)` เปลี่ยนจากสีแดงเลือดหมูเป็น `bg-gold-500` (`#F0A038`) — commit `c0a883f` (production ตรวจแล้ว)
+- ☑ จัดทำแผนดำเนินการหลังรีเซ็ต 28 ธ.ค. 2569 และแผน offload/ติดตาม egress รายละเอียดใน `docs/verification/2026-12-21-static-assets-and-maintenance.md`
 
 **ยังคงค้าง:**
 
@@ -56,6 +62,22 @@
 5. **วันที่ 7:** ตรวจรับ flow Admin/อาจารย์บน production (C3 ส่วนที่เหลือ ต้องใช้บัญชี Admin/อาจารย์) และลงนามตรวจรับ (D)
 
 > **ห้ามทำก่อนได้รับอนุมัติ:** เปลี่ยนขนาดตัวอย่างเป็น 10 ในรายงาน, กรอกคะแนนประเมินเอง, หรือลบข้อมูลบัญชีทดสอบถาวรโดยไม่มีนโยบาย/ผู้อนุมัติ
+
+### 1.4 สถานะ Supabase egress และแผนกู้คืน (อัปเดต 21 ธ.ค. 2569)
+
+**เสร็จแล้ว:**
+- ☑ ลด egress ระยะที่ 1–2 (บีบอัดรูปก่อนอัปโหลด, `Cache-Control` 1 ปี, Service Worker CacheFirst, แบ่งหน้าข่าว 9 รายการ, โหลดสื่อเมื่อแสดง/กดเล่น, ปฏิเสธการอัปโหลดวิดีโอใหม่) — ดู `docs/verification/2026-12-20-supabase-egress-mitigation.md` และ `docs/verification/2026-12-21-supabase-egress-phase2.md`
+- ☑ ลดขนาด static/แบ่งโค้ด/precache 5.57 MB + ประกาศ 402 + error state `/news` + แก้สีทองหน้า `/about` — commit `117a506`, `c0a883f` (production ตรวจแล้ว; ดู `docs/verification/2026-12-21-static-assets-and-maintenance.md`)
+- ☑ เขียนแผนตรวจสภาพหลังรีเซ็ต, ขั้นตอน offload สื่อ (`scripts/offload-supabase-media.mjs`) และตารางติดตาม egress — §8 ของ `docs/verification/2026-12-21-static-assets-and-maintenance.md`
+
+**ยังคงค้าง (ติด HTTP 402 `exceed_cached_egress_quota`):**
+- ☐ ตรวจ Supabase หลังรอบ billing รีเซ็ต ~28 ธ.ค. 2569 (หรือหลังอัปเกรด Pro) ว่า `/auth/v1/settings`, REST, Storage และ Edge Functions กลับมาใช้งานได้ (200)
+- ☐ ทดสอบ dynamic flow บน production ด้วยข้อมูลจริง: `/news` ข่าวจริง/แบ่งหน้า, หน้าแรกสไลด์จริง, ล็อกอินแอดมิน/นักศึกษา, อัปโหลดรูปข่าว/hero แล้วตรวจ `Cache-Control`/ขนาด, ตรวจว่าแถบประกาศ 402 หายไปเอง
+- ☐ รัน `scripts/offload-supabase-media.mjs` แบบ audit → `--download --sql` → ตรวจ/commit/push/deploy → `--apply --confirm-deployed` (ตั้ง `SUPABASE_SERVICE_ROLE_KEY` ใน shell ชั่วคราวเท่านั้น ห้าม commit)
+- ☐ ย้ายวิดีโอเดิมขึ้น YouTube และใช้ลิงก์ YouTube แทนการอัปโหลดไฟล์วิดีโอใหม่
+- ☐ ติดตาม Supabase Usage → Bandwidth/Storage รายวัน เป้าหมาย ≤ 3.5 GB/เดือน (~119 MB/วัน); หากแนวโน้มเกินหรือมีผู้ใช้จริงมาก พิจารณา Pro (~$25/เดือน, 250 GB cached egress) หรือย้ายสื่อสาธารณะไป R2/CDN/GitHub Pages
+
+> **ข้อควรระวัง:** ประกาศปิดปรับปรุงเป็นมาตรการชั่วคราวและซ่อนอัตโนมัติเมื่อ Supabase กลับมาปกติ; ห้ามสรุปว่าปัญหา 402 แก้แล้วจนกว่าจะตรวจ API จริงและทดสอบ dynamic flow ผ่าน; ข้อมูล Usage/ขนาดไฟล์จริงใน Storage ยังวัดไม่ได้ขณะ 402
 
 ## 2. คู่มือและเช็กลิสต์: ผู้ดูแลระบบ (Admin/IT)
 
@@ -241,7 +263,7 @@
 
 ### ☑ C1. ตรวจสถานะและ commit/push งาน (ผ่านแล้ว)
 
-- **สถานะปัจจุบัน (20 ธ.ค. 2569):** commit/push สำเร็จขึ้น `origin/main` โดยไม่ force push — `da5ac04` (feat: complete P-BAC portal, admin controls, PWA and verification docs), `8b000a4` (feat: add sub-path deployment support and GitHub Pages workflow), `f45f391` (fix: generate static route entries for GitHub Pages deep links); remote `origin/main` ตรงกับ `f45f391427958e7709802c97e8736aa5aa98bd74` (ตรวจผ่าน GitHub API); working tree สะอาด; คง commit README เดิม `b01a512`; สแกนไฟล์ที่เพิ่มใน commit ใหม่ไม่พบ service_role key/JWT/PAT/รหัสลับ และ `.env` มีเฉพาะ `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon key)
+- **สถานะปัจจุบัน (20 ธ.ค. 2569):** commit/push สำเร็จขึ้น `origin/main` โดยไม่ force push — `da5ac04` (feat: complete P-BAC portal, admin controls, PWA and verification docs), `8b000a4` (feat: add sub-path deployment support and GitHub Pages workflow), `f45f391` (fix: generate static route entries for GitHub Pages deep links); remote `origin/main` ตรงกับ `f45f391427958e7709802c97e8736aa5aa98bd74` (ตรวจผ่าน GitHub API); working tree สะอาด; คง commit README เดิม `b01a512`; สแกนไฟล์ที่เพิ่มใน commit ใหม่ไม่พบ service_role key/JWT/PAT/รหัสลับ และ `.env` มีเฉพาะ `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon key); **อัปเดต 21 ธ.ค. 2569:** push เพิ่ม `117a506` (perf: shrink assets, split routes, and add temporary service notice) และ `c0a883f` (fix: use correct gold swatch color on About page) แบบปกติ ไม่ force push และ production โหลดบันเดิลล่าสุด `assets/index-Kh8ZApZN.js` ตรงกับ build ในเครื่อง
 - **ขั้นตอนการทำ:**
   1. เปิด terminal ที่โฟลเดอร์โปรเจกต์ แล้วรัน `git status --short` และ `git diff --stat` เพื่อตรวจรายการไฟล์ที่จะ commit
   2. ตรวจว่าไม่มีคีย์ลับ เช่น `SUPABASE_SERVICE_ROLE_KEY` หลุดในไฟล์ที่จะ commit; ตรวจไฟล์ `.env` ว่ามีแต่ `VITE_SUPABASE_URL` และ `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon key) และพิจารณาว่าควรเก็บ `.env` ใน repo หรือไม่ตามนโยบายทีม
@@ -252,7 +274,8 @@
   - [x] `git status` สะอาดหรือเหลือเฉพาะไฟล์ที่ตั้งใจไม่ commit (branch `main` ตรงกับ `origin/main`, working tree สะอาด)
   - [x] `git log -1` แสดง commit ใหม่ และ remote มี commit นั้น (ตรวจ `origin/main` = `f45f391` ผ่าน GitHub API)
   - [x] ไม่มี secret/service role key ในประวัติ commit ใหม่ (สแกน diff `b01a512..HEAD`: ไม่พบ JWT/GitHub token/Service Role key)
-- **หลักฐานที่เก็บ:** ข้อความผลลัพธ์ `git status`/`git log` + ลิงก์ commit `https://github.com/Suwannaphum1310/P-BAC/commit/f45f391427958e7709802c97e8736aa5aa98bd74` + `docs/verification/2026-12-20-production-verification.md`
+  - [x] อัปเดต 21 ธ.ค. 2569: commit `117a506` และ `c0a883f` ขึ้น `origin/main` ปกติ; production โหลด `assets/index-Kh8ZApZN.js` ตรงกับ build ล่าสุด
+- **หลักฐานที่เก็บ:** ข้อความผลลัพธ์ `git status`/`git log` + ลิงก์ commit `https://github.com/Suwannaphum1310/P-BAC/commit/f45f391427958e7709802c97e8736aa5aa98bd74` + `docs/verification/2026-12-20-production-verification.md` + `docs/verification/2026-12-21-static-assets-and-maintenance.md`
 - **ผู้รับผิดชอบ:** นักพัฒนา
 - **ผลตรวจรับ:** ☑ ผ่าน ☐ ไม่ผ่าน | ผู้ตรวจ: ______________________ | วันที่: 20/12/2569
 
@@ -336,8 +359,8 @@
 | 2 | 20/12/2569 | C2 | ตรวจ production URL, HTTPS, deep link refresh, Console/Network | ผู้พัฒนา (ตรวจอัตโนมัติ) | ผ่าน | https://suwannaphum1310.github.io/P-BAC/ • workflow run `50520305498` • `2026-12-20-production-verification.md` | 4 เส้นทางหลักคืน HTTP 200 หลัง redirect ไป trailing slash |
 | 3 | 20/12/2569 | C3 (public) | `/signup`,`/auth/signup` → `/login`; `/login` ไม่มีลิงก์สมัคร; `/teachers` ไม่แสดงอาจารย์ถูกระงับ; พอร์ทัลนักศึกษาสาธิต | ผู้พัฒนา (ตรวจอัตโนมัติ) | ผ่าน | `2026-12-20-production-verification.md` | นักศึกษา `DBT26001` ใช้งานครบทุกหน้า; `/dashboard` ถูกบล็อก |
 | 4 | 20/12/2569 | C3 (admin/teacher) | สร้าง/ระงับอาจารย์, force-change-password, ลบหมวดหมู่, teacher-token 403, delete 410 | — | ยังไม่ทดสอบบน production | A3 (ผ่านบนเครื่องพัฒนา 17/12/2569) | ต้องใช้บัญชี Admin/อาจารย์ — ยังไม่นับเป็นผ่าน |
-| 5 | | | | | | | |
-| 6 | | | | | | | |
+| 5 | 21/12/2569 | C1/C2 (อัปเดต) | ตรวจ commit/push และ production หลังลด static/แบ่งโค้ด/ประกาศ 402/แก้สีหน้า About | ผู้พัฒนา (ตรวจอัตโนมัติ) | ผ่าน | commits `117a506`, `c0a883f`; `2026-12-21-static-assets-and-maintenance.md` | production entry `assets/index-Kh8ZApZN.js`; Supabase ยัง 402 |
+| 6 | 21/12/2569 | C3 (public, บางส่วน) | ตรวจ lazy routes, error state `/news`, ตัวอย่าง WebP, แถบประกาศ 402, สีทองหน้า `/about` (local/production) | ผู้พัฒนา (ตรวจอัตโนมัติ) | ผ่านเฉพาะ static/UI | `2026-12-21-static-assets-and-maintenance.md` | ยังไม่ทดสอบ dynamic flow จริงบน production เพราะ 402 |
 | 7 | | | | | | | |
 | 8 | | | | | | | |
 
@@ -357,6 +380,10 @@
 | `scripts/generate-pages-routes.mjs` | สร้าง static route entries (`index.html` ต่อเส้นทาง) และ `404.html` fallback สำหรับ GitHub Pages |
 | `src/utils/basePath.ts`, `vite.config.ts` | รองรับการ deploy แบบ sub-path (`withBase`, `stripBase`, `ROUTER_BASENAME`, PWA manifest/scope) |
 | `docs/verification/2026-12-20-production-verification.md` | บันทึกผลตรวจ production 20 ธ.ค. 2569 (commit, workflow, HTTP/browser checks, ข้อจำกัด) |
+| `docs/verification/2026-12-21-static-assets-and-maintenance.md` | บันทึกการลด static/แบ่งโค้ด/ประกาศ 402/แก้สีหน้า About และแผน offload + ติดตาม egress 28 ธ.ค. 2569 |
+| `docs/verification/2026-12-20-supabase-egress-mitigation.md`, `docs/verification/2026-12-21-supabase-egress-phase2.md` | บันทึกมาตรการลด Supabase egress ระยะที่ 1–2 และวิธีรันสคริปต์ offload |
+| `scripts/offload-supabase-media.mjs` | สคริปต์ audit/download/apply ย้ายสื่อสาธารณะออกจาก Supabase Storage (ยังรันไม่ได้ขณะ 402) |
+| `src/components/ServiceStatusBanner.tsx` | แถบประกาศปิดปรับปรุงชั่วคราวเมื่อ Supabase ตอบ HTTP 402 (แสดงเฉพาะ 402, แคช 10 นาที, ซ่อนอัตโนมัติเมื่อปกติ) |
 | `docs/verification/2026-12-13-ch4/TEST-RESULTS.md` | ผลทดสอบ 13/17 ธ.ค. 2569 (ผ่าน 13 / ไม่ผ่าน 1 / ไม่ได้ทดสอบ 0; ข้อ 14 ผ่าน) |
 | `docs/verification/2026-12-13-ch4/forms/` | แบบประเมิน หนังสือยินยอม ไฟล์ Excel คำนวณคะแนน และสคริปต์สาธิต 7 นาที |
 | `docs/verification/2026-12-17-screenshots/` | ภาพหน้าจอต้นฉบับทั้ง PC และมือถือ (ใช้ทำภาพคอมโพสิตสำหรับรายงาน) |
@@ -370,10 +397,10 @@
 - PDF: 1,175,623 bytes • SHA-256 `612a0e175b9d5c273815b11ab9d88965ecae5a82f1499e7abdf79311ee2a4b8c`
 - ทั้งไฟล์บน `E:` และใน `Downloads` มีค่า SHA-256 ตรงกัน; PDF 50 หน้า TOC 44/44 จาก Microsoft Word
 
-**ไฟล์เอกสารเช็คงานฉบับล่าสุด (อัปเดต 20 ธ.ค. 2569):**
-- `docs/verification/เอกสารเช็คงานคงค้างและคู่มือผู้ปฏิบัติงาน-P-BAC-20261220.docx`
-- `docs/verification/เอกสารเช็คงานคงค้างและคู่มือผู้ปฏิบัติงาน-P-BAC-20261220.pdf`
-- สำเนาทั้งสองไฟล์อยู่ใน `C:\Users\adew8\Downloads\`; ค่า SHA-256 อยู่ใน `docs/verification/SHA256SUMS-20261220.txt`
+**ไฟล์เอกสารเช็คงานฉบับล่าสุด (อัปเดต 21 ธ.ค. 2569):**
+- `docs/verification/เอกสารเช็คงานคงค้างและคู่มือผู้ปฏิบัติงาน-P-BAC-20261221.docx`
+- `docs/verification/เอกสารเช็คงานคงค้างและคู่มือผู้ปฏิบัติงาน-P-BAC-20261221.pdf`
+- สำเนาทั้งสองไฟล์อยู่ใน `C:\Users\adew8\Downloads\`; ค่า SHA-256 อยู่ใน `docs/verification/SHA256SUMS-20261221.txt`
 
 ## ภาคผนวก: ภาพหน้าจอระบบล่าสุด (PC และมือถือ)
 
