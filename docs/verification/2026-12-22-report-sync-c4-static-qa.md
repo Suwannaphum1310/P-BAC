@@ -35,7 +35,7 @@
 | PDF metadata | Creator/Producer `Microsoft® Word LTSC` • สร้าง 22 ธ.ค. 2569 13:43:51 +07:00 |
 | จำนวนหน้า | 50 หน้า |
 | ข้อความหน้าปก | `อาจารย์ที่ปรึกษาโครงงาน นาย นฤพล ผาบวิชัย` (สีดำเหมือนเดิม) |
-| สารบัญ | หน้า 4–5 เลขหน้าตรงตามเดิม (ตรวจแล้ว); ตัวจุดนำ的改变เฉพาะความกว้างจาก Word จัดรูปแบบใหม่ |
+| สารบัญ | หน้า 4–5 เลขหน้าตรงตามเดิม (ตรวจแล้ว); ตัวจุดนำเปลี่ยนแปลงเฉพาะความกว้างจาก Word จัดรูปแบบใหม่ |
 | ตาราง 4.2 | ผ่าน 13 / ไม่ผ่าน 1 (ข้อ 4) / ไม่ได้ทดสอบ 0 — ไม่ถูกแก้ |
 | ตาราง 4.3 | ยังเป็นช่องว่าง 33 ช่อง — ไม่ถูกแก้ |
 | ภาพและแผนภาพ | จำนวนภาพต่อหน้าตรงกับฉบับเดิมทุกหน้า (ภาพ 4.1–4.4 และ DFD ครบ) |
@@ -115,4 +115,22 @@
 - เนื้อหาอิงฟังก์ชันที่ตรวจในซอร์สโค้ดจริง: แบบฟอร์มสมัครและไฟล์แนบ, `submit_application` / `check_application_status`, Student Portal และ `studentAuthService`, ระบบอาจารย์/ผู้ดูแล, RLS และ bucket `application-documents` (private) / `applications` (public), Local Storage และบริการภายนอกที่มีอยู่ในโค้ด
 - ตรวจสอบแล้วไม่พบอักขระปนภาษาผิดปกติในไฟล์ร่างทั้งสอง (สคริปต์ตรวจ Unicode นอกช่วงไทย/ละติน/เครื่องหมายมาตรฐาน)
 - **ยังต้องยืนยันก่อนประกาศใช้:** ช่องทางติดต่อทางการ (Footer ใช้ `pbac.college@gmail.com` / `089-552-6658` แต่หน้าต่าง PDPA เดิมใน `/register` ใช้ `p.bac.2024@gmail.com` / `089-4204315`), เจ้าหน้าที่คุ้มครองข้อมูลส่วนบุคคล (DPO), ระยะเวลาเก็บรักษาข้อมูลผู้สมัคร/บุคลากร, ฐานทางกฎหมายและถ้อยคำทางกฎหมาย, แนวปฏิบัติผู้เยาว์ และการอนุมัติจากผู้บริหารวิทยาลัย
-- **ยังไม่แก้หน้าเว็บ:** Footer ยังมีลิงก์ `#privacy`, `#terms`, `#sitemap` ที่ไม่มีปลายทาง และหน้าต่าง PDPA เดิมยังใช้ข้อมูลติดต่อชุดเดิม จนกว่าวิทยาลัยยืนยันเนื้อหาและช่องทางติดต่อทางการ
+- **ยังไม่แก้เนื้อหาหน้าเดิม:** หน้าต่าง PDPA เดิมใน `/register` ยังใช้ข้อมูลติดต่อชุดเดิม จนกว่าวิทยาลัยยืนยันเนื้อหาและช่องทางติดต่อทางการ
+
+## 9. หน้าเว็บตัวอย่าง legal/sitemap แบบ static (23 ธันวาคม 2569)
+
+- เพิ่มหน้า static 3 เส้นทางใน `src/App.tsx` (lazy-loaded):
+  - `/privacy-policy` → `src/pages/PrivacyPolicyPage.tsx`
+  - `/terms-of-use` → `src/pages/TermsOfUsePage.tsx`
+  - `/sitemap` → `src/pages/SitemapPage.tsx`
+- ใช้ `src/components/LegalDraftLayout.tsx` เป็นกรอบร่วม (Header/Footer/BackToTop/MessengerButton, แถบสถานะฉบับร่าง, แท็บสลับหน้า legal/sitemap) และไม่มีคำสั่งเรียก Supabase ในหน้าเหล่านี้ จึงเปิดได้แม้ Supabase ติด 402
+- อัปเดตลิงก์ใน `src/components/Footer.tsx` จาก `#privacy`, `#terms`, `#sitemap` เป็น React Router Link ไปยัง `/privacy-policy`, `/terms-of-use`, `/sitemap`
+- เพิ่ม 3 เส้นทางใน `scripts/generate-pages-routes.mjs` สำหรับ deep link บน GitHub Pages; รันแล้วสร้าง **59 static route entries + 404.html** และตรวจพบ `dist/privacy-policy/index.html`, `dist/terms-of-use/index.html`, `dist/sitemap/index.html`
+- หน้า `/privacy-policy` แสดง 13 หัวข้อ, `/terms-of-use` แสดง 17 หัวข้อ, `/sitemap` แสดง 4 กลุ่มเส้นทาง (สาธารณะ, รับสมัคร/นักศึกษา, เอกสาร/ประกาศ, พื้นที่ต้องเข้าสู่ระบบ) โดยระบุว่าเป็น static sitemap จาก `src/App.tsx` และไม่ดึงข้อมูลจากฐานข้อมูล
+- ทุกหน้ามีป้าย **ฉบับร่าง 0.1 • ตัวอย่างเพื่อรอการอนุมัติ** / **Draft Preview** ชัดเจน และคงจุดที่ยังต้องยืนยัน (ช่องทางติดต่อ, DPO, ระยะเวลาเก็บรักษา, ข้อกฎหมาย) ไว้ครบ
+- ผลตรวจ local:
+  - `npx tsc --noEmit` ผ่าน (exit 0)
+  - `npm run build` ผ่าน (PWA precache 126 entries, 5,674.00 KiB)
+  - Chrome headless ตรวจทั้ง 3 เส้นทาง: H1/หัวข้อถูกต้อง, Footer ทั้ง 3 ลิงก์ชี้ไป path จริง, พบข้อความสถานะฉบับร่าง, ไม่พบหน้า 404, ไม่มี runtime exception
+  - ตรวจภาพหน้าจอ desktop (light/dark) และ mobile แล้วแสดงผลปกติ
+- ยังไม่ได้ยืนยันผลบน production ในบันทึกนี้ ณ เวลาทดสอบ local; จะตรวจหลัง GitHub Actions deploy สำเร็จ

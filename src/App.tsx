@@ -53,6 +53,9 @@ const FindTeachers = lazy(() => import("./pages/FindTeachers"));
 const TeacherDetail = lazy(() => import("./pages/TeacherDetail"));
 const CoursesPage = lazy(() => import("./pages/CoursesPage"));
 const DownloadsPage = lazy(() => import("./pages/DownloadsPage"));
+const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
+const TermsOfUsePage = lazy(() => import("./pages/TermsOfUsePage"));
+const SitemapPage = lazy(() => import("./pages/SitemapPage"));
 import SnowfallOverlay from "@/components/SnowfallOverlay";
 import WelcomeModal from "@/components/WelcomeModal";
 import PWAInstallBanner from "@/components/PWAInstallBanner";
@@ -115,6 +118,9 @@ const App = () => (
                 <Route path="/register" element={<PageTransition><Register /></PageTransition>} />
                 <Route path="/check-status" element={<PageTransition><CheckApplicationStatus /></PageTransition>} />
                 <Route path="/application-status" element={<PageTransition><CheckApplicationStatus /></PageTransition>} />
+                <Route path="/privacy-policy" element={<PageTransition><PrivacyPolicyPage /></PageTransition>} />
+                <Route path="/terms-of-use" element={<PageTransition><TermsOfUsePage /></PageTransition>} />
+                <Route path="/sitemap" element={<PageTransition><SitemapPage /></PageTransition>} />
                 <Route path="/profile" element={
                   <ProtectedRoute>
                     <Profile />

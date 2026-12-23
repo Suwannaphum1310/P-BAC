@@ -207,17 +207,17 @@ const Footer = () => {
               &copy; Copyright {currentYear} Phuwiang Bundit Technological College. {lang === 'th' ? 'สงวนลิขสิทธิ์.' : 'All rights reserved.'}
             </p>
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-1 text-xs text-slate-500">
-              <a href="#privacy" className="hover:text-white transition-colors">
+              <Link to="/privacy-policy" className="hover:text-white transition-colors">
                 {lang === 'th' ? 'นโยบายความเป็นส่วนตัว (PDPA)' : 'Privacy Policy (PDPA)'}
-              </a>
+              </Link>
               <span>|</span>
-              <a href="#terms" className="hover:text-white transition-colors">
-                {lang === 'th' ? 'ข้อกำหนดการใช้งาน' : 'Terms of Service'}
-              </a>
+              <Link to="/terms-of-use" className="hover:text-white transition-colors">
+                {lang === 'th' ? 'ข้อกำหนดการใช้งาน' : 'Terms of Use'}
+              </Link>
               <span>|</span>
-              <a href="#sitemap" className="hover:text-white transition-colors">
+              <Link to="/sitemap" className="hover:text-white transition-colors">
                 {lang === 'th' ? 'แผนที่เว็บไซต์' : 'Sitemap'}
-              </a>
+              </Link>
             </div>
           </div>
 
