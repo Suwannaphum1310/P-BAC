@@ -133,4 +133,4 @@
   - `npm run build` ผ่าน (PWA precache 126 entries, 5,674.00 KiB)
   - Chrome headless ตรวจทั้ง 3 เส้นทาง: H1/หัวข้อถูกต้อง, Footer ทั้ง 3 ลิงก์ชี้ไป path จริง, พบข้อความสถานะฉบับร่าง, ไม่พบหน้า 404, ไม่มี runtime exception
   - ตรวจภาพหน้าจอ desktop (light/dark) และ mobile แล้วแสดงผลปกติ
-- ยังไม่ได้ยืนยันผลบน production ในบันทึกนี้ ณ เวลาทดสอบ local; จะตรวจหลัง GitHub Actions deploy สำเร็จ
+- **Production ตรวจแล้วผ่าน:** หลัง push commit `3ab7f33` (workflow run `51290993018` completed success) ตรวจ direct URL `https://suwannaphum1310.github.io/P-BAC/privacy-policy/`, `/terms-of-use/`, `/sitemap/` ได้ HTTP 200; Chrome headless พบ H1 และจำนวนหัวข้อ 13/17/4 ถูกต้อง, Footer href เป็น `/P-BAC/privacy-policy`, `/P-BAC/terms-of-use`, `/P-BAC/sitemap`, มีป้ายฉบับร่าง/ตัวอย่างครบ และไม่มี 404 หรือ runtime exception
