@@ -149,6 +149,27 @@
 }
 
 @layer components {
+  /* Reusable Glassmorphism (Transparent to background, preserving original P-BAC navy/maroon theme) */
+  .glass-surface {
+    @apply bg-white/30 backdrop-blur-sm border border-slate-200/50 shadow-[0_8px_32px_0_rgba(15,23,42,0.08)];
+  }
+
+  .dark .glass-surface {
+    @apply bg-[#0b132b]/20 backdrop-blur-sm border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.22)];
+  }
+
+  .glass-surface-subtle {
+    @apply bg-white/20 backdrop-blur-sm border border-slate-200/35;
+  }
+
+  .dark .glass-surface-subtle {
+    @apply bg-[#0b132b]/10 backdrop-blur-sm border border-white/10;
+  }
+
+  .glass-surface-red {
+    @apply bg-[#8b0000]/55 backdrop-blur-md border border-[#8b0000]/65 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)];
+  }
+
   /* Glassmorphism UI (โหมดสว่างโปร่งใส & Frosted Glass) */
   .glass-card {
     background-color: rgba(255, 255, 255, 0.72);

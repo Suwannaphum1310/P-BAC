@@ -316,7 +316,7 @@ const StudentLogin = () => {
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full bg-gradient-to-r from-[#e9bf47] to-[#8b0000] hover:from-[#f2cc5c] hover:to-[#6b0000] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-[#8b0000]/25 hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 mt-2 text-sm"
+                        className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-500/25 hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 mt-2 text-sm"
                     >
                         {isLoading ? (
                             <>

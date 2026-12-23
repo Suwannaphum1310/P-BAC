@@ -297,7 +297,7 @@ const Header = () => {
     <>
       <header className="sticky top-0 z-50 w-full font-sans">
         {/* 1. TOP BAR (แถบสีเทาเข้มบนสุด แสดงเฉพาะจอ Desktop เพื่อไม่ให้ดัน Navbar บนมือถือ) */}
-        <div className="hidden lg:block bg-[#0b132b]/55 backdrop-blur-2xl backdrop-saturate-150 border-b border-white/10 text-white text-xs sm:text-sm w-full">
+        <div className="hidden lg:block glass-surface border-x-0 border-t-0 text-white text-xs sm:text-sm w-full">
           <div className="w-full max-w-[1512px] mx-auto px-3 sm:px-4 md:px-6 h-9 sm:h-11 flex items-center justify-between gap-2">
             {/* Left: Live Real-Time Date & Clock / Quick Links */}
             <div className="flex items-center gap-2 sm:gap-4 font-semibold text-slate-350 min-w-0">
@@ -326,15 +326,15 @@ const Header = () => {
                   type="text"
                   placeholder={lang === 'th' ? "ค้นหาข้อมูลในเว็บ..." : "Search..."}
                   readOnly
-                  className="text-white placeholder-slate-400 text-xs px-3 py-1.5 pr-8 rounded-full focus:outline-none w-44 lg:w-52 transition-all"
+                  className="glass-surface-subtle text-white placeholder-slate-300 text-xs px-3 py-1.5 pr-8 rounded-full focus:outline-none w-44 lg:w-52 transition-all"
                 />
-                <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-300" />
               </div>
 
               {/* Language Switcher Button */}
               <button 
                 onClick={toggleLanguage}
-                className="flex items-center gap-1.5 font-bold cursor-pointer transition-all bg-gold-400 hover:bg-gold-300 text-[#2A1A00] ring-1 ring-gold-500/30 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md text-xs sm:text-sm"
+                className="flex items-center gap-1.5 font-bold cursor-pointer transition-all bg-gold-400/80 hover:bg-gold-300/90 backdrop-blur-sm text-[#2A1A00] ring-1 ring-gold-500/30 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md text-xs sm:text-sm"
                 title="สลับภาษา / Toggle Language"
               >
                 <Globe size={14} />
@@ -365,7 +365,7 @@ const Header = () => {
                   otherwise nested backdrop-filter cancels their blur. */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-2xl md:rounded-3xl bg-[#0b132b]/55 backdrop-blur-2xl backdrop-saturate-150"
+                className="pointer-events-none absolute inset-0 rounded-2xl md:rounded-3xl glass-surface"
               />
               <div className="relative px-3 sm:px-4 lg:px-3.5 xl:px-6 2xl:px-8 py-2 sm:py-2.5 lg:py-3 flex items-center justify-between gap-1.5 xl:gap-3">
               {/* Logo area */}
@@ -427,7 +427,7 @@ const Header = () => {
                             className="absolute left-1/2 -translate-x-1/2 top-full pt-2 z-50"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <div className="w-72 rounded-2xl p-2 flex flex-col gap-1 text-left bg-slate-950/65 backdrop-blur-xl backdrop-saturate-150 border border-white/10 shadow-xl animate-in fade-in slide-in-from-top-4 duration-200">
+                            <div className="w-72 rounded-2xl p-2 flex flex-col gap-1 text-left glass-surface animate-in fade-in slide-in-from-top-4 duration-200">
                               {subItems.map((sub: any) => {
                                 const isSubActive = location.pathname === sub.href;
                                 const SubIcon = sub.icon || Newspaper;
@@ -502,11 +502,11 @@ const Header = () => {
                   </button>
 
                   {isPortalOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-52 rounded-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-left flex flex-col gap-1 bg-slate-950/65 backdrop-blur-xl backdrop-saturate-150 border border-white/10 shadow-xl">
-                      <Link to="/student-login" className="block px-4 py-2.5 text-sm font-bold leading-normal rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors" onClick={() => setIsPortalOpen(false)}>
+                    <div className="absolute right-0 top-full mt-2 w-52 rounded-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-left flex flex-col gap-1 glass-surface">
+                      <Link to="/student-login" className="block px-4 py-2.5 text-sm font-bold leading-normal rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white/15 transition-colors" onClick={() => setIsPortalOpen(false)}>
                         {lang === 'th' ? 'เข้าสู่ระบบนักศึกษา' : 'Student Login'}
                       </Link>
-                      <Link to="/login" className="block px-4 py-2.5 text-sm font-bold leading-normal rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors" onClick={() => setIsPortalOpen(false)}>
+                      <Link to="/login" className="block px-4 py-2.5 text-sm font-bold leading-normal rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white/15 transition-colors" onClick={() => setIsPortalOpen(false)}>
                         {lang === 'th' ? 'สำหรับอาจารย์' : 'For Teachers/Staff'}
                       </Link>
                     </div>
@@ -548,12 +548,12 @@ const Header = () => {
             />
           )}
 
-          {/* Mobile Drawer (app-style sheet, solid surface for readable contrast) */}
+          {/* Mobile Drawer (app-style sheet, frosted glass surface) */}
           <div 
             role="dialog"
             aria-modal="true"
             aria-label={lang === 'th' ? 'เมนูหลัก' : 'Main menu'}
-            className={`fixed inset-y-0 right-0 z-[101] w-[92vw] max-w-[400px] h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden bg-white dark:bg-[#0b132b] shadow-2xl transition-transform duration-300 ease-out lg:hidden ${
+            className={`fixed inset-y-0 right-0 z-[101] w-[92vw] max-w-[400px] h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden glass-surface border-y-0 border-r-0 transition-transform duration-300 ease-out lg:hidden ${
               isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
             }`}
             style={{ touchAction: 'pan-y' }}
@@ -709,7 +709,7 @@ const Header = () => {
                         {group.title}
                       </span>
                     </div>
-                    <div className="overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/80 p-1 dark:border-white/10 dark:bg-white/5">
+                    <div className="overflow-hidden rounded-2xl glass-surface-subtle p-1">
                       {group.items.map((item, itemIdx) => {
                         const active = isActive(item.href);
                         const IconComp = item.icon;
@@ -749,7 +749,7 @@ const Header = () => {
               </div>
 
               {/* Quick Contact Information */}
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-white/10 dark:bg-white/5">
+              <div className="rounded-2xl glass-surface-subtle p-3.5">
                 <span className="mb-2 block text-[11px] font-extrabold tracking-wide text-slate-500 dark:text-slate-400">
                   {lang === 'th' ? 'ติดต่อวิทยาลัย' : 'Contact Us'}
                 </span>
@@ -785,7 +785,7 @@ const Header = () => {
             className="lg:hidden fixed bottom-0 left-0 right-0 z-[60] select-none px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
             aria-label="Mobile Navigation Dock"
           >
-            <div className="mx-auto flex max-w-md items-center justify-around gap-1 rounded-2xl border border-slate-200/80 bg-white/95 px-1.5 py-1.5 shadow-[0_-8px_30px_rgba(15,23,42,0.14)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0b132b]/95">
+            <div className="mx-auto flex max-w-md items-center justify-around gap-1 rounded-2xl glass-surface px-1.5 py-1.5">
               {/* Tab 1: Home */}
               <Link 
                 to="/"

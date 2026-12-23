@@ -34,7 +34,7 @@ const NewsCard = ({ image, date, title, excerpt, category, facebook_embed, sourc
     <>
       <article
         onClick={() => setIsOpen(true)}
-        className="group relative cursor-pointer rounded-2xl overflow-hidden transition-[transform,box-shadow] duration-200 lg:hover:-translate-y-1.5 text-left flex flex-col h-full bg-white/65 dark:bg-slate-900/45 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 hover:border-slate-950 dark:hover:border-white/30 shadow-sm hover:shadow-md"
+        className="group relative cursor-pointer rounded-2xl overflow-hidden transition-[transform,box-shadow,border-color] duration-200 lg:hover:-translate-y-1.5 text-left flex flex-col h-full glass-surface-subtle hover:border-white/30 hover:shadow-md"
       >
         {hasMedia ? (
           <div className="relative overflow-hidden">

@@ -347,7 +347,7 @@ const WelcomeModal: React.FC = () => {
           transitionDuration: '420ms',
           transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className={`relative w-full max-w-[1040px] md:min-h-[min(78vh,620px)] max-h-[92vh] overflow-y-auto flex flex-col justify-center rounded-[2.25rem] bg-white/70 dark:bg-slate-900/50 backdrop-blur-2xl border border-white/60 dark:border-white/15 shadow-2xl transition-all ${
+        className={`relative w-full max-w-[1040px] md:min-h-[min(78vh,620px)] max-h-[92vh] overflow-y-auto flex flex-col justify-center rounded-[2.25rem] glass-surface transition-all ${
           isOpenVisual
             ? 'opacity-100 scale-100 translate-y-0'
             : isClosing

@@ -342,7 +342,7 @@ const Index = () => {
       <div
         key={news.id || news.title}
         onClick={() => setSelectedHomeNews(news)}
-        className={`bg-white/65 dark:bg-slate-900/45 backdrop-blur-xl border border-slate-200/80 dark:border-white/10 shadow-sm hover:shadow-md group relative cursor-pointer rounded-2xl overflow-hidden transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 text-left flex flex-col justify-between ${
+        className={`glass-surface-subtle hover:border-white/30 hover:shadow-md group relative cursor-pointer rounded-2xl overflow-hidden transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-1 text-left flex flex-col justify-between ${
           isMobileCarousel ? 'w-[78vw] max-w-[290px] shrink-0 snap-center' : 'h-full'
         }`}
       >
@@ -427,14 +427,14 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors font-sans overflow-x-clip text-left">
+    <div className="min-h-screen bg-transparent text-slate-800 dark:text-slate-100 transition-colors font-sans overflow-x-clip text-left">
       <Header />
 
-      {/* BACKGROUND DECORATIONS (High-performance hardware-accelerated static radial glow, zero GPU blur passes) */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-[#F29F24]/5 via-slate-500/0 to-transparent" />
-        <div className="absolute top-[8%] left-[5%] w-[450px] h-[450px] rounded-full bg-[radial-gradient(circle,rgba(204,164,59,0.10)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(245,158,11,0.08)_0%,transparent_70%)] pointer-events-none" />
-        <div className="absolute top-[35%] right-[5%] w-[500px] h-[500px] rounded-full bg-[radial-gradient(circle,rgba(204,164,59,0.06)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(245,158,11,0.06)_0%,transparent_70%)] pointer-events-none" />
+      {/* BACKGROUND DECORATIONS (Subtle navy glow keeping the original P-BAC deep blue theme) */}
+      <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden" aria-hidden="true">
+        <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-[#0f1c3f]/30 via-transparent to-transparent" />
+        <div className="absolute top-[10%] left-[8%] w-[450px] h-[450px] rounded-full bg-[radial-gradient(circle,rgba(30,58,138,0.14)_0%,transparent_70%)] pointer-events-none" />
+        <div className="absolute top-[35%] right-[6%] w-[500px] h-[500px] rounded-full bg-[radial-gradient(circle,rgba(15,23,42,0.18)_0%,transparent_70%)] pointer-events-none" />
       </div>
 
       <main className="relative z-10 pt-4 pb-16">
@@ -474,7 +474,7 @@ const Index = () => {
                     </>
                   );
 
-                  const baseClass = "bg-white/65 dark:bg-slate-900/45 backdrop-blur-xl border border-slate-300/80 dark:border-white/10 hover:border-[#8b0000]/50 dark:hover:border-[#8b0000]/40 rounded-2xl p-5 md:p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-[transform,box-shadow] duration-200 ease-out flex flex-col items-center justify-center text-center gap-3.5 cursor-pointer group w-full text-left spotlight-card text-slate-800 dark:text-slate-100 ";
+                  const baseClass = "glass-surface hover:border-[#8b0000]/50 dark:hover:border-white/30 rounded-2xl p-5 md:p-6 hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-200 ease-out flex flex-col items-center justify-center text-center gap-3.5 cursor-pointer group w-full text-left spotlight-card text-slate-800 dark:text-slate-100 ";
 
                   if (item.onClick) {
                     return (
@@ -511,7 +511,7 @@ const Index = () => {
               </div>
 
               {/* 2B. MOBILE ALL-PAGES DIRECTORY & QUICK SERVICES HUB (เฉพาะมุมมองมือถือ พับ-เปิดได้) */}
-              <div className="block lg:hidden bg-white/75 dark:bg-slate-900/55 backdrop-blur-xl rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border border-slate-300/80 dark:border-white/10 shadow-md text-left transition-[border-color,background-color] duration-200">
+              <div className="block lg:hidden glass-surface rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 text-left transition-[border-color,background-color] duration-200">
                 {/* Header (Clickable Accordion Toggle) */}
                 <button
                   type="button"
@@ -579,7 +579,7 @@ const Index = () => {
                           <Link
                             key={idx}
                             to={item.to}
-                            className="group relative flex flex-col items-center justify-center p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60 shadow-2xs hover:shadow-sm active:scale-95 transition-all text-center min-h-[88px]"
+                            className="group relative flex flex-col items-center justify-center p-2.5 rounded-2xl glass-surface-subtle hover:bg-white/15 active:scale-95 transition-all text-center min-h-[88px]"
                           >
                             {item.badge && (
                               <span className="absolute -top-1.5 -right-1 bg-[#F29F24] text-slate-950 text-[8px] font-black px-1.5 py-0.2 rounded-full shadow-xs">
@@ -641,7 +641,7 @@ const Index = () => {
                     {Array.from({ length: 6 }).map((_, idx) => (
                       <div
                         key={idx}
-                        className="rounded-2xl overflow-hidden bg-white/60 dark:bg-[#0b132b]  border border-slate-200 dark:border-white/10 p-5 space-y-3 animate-pulse min-h-[240px] flex flex-col justify-between"
+                        className="rounded-2xl overflow-hidden glass-surface-subtle p-5 space-y-3 animate-pulse min-h-[240px] flex flex-col justify-between"
                       >
                         <div className="space-y-3">
                           <div className="h-5 w-24 rounded-full bg-slate-200 dark:bg-slate-800" />
@@ -655,7 +655,7 @@ const Index = () => {
                     ))}
                   </div>
                 ) : currentNewsList.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/65 dark:bg-slate-900/45 backdrop-blur-xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                  <div className="rounded-2xl glass-surface-subtle p-10 text-center text-sm text-slate-500 dark:text-slate-400">
                     {lang === 'th' ? 'ยังไม่มีข่าวประกาศในขณะนี้' : 'No published news announcements yet.'}
                   </div>
                 ) : (
@@ -673,7 +673,7 @@ const Index = () => {
 
                       <Link
                         to="/news"
-                        className="w-full py-2.5 px-4 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/50 backdrop-blur-xl text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs hover:bg-slate-100 active:scale-98 transition-all"
+                        className="w-full py-2.5 px-4 rounded-xl glass-surface-subtle text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-white/15 active:scale-98 transition-all"
                       >
                         <span>{lang === 'th' ? 'ดูข่าวสารและกิจกรรมทั้งหมด' : 'View All News & Events'}</span>
                         <ArrowUpRight size={14} className="text-[#8b0000] dark:text-[#FFD166]" />
@@ -707,7 +707,7 @@ const Index = () => {
                       key={i}
                       to={`/courses#${course.id}`}
                       onMouseMove={handleMouseMove}
-                      className="bg-white/65 dark:bg-slate-900/45 backdrop-blur-xl rounded-2xl p-3.5 sm:p-6 border border-slate-300/80 dark:border-white/10 shadow-sm lg:shadow-md hover:shadow-xl md:hover:-translate-y-1 transition-[transform,box-shadow] duration-200 flex flex-col sm:flex-row gap-2.5 sm:gap-4 spotlight-card text-left group"
+                      className="glass-surface-subtle rounded-2xl p-3.5 sm:p-6 hover:border-white/25 hover:shadow-xl md:hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-200 flex flex-col sm:flex-row gap-2.5 sm:gap-4 spotlight-card text-left group"
                     >
                       <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl bg-amber-50 dark:bg-amber-950/20 text-[#8b0000] dark:text-[#FFD166] flex items-center justify-center flex-shrink-0 text-lg sm:text-2xl relative z-10 transition-all duration-300 md:group-hover:scale-110 md:group-hover:rotate-3 group-hover:shadow-md group-hover:shadow-amber-500/10">
                         <i className={course.icon} />
@@ -738,7 +738,7 @@ const Index = () => {
             <div className="lg:col-span-4 space-y-8 lg:sticky lg:top-28 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-150 text-left">
 
               {/* 1. NEWS & HIGHLIGHTS SIDEBAR (Visible only on Desktop to prevent duplicate news list on mobile) */}
-              <div className="hidden lg:block bg-white/65 dark:bg-slate-900/45 backdrop-blur-2xl rounded-[2rem] p-6 border border-slate-300/80 dark:border-white/10 shadow-md shadow-slate-900/5 dark:shadow-slate-950/20 space-y-5">
+              <div className="hidden lg:block glass-surface rounded-[2rem] p-6 space-y-5">
                 <div className="flex items-center gap-2.5 border-b border-slate-300 dark:border-slate-750 pb-3">
                   <span className="w-2.5 h-5 bg-[#8b0000] dark:bg-[#EAB308] rounded-full" />
                   <h3 className="font-extrabold text-lg text-slate-900 dark:text-white font-display">News & Highlights</h3>
@@ -752,7 +752,7 @@ const Index = () => {
                       <div className="h-16 rounded-xl bg-slate-200/80 dark:bg-slate-800/50" />
                     </div>
                   ) : currentSidebarNewsList.length === 0 ? (
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-850/50 p-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                    <div className="rounded-xl glass-surface-subtle p-4 text-center text-xs text-slate-500 dark:text-slate-400">
                       {lang === 'th' ? 'ยังไม่มีข่าวเด่นในขณะนี้' : 'No highlights available.'}
                     </div>
                   ) : null}
@@ -768,7 +768,7 @@ const Index = () => {
                         onClick={() => setSelectedHomeNews(promo)}
                         className={`relative rounded-2xl overflow-hidden group cursor-pointer shadow-sm block text-left ${hasMedia
                           ? 'h-44'
-                          : 'min-h-[112px] bg-slate-900/90 dark:bg-slate-950 border border-slate-700/60 p-4 flex flex-col justify-end'
+                          : 'min-h-[112px] glass-surface-subtle p-4 flex flex-col justify-end'
                           }`}
                       >
                         {hasMedia && (
@@ -836,7 +836,7 @@ const Index = () => {
                       <div
                         key={i}
                         onClick={() => setSelectedHomeNews(item)}
-                        className="flex gap-3 bg-slate-50 dark:bg-slate-850/50 p-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-850 transition-colors duration-300 cursor-pointer group text-left w-full"
+                        className="flex gap-3 glass-surface-subtle p-3 rounded-xl hover:bg-white/15 transition-colors duration-300 cursor-pointer group text-left w-full"
                       >
                         {thumbSrc && (
                           <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-slate-200 dark:bg-slate-800 relative shadow-sm">
@@ -900,7 +900,7 @@ const Index = () => {
                   <Link
                     to="/news"
                     onMouseMove={handleMouseMove}
-                    className="bg-[#fffdf5] dark:bg-amber-950/10  border border-[#8b0000]/45 dark:border-amber-900/30 rounded-xl p-4 flex items-center gap-3.5 hover:bg-[#fffcf0] dark:hover:bg-amber-950/20 transition-colors duration-300 block spotlight-card text-left"
+                    className="glass-surface-subtle border-[#8b0000]/40 dark:border-amber-500/20 rounded-xl p-4 flex items-center gap-3.5 hover:bg-white/10 dark:hover:bg-amber-950/15 transition-colors duration-300 block spotlight-card text-left"
                   >
                     <div className="w-11 h-11 rounded-full bg-[#8b0000]/10 text-[#8b0000] flex items-center justify-center text-xl flex-shrink-0 relative z-10">
                       <i className="fa-solid fa-bullhorn" />
@@ -919,7 +919,7 @@ const Index = () => {
 
               {/* 2. EXECUTIVE & PRIDE */}
               <div
-                className="bg-white/65 dark:bg-slate-900/45 backdrop-blur-2xl rounded-3xl md:rounded-[2rem] p-5 sm:p-6 border border-slate-300/80 dark:border-white/10 shadow-sm lg:shadow-md space-y-4 sm:space-y-5"
+                className="glass-surface rounded-3xl md:rounded-[2rem] p-5 sm:p-6 space-y-4 sm:space-y-5"
               >
                 <div className="flex items-center gap-2.5 border-b border-slate-300 dark:border-slate-750 pb-3">
                   <span className="w-2.5 h-5 bg-[#8b0000] rounded-full" />
@@ -937,7 +937,7 @@ const Index = () => {
                       ? directorMember.avatarUrl
                       : '';
                   return (
-                    <div className="flex gap-3.5 sm:gap-4 items-center bg-slate-50 dark:bg-slate-850 p-3.5 sm:p-4 rounded-2xl">
+                    <div className="flex gap-3.5 sm:gap-4 items-center glass-surface-subtle p-3.5 sm:p-4 rounded-2xl">
                       <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-xl overflow-hidden bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center flex-shrink-0 shadow-sm border border-[#8b0000]/30">
                         {realDirectorAvatar ? (
                           <img
@@ -982,7 +982,7 @@ const Index = () => {
               </div>
 
               {/* 3. MINI CONTACT BOX (Visible only on Desktop; on Mobile, the Footer provides authoritative contact to avoid back-to-back redundancy) */}
-              <div className="bg-gradient-to-br from-[#8b0000]/90 to-[#5c0000]/90 backdrop-blur-xl border border-white/15 shadow-lg hidden lg:block rounded-[2rem] p-6 text-white space-y-4 text-left">
+              <div className="glass-surface-red hidden lg:block rounded-[2rem] p-6 text-white space-y-4 text-left">
                 <div className="flex items-center gap-3.5">
                   <div className="bg-white/10 p-2 rounded-lg">
                     <img
@@ -1033,7 +1033,7 @@ const Index = () => {
               </div>
 
               {/* 4. CAMPUS LOCATION MAP (แผนที่ตั้งวิทยาลัย) */}
-              <div className="bg-white/65 dark:bg-slate-900/45 backdrop-blur-2xl rounded-3xl md:rounded-[2rem] p-4 sm:p-6 border border-slate-200/80 dark:border-white/10 shadow-md space-y-4 text-left transition-all duration-300">
+              <div className="glass-surface rounded-3xl md:rounded-[2rem] p-4 sm:p-6 space-y-4 text-left transition-all duration-300">
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">

@@ -153,11 +153,20 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
       items: [
         { icon: IconMenuCommittees, label: 'อาจารย์และคณะกรรมการ', href: '/dashboard/teachers' },
         { icon: IconMenuRooms, label: 'จัดการห้องเรียน', href: '/dashboard/rooms' },
-        { icon: IconMenuUserRoles, label: 'บัญชีอาจารย์และสิทธิ์', href: '/dashboard/user-roles' },
+        { icon: IconMenuUserRoles, label: 'บัญชีอาจารย์และสิทธิ์', href: '/dashboard/user-roles', adminOnly: true },
         { icon: IconMenuSupabase, label: 'ฐานข้อมูล Supabase Studio', href: '/dashboard/database' },
       ],
     },
   ];
+
+  const visibleMenuGroups = menuGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => !('adminOnly' in item && item.adminOnly) || role === 'admin'
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
 
   const handleLogout = async () => {
     resetEntranceAnimation();
@@ -243,7 +252,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
         <nav className="relative z-10 flex-1 px-3 py-3.5 overflow-y-auto overscroll-contain no-scrollbar overflow-x-hidden space-y-3.5">
           {(() => {
             let itemCounter = 0;
-            return menuGroups.map((group, groupIndex) => (
+            return visibleMenuGroups.map((group, groupIndex) => (
               <div key={group.id}>
                 {(sidebarOpen || isMobile) ? (
                   <div
