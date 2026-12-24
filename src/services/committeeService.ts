@@ -35,6 +35,16 @@ export interface CommitteeMember {
 
 export const DEFAULT_COMMITTEE_CATEGORIES: CommitteeCategory[] = [
   {
+    id: 'board',
+    nameTh: 'คณะกรรมการบริหารสถานศึกษา',
+    nameEn: 'Institutional Board of Directors',
+    orderNumber: '',
+    description: 'คณะกรรมการบริหารสถานศึกษาชุดปัจจุบัน ตามที่ตราสารจัดตั้งของสถานศึกษากำหนด (เอกสารข้อมูลพื้นฐาน วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต หน้า 9)',
+    officialRef: 'เอกสารข้อมูลพื้นฐาน หน้า 9',
+    badgeColor: 'border-[#8b0000]/40 bg-[#8b0000]/10 text-[#8b0000] dark:text-amber-400',
+    displayOrder: 0,
+  },
+  {
     id: 'directing',
     nameTh: 'คณะกรรมการอำนวยการ',
     nameEn: 'Directing Committee',
@@ -268,13 +278,134 @@ export const DEMO_COMMITTEE_MEMBERS: CommitteeMember[] = [
   },
 ];
 
-export const DEFAULT_COMMITTEE_MEMBERS: CommitteeMember[] = DEMO_COMMITTEE_MEMBERS;
+// คณะกรรมการบริหารสถานศึกษาชุดปัจจุบัน (ข้อมูลจริงจากเอกสารข้อมูลพื้นฐาน หน้า 9)
+export const OFFICIAL_BOARD_MEMBERS: CommitteeMember[] = [
+  {
+    id: 'board-01',
+    name: 'นางสาวนันทวรรณ คุ้มบัว',
+    categoryId: 'board',
+    categoryName: 'คณะกรรมการบริหารสถานศึกษา',
+    committeeRole: 'ประธานกรรมการ',
+    orderNumber: '๑',
+    collegePosition: 'ผู้รับใบอนุญาตและผู้อำนวยการวิทยาลัย',
+    department: '',
+    avatarUrl: '',
+    phone: '',
+    email: '',
+    duties: 'วุฒิการศึกษาสูงสุด ปริญญาโท สาขาการบริหารการศึกษา • ดำรงตำแหน่งตั้งแต่ 1 พฤษภาคม 2567',
+    displayOrder: 1,
+    isActive: true,
+  },
+  {
+    id: 'board-02',
+    name: 'ดร. ณภาภัช ก้องสิริบวรกุล',
+    categoryId: 'board',
+    categoryName: 'คณะกรรมการบริหารสถานศึกษา',
+    committeeRole: 'กรรมการ',
+    orderNumber: '๒',
+    collegePosition: 'ผู้จัดการ',
+    department: '',
+    avatarUrl: '',
+    phone: '',
+    email: '',
+    duties: 'วุฒิการศึกษาสูงสุด ปริญญาเอก สาขาการบริหารการศึกษา • ดำรงตำแหน่งตั้งแต่ 1 พฤษภาคม 2567',
+    displayOrder: 2,
+    isActive: true,
+  },
+  {
+    id: 'board-03',
+    name: 'ดร. วิไลวรรณ คุ้มบัว',
+    categoryId: 'board',
+    categoryName: 'คณะกรรมการบริหารสถานศึกษา',
+    committeeRole: 'กรรมการ',
+    orderNumber: '๓',
+    collegePosition: 'ผู้ทรงคุณวุฒิ',
+    department: '',
+    avatarUrl: '',
+    phone: '',
+    email: '',
+    duties: '',
+    displayOrder: 3,
+    isActive: true,
+  },
+  {
+    id: 'board-04',
+    name: 'ดร. สุขสันต์ คุ้มบัว',
+    categoryId: 'board',
+    categoryName: 'คณะกรรมการบริหารสถานศึกษา',
+    committeeRole: 'กรรมการ',
+    orderNumber: '๔',
+    collegePosition: 'ผู้ทรงคุณวุฒิ',
+    department: '',
+    avatarUrl: '',
+    phone: '',
+    email: '',
+    duties: '',
+    displayOrder: 4,
+    isActive: true,
+  },
+  {
+    id: 'board-05',
+    name: 'นายดนัย บุญผง',
+    categoryId: 'board',
+    categoryName: 'คณะกรรมการบริหารสถานศึกษา',
+    committeeRole: 'กรรมการ',
+    orderNumber: '๕',
+    collegePosition: 'ผู้ทรงคุณวุฒิ',
+    department: '',
+    avatarUrl: '',
+    phone: '',
+    email: '',
+    duties: '',
+    displayOrder: 5,
+    isActive: true,
+  },
+  {
+    id: 'board-06',
+    name: 'นางสมัย สิงห์สำราญ',
+    categoryId: 'board',
+    categoryName: 'คณะกรรมการบริหารสถานศึกษา',
+    committeeRole: 'กรรมการ',
+    orderNumber: '๖',
+    collegePosition: 'ผู้แทนผู้ปกครอง',
+    department: '',
+    avatarUrl: '',
+    phone: '',
+    email: '',
+    duties: '',
+    displayOrder: 6,
+    isActive: true,
+  },
+  {
+    id: 'board-07',
+    name: 'นายยงยุทธ ชูยลา',
+    categoryId: 'board',
+    categoryName: 'คณะกรรมการบริหารสถานศึกษา',
+    committeeRole: 'กรรมการและเลขานุการ',
+    orderNumber: '๗',
+    collegePosition: 'ผู้แทนครู',
+    department: '',
+    avatarUrl: '',
+    phone: '',
+    email: '',
+    duties: '',
+    displayOrder: 7,
+    isActive: true,
+  },
+];
+
+export const DEFAULT_COMMITTEE_MEMBERS: CommitteeMember[] = [
+  ...OFFICIAL_BOARD_MEMBERS,
+  ...DEMO_COMMITTEE_MEMBERS,
+];
 
 const STORAGE_MEMBERS_KEY = 'pbac_committee_members_v2';
 const LEGACY_STORAGE_MEMBERS_KEY = 'pbac_committee_members';
 const STORAGE_CATEGORIES_KEY = 'pbac_committee_categories_v2';
 const LEGACY_STORAGE_CATEGORIES_KEY = 'pbac_committee_categories';
 const FACULTY_CATEGORY_MIGRATED_KEY = 'pbac_committee_faculty_category_migrated_v1';
+const BOARD_CATEGORY_MIGRATED_KEY = 'pbac_committee_board_category_migrated_v1';
+const OFFICIAL_BOARD_MIGRATED_KEY = 'pbac_committee_official_board_migrated_v1';
 const EVENT_NAME = 'pbac-committees-updated';
 
 export const committeeService = {
@@ -290,6 +421,14 @@ export const committeeService = {
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          if (!localStorage.getItem(BOARD_CATEGORY_MIGRATED_KEY)) {
+            const board = DEFAULT_COMMITTEE_CATEGORIES.find(c => c.id === 'board');
+            if (board && !parsed.some((c: CommitteeCategory) => c.id === 'board')) {
+              parsed.unshift(board);
+              localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(parsed));
+            }
+            localStorage.setItem(BOARD_CATEGORY_MIGRATED_KEY, '1');
+          }
           if (!localStorage.getItem(FACULTY_CATEGORY_MIGRATED_KEY)) {
             const faculty = DEFAULT_COMMITTEE_CATEGORIES.find(c => c.id === 'faculty');
             if (faculty && !parsed.some((c: CommitteeCategory) => c.id === 'faculty')) {
@@ -303,6 +442,7 @@ export const committeeService = {
       }
       localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(DEFAULT_COMMITTEE_CATEGORIES));
       localStorage.setItem(FACULTY_CATEGORY_MIGRATED_KEY, '1');
+      localStorage.setItem(BOARD_CATEGORY_MIGRATED_KEY, '1');
       return DEFAULT_COMMITTEE_CATEGORIES;
     } catch (err) {
       console.error('Error loading committee categories:', err);
@@ -383,7 +523,20 @@ export const committeeService = {
       if (stored !== null) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          return parsed.map((m: CommitteeMember) => {
+          let migrated = parsed as CommitteeMember[];
+          if (!localStorage.getItem(OFFICIAL_BOARD_MIGRATED_KEY)) {
+            const existingIds = new Set(migrated.map(m => m.id));
+            const existingNames = new Set(migrated.map(m => m.name));
+            const missingBoard = OFFICIAL_BOARD_MEMBERS.filter(
+              m => !existingIds.has(m.id) && !existingNames.has(m.name)
+            );
+            if (missingBoard.length > 0) {
+              migrated = [...missingBoard, ...migrated];
+              localStorage.setItem(STORAGE_MEMBERS_KEY, JSON.stringify(migrated));
+            }
+            localStorage.setItem(OFFICIAL_BOARD_MIGRATED_KEY, '1');
+          }
+          return migrated.map((m: CommitteeMember) => {
             if (m.avatarUrl && m.avatarUrl.includes('unsplash.com')) {
               return { ...m, avatarUrl: undefined };
             }
@@ -391,8 +544,9 @@ export const committeeService = {
           });
         }
       }
-      // ยังไม่เคยบันทึกข้อมูลในเบราว์เซอร์นี้ → แสดงข้อมูลตัวอย่าง (DEMO) เพื่อสาธิตการทำงาน
-      return DEMO_COMMITTEE_MEMBERS.map(m => ({ ...m }));
+      // ยังไม่เคยบันทึกข้อมูลในเบราว์เซอร์นี้ → แสดงคณะกรรมการบริหารสถานศึกษา (ข้อมูลจริง) และข้อมูลตัวอย่าง (DEMO)
+      localStorage.setItem(OFFICIAL_BOARD_MIGRATED_KEY, '1');
+      return DEFAULT_COMMITTEE_MEMBERS.map(m => ({ ...m }));
     } catch (err) {
       console.error('Error loading committee members:', err);
       return [];
@@ -489,18 +643,20 @@ export const committeeService = {
   },
 
   /**
-   * ล้างรายชื่อที่แก้ไขไว้ และคืนค่าหมวดหมู่/ข้อมูลตัวอย่างเริ่มต้น (DEMO)
+   * ล้างรายชื่อที่แก้ไขไว้ และคืนค่าหมวดหมู่/ข้อมูลเริ่มต้น (คณะกรรมการบริหารสถานศึกษา + ข้อมูลตัวอย่าง DEMO)
    */
   resetToOfficialDecree(): { categories: CommitteeCategory[]; members: CommitteeMember[] } {
     localStorage.setItem(STORAGE_CATEGORIES_KEY, JSON.stringify(DEFAULT_COMMITTEE_CATEGORIES));
     localStorage.setItem(FACULTY_CATEGORY_MIGRATED_KEY, '1');
+    localStorage.setItem(BOARD_CATEGORY_MIGRATED_KEY, '1');
+    localStorage.setItem(OFFICIAL_BOARD_MIGRATED_KEY, '1');
     localStorage.removeItem(LEGACY_STORAGE_CATEGORIES_KEY);
     localStorage.removeItem(STORAGE_MEMBERS_KEY);
     localStorage.removeItem(LEGACY_STORAGE_MEMBERS_KEY);
     window.dispatchEvent(new Event(EVENT_NAME));
     return {
       categories: DEFAULT_COMMITTEE_CATEGORIES,
-      members: DEMO_COMMITTEE_MEMBERS.map(m => ({ ...m }))
+      members: DEFAULT_COMMITTEE_MEMBERS.map(m => ({ ...m }))
     };
   },
 

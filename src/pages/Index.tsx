@@ -37,6 +37,10 @@ import Footer from '@/components/Footer';
 import BackToTop from '@/components/BackToTop';
 import MessengerButton from '@/components/MessengerButton';
 import logo from '@/assets/logo.png';
+import automotiveImg from '@/assets/programs/automotive.jpg';
+import electronicsImg from '@/assets/programs/electronics.jpg';
+import digitalBusinessImg from '@/assets/programs/digital-business.jpg';
+import hospitalServiceImg from '@/assets/programs/hospital-service.jpg';
 import HeroCarousel from '@/components/HeroCarousel';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useVideoAutoplay } from '@/hooks/useVideoAutoplay';
@@ -241,15 +245,15 @@ const Index = () => {
   ];
 
   const coursesList = lang === 'th' ? [
-    { id: 'automotive', icon: 'fa-solid fa-wrench', level: 'ปวช. / ปวส.', title: 'ช่างยนต์', desc: 'มุ่งเน้นการปฏิบัติงานเครื่องยนต์ดีเซลและเบนซิน เทคโนโลยียานยนต์ทันสมัยและการบำรุงรักษาขั้นสูง' },
-    { id: 'electronics', icon: 'fa-solid fa-microchip', level: 'ปวช. / ปวส.', title: 'ช่างอิเล็กทรอนิกส์', desc: 'เรียนรู้ระบบวงจรอิเล็กทรอนิกส์ คอมพิวเตอร์ สมาร์ทดีไวซ์ และเทคโนโลยี IoT (Internet of Things)' },
-    { id: 'digital-business', icon: 'fa-solid fa-laptop-code', level: 'ปวช. / ปวส.', title: 'เทคโนโลยีธุรกิจดิจิทัล', desc: 'พัฒนาทักษะการทำธุรกิจออนไลน์ อีคอมเมิร์ซ กราฟิกดีไซน์ มัลติมีเดีย และงานสารสนเทศครบวงจร' },
-    { id: 'hospital-service', icon: 'fa-solid fa-user-nurse', level: 'ปวช. / ปวส.', title: 'การจัดการงานบริการโรงพยาบาล', desc: 'เน้นงานสารบรรณโรงพยาบาล บริการเวชระเบียน และการจัดการบริการทางสุขภาพอย่างมืออาชีพ' }
+    { id: 'automotive', image: automotiveImg, level: 'ปวช. / ปวส.', title: 'ช่างยนต์', desc: 'ปฏิบัติงานเครื่องยนต์ดีเซลและเบนซิน เทคโนโลยียานยนต์ทันสมัยและการบำรุงรักษา' },
+    { id: 'electronics', image: electronicsImg, level: 'ปวช. / ปวส.', title: 'ช่างอิเล็กทรอนิกส์', desc: 'ระบบวงจรอิเล็กทรอนิกส์ คอมพิวเตอร์ สมาร์ทดีไวซ์ และเทคโนโลยี IoT' },
+    { id: 'digital-business', image: digitalBusinessImg, level: 'ปวช. / ปวส.', title: 'เทคโนโลยีธุรกิจดิจิทัล', desc: 'ธุรกิจออนไลน์ อีคอมเมิร์ซ กราฟิกดีไซน์ มัลติมีเดีย และงานสารสนเทศ' },
+    { id: 'hospital-service', image: hospitalServiceImg, level: 'ปวช. / ปวส.', title: 'การจัดการงานบริการโรงพยาบาล', desc: 'งานสารบรรณโรงพยาบาล บริการเวชระเบียน และการจัดการบริการทางสุขภาพ' }
   ] : [
-    { id: 'automotive', icon: 'fa-solid fa-wrench', level: 'Voc. Cert / Diploma', title: 'Automotive Technology', desc: 'Focus on diesel and gasoline engines, modern automotive technologies, and advanced maintenance.' },
-    { id: 'electronics', icon: 'fa-solid fa-microchip', level: 'Voc. Cert / Diploma', title: 'Electronics Technology', desc: 'Study electronic circuits, computer networks, smart devices, and IoT (Internet of Things) integration.' },
-    { id: 'digital-business', icon: 'fa-solid fa-laptop-code', level: 'Voc. Cert / Diploma', title: 'Digital Business Technology', desc: 'Build skills in online business, e-commerce, graphic design, multimedia, and complete IT management.' },
-    { id: 'hospital-service', icon: 'fa-solid fa-user-nurse', level: 'Voc. Cert / Diploma', title: 'Hospital Services Management', desc: 'Focus on hospital administration, medical records, and professional healthcare service systems.' }
+    { id: 'automotive', image: automotiveImg, level: 'Voc. Cert / Diploma', title: 'Automotive Technology', desc: 'Diesel and gasoline engines, modern automotive systems, and maintenance.' },
+    { id: 'electronics', image: electronicsImg, level: 'Voc. Cert / Diploma', title: 'Electronics Technology', desc: 'Electronic circuits, smart devices, and IoT (Internet of Things) systems.' },
+    { id: 'digital-business', image: digitalBusinessImg, level: 'Voc. Cert / Diploma', title: 'Digital Business Technology', desc: 'Online business, e-commerce, graphic design, and IT management.' },
+    { id: 'hospital-service', image: hospitalServiceImg, level: 'Voc. Cert / Diploma', title: 'Hospital Services Management', desc: 'Hospital administration, medical records, and healthcare service operations.' }
   ];
 
   // ศูนย์รวมบริการและเมนูทุกหน้าในเว็บไซต์เฉพาะมุมมองมือถือ (Mobile All-Pages Directory Hub)
@@ -430,7 +434,7 @@ const Index = () => {
     <div className="min-h-screen bg-transparent text-slate-800 dark:text-slate-100 transition-colors font-sans overflow-x-clip text-left">
       <Header />
 
-      {/* BACKGROUND DECORATIONS (Subtle navy glow keeping the original P-BAC deep blue theme) */}
+      {/* BACKGROUND DECORATIONS (Original P-BAC deep navy blue tone — no floating particles) */}
       <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden" aria-hidden="true">
         <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-[#0f1c3f]/30 via-transparent to-transparent" />
         <div className="absolute top-[10%] left-[8%] w-[450px] h-[450px] rounded-full bg-[radial-gradient(circle,rgba(30,58,138,0.14)_0%,transparent_70%)] pointer-events-none" />
@@ -685,14 +689,11 @@ const Index = () => {
 
               {/* 4. COURSE LIST SECTION */}
               <section id="courses" className="scroll-mt-28 md:scroll-mt-32 space-y-4 md:space-y-6 pt-4 text-left">
-                <div className="flex items-center justify-between gap-3 border-b border-slate-300 dark:border-slate-800 pb-3">
-                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-                    <span className="w-1.5 sm:w-3.5 h-6 bg-[#8b0000] dark:bg-[#EAB308] rounded-full shrink-0" />
-                    <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white font-display leading-tight">
-                      <span className="sm:hidden">{lang === 'th' ? 'หลักสูตรที่เปิดสอน' : 'Study Programs'}</span>
-                      <span className="hidden sm:inline">{lang === 'th' ? 'หลักสูตรวิชาที่เปิดสอน' : 'Vocational Study Programs'}</span>
-                    </h2>
-                  </div>
+                <div className="flex items-center justify-between gap-3 border-b border-slate-300 dark:border-white/10 pb-3">
+                  <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white font-display leading-tight">
+                    <span className="sm:hidden">{lang === 'th' ? 'หลักสูตรที่เปิดสอน' : 'Study Programs'}</span>
+                    <span className="hidden sm:inline">{lang === 'th' ? 'หลักสูตรวิชาที่เปิดสอน' : 'Vocational Study Programs'}</span>
+                  </h2>
                   <Link
                     to="/courses"
                     className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#8b0000]/20 dark:border-[#FFD166]/30 bg-[#8b0000]/5 dark:bg-[#FFD166]/10 px-2.5 py-1.5 text-[11px] sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-sm font-extrabold text-[#8b0000] dark:text-[#FFD166] hover:underline"
@@ -701,28 +702,41 @@ const Index = () => {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+                {/* Editorial Image Cards (Full-bleed photography + gradient overlay) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                   {coursesList.map((course, i) => (
                     <Link
                       key={i}
                       to={`/courses#${course.id}`}
-                      onMouseMove={handleMouseMove}
-                      className="glass-surface-subtle rounded-2xl p-3.5 sm:p-6 hover:border-white/25 hover:shadow-xl md:hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-200 flex flex-col sm:flex-row gap-2.5 sm:gap-4 spotlight-card text-left group"
+                      className="group relative block aspect-[16/10] sm:aspect-[16/11] w-full overflow-hidden rounded-2xl border border-white/10 shadow-lg text-left"
                     >
-                      <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl bg-amber-50 dark:bg-amber-950/20 text-[#8b0000] dark:text-[#FFD166] flex items-center justify-center flex-shrink-0 text-lg sm:text-2xl relative z-10 transition-all duration-300 md:group-hover:scale-110 md:group-hover:rotate-3 group-hover:shadow-md group-hover:shadow-amber-500/10">
-                        <i className={course.icon} />
-                      </div>
-                      <div className="min-w-0 space-y-1 relative z-10">
-                        <span className="inline-block text-[9px] sm:text-[10px] font-extrabold text-[#8b0000] dark:text-[#FFD166] bg-[#F29F24]/10 px-2 py-0.5 sm:py-1 rounded-md">
-                          {course.level}
-                        </span>
-                        <h3 className="font-extrabold text-[13px] leading-snug sm:text-lg text-slate-900 dark:text-white pt-1">
-                          {course.title}
-                        </h3>
-                        <p className="hidden sm:block text-sm text-slate-550 dark:text-slate-400 leading-relaxed">{course.desc}</p>
-                        <span className="inline-flex items-center gap-1 pt-0.5 text-[10px] font-bold text-[#8b0000] dark:text-[#FFD166] sm:hidden">
-                          {lang === 'th' ? 'ดูรายละเอียด' : 'View details'}
-                          <ArrowUpRight size={11} />
+                      <img
+                        src={course.image}
+                        alt={course.title}
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                      />
+                      {/* Bottom-to-top dark gradient overlay for crisp text legibility */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+
+                      {/* Top-left semi-transparent pill badge */}
+                      <span className="absolute top-3.5 left-3.5 z-10 inline-flex items-center rounded-full bg-black/50 backdrop-blur-sm border border-white/20 px-3 py-1 text-[11px] font-semibold text-white">
+                        {course.level}
+                      </span>
+
+                      {/* Bottom editorial text + hover CTA */}
+                      <div className="absolute inset-x-0 bottom-0 z-10 p-4 sm:p-5 flex items-end justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <h3 className="text-lg sm:text-xl font-extrabold text-white leading-snug font-display">
+                            {course.title}
+                          </h3>
+                          <p className="text-xs sm:text-[13px] text-slate-200/90 leading-relaxed line-clamp-2 max-w-[92%]">
+                            {course.desc}
+                          </p>
+                        </div>
+
+                        <span className="shrink-0 whitespace-nowrap text-xs font-bold text-amber-300 opacity-90 sm:opacity-0 sm:translate-x-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0">
+                          {lang === 'th' ? 'ดูหลักสูตร →' : 'View →'}
                         </span>
                       </div>
                     </Link>

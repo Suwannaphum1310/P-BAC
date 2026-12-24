@@ -58,7 +58,7 @@ const FindTeachers = () => {
   const [categories, setCategories] = useState<CommitteeCategory[]>([]);
   const [members, setMembers] = useState<CommitteeMember[]>([]);
   const [filteredMembers, setFilteredMembers] = useState<CommitteeMember[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('faculty'); // Default to "คณาจารย์ผู้สอน"
+  const [selectedCategory, setSelectedCategory] = useState<string>('board'); // Default to the institutional board of directors
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -88,14 +88,11 @@ const FindTeachers = () => {
 
   // If the selected category is deleted (or missing), fall back to the first available category.
   useEffect(() => {
-    if (categories.length === 0) {
-      if (selectedCategory !== 'all') setSelectedCategory('all');
-      return;
-    }
+    if (loading || categories.length === 0) return;
     if (selectedCategory !== 'all' && !categories.some(c => c.id === selectedCategory)) {
       setSelectedCategory(categories[0].id);
     }
-  }, [categories, selectedCategory]);
+  }, [categories, selectedCategory, loading]);
 
   // Filter members based on selected category & search
   const applyFilters = useCallback(() => {
@@ -129,11 +126,12 @@ const FindTeachers = () => {
 
   // Current active category object
   const currentCategory = categories.find(c => c.id === selectedCategory);
+  const filteredHasDemo = filteredMembers.some(m => m.isDemo);
 
   const pageTitle = lang === 'th' ? 'ทำเนียบคณะกรรมการและคณาจารย์' : 'Executive Committees & Faculty Directory';
   const pageSubtitle = lang === 'th'
-    ? 'ทำเนียบโครงสร้างคณะกรรมการการดำเนินงานและบุคลากรทางการศึกษา วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต'
-    : 'Official organizational committee structure and faculty directory of Phuwiang Bundit Technological College.';
+    ? 'ทำเนียบคณะกรรมการบริหารสถานศึกษาและคณาจารย์ วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต'
+    : 'Institutional Board of Directors and faculty directory of Phuwiang Bundit Technological College.';
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-300">
@@ -190,13 +188,17 @@ const FindTeachers = () => {
                     ? (lang === 'th'
                         ? 'ยังไม่มีข้อมูลคณะกรรมการ/คณาจารย์ — อยู่ระหว่างรวบรวมข้อมูลจากวิทยาลัย'
                         : 'No personnel data yet — awaiting verified college records')
-                    : members.some(m => m.isDemo)
+                    : filteredHasDemo
                       ? (lang === 'th'
-                          ? 'ข้อมูลตัวอย่าง (DEMO) เพื่อสาธิตการทำงานของระบบ — ไม่ใช่ข้อมูลบุคลากรจริงของวิทยาลัย'
-                          : 'DEMO data for system demonstration only — not official college personnel records')
-                      : (lang === 'th'
-                          ? 'ทำเนียบคณะกรรมการและคณาจารย์ วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต'
-                          : 'Executive & Faculty Directory — Phuwiang Bundit Technological College')}
+                          ? 'รายชื่อที่ติดป้าย DEMO เป็นข้อมูลตัวอย่างเพื่อสาธิตการทำงานของระบบ — ไม่ใช่ข้อมูลบุคลากรจริงของวิทยาลัย'
+                          : 'Records marked DEMO are for system demonstration only — not official college personnel records')
+                      : selectedCategory === 'board'
+                        ? (lang === 'th'
+                            ? 'คณะกรรมการบริหารสถานศึกษาชุดปัจจุบัน ตามเอกสารข้อมูลพื้นฐาน หน้า 9'
+                            : 'Current Institutional Board of Directors — Basic Information Document, page 9')
+                        : (lang === 'th'
+                            ? 'ทำเนียบคณะกรรมการและคณาจารย์ วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต'
+                            : 'Executive & Faculty Directory — Phuwiang Bundit Technological College')}
                 </span>
               </div>
             </div>
@@ -343,12 +345,12 @@ const FindTeachers = () => {
       {/* ═══════════════ COMMITTEE MEMBERS GRID ═══════════════ */}
       <section className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pb-24">
         {/* Demo data notice */}
-        {!loading && members.some(m => m.isDemo) && (
+        {!loading && filteredMembers.some(m => m.isDemo) && (
           <div className="mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
             <strong>{lang === 'th' ? 'ข้อมูลตัวอย่าง (DEMO):' : 'DEMO data:'}</strong>{' '}
             {lang === 'th'
-              ? 'รายชื่อในหน้านี้ใช้เพื่อสาธิตการทำงานของระบบเท่านั้น ไม่ใช่ข้อมูลบุคลากรจริงของวิทยาลัย และไม่ถูกนำไปอ้างอิงในรายงานฉบับทางการ'
-              : 'The names shown here are for system demonstration only, not official college personnel records.'}
+              ? 'รายชื่อที่ติดป้าย DEMO ในหน้านี้ใช้เพื่อสาธิตการทำงานของระบบเท่านั้น ไม่ใช่ข้อมูลบุคลากรจริงของวิทยาลัย และไม่ถูกนำไปอ้างอิงในรายงานฉบับทางการ'
+              : 'Records marked DEMO on this page are for system demonstration only, not official college personnel records.'}
           </div>
         )}
 
