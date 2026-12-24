@@ -72,7 +72,18 @@
 - ภาพหน้าจอ desktop ของ `/teachers` (hero, แถบหมวดหมู่, ส่วนหัวหมวดกรรมการ, การ์ดกรรมการชุดจริง) และ `/about` (ส่วนตารางคณะกรรมการบริหารสถานศึกษา) แสดงผลปกติ ไม่มีข้อความไทยเพี้ยนหรือโครงร่างเสีย; ข้อความหมายเหตุที่มาและข้อมูลบางส่วนแสดงครบ
 - ภาพหน้าจอ desktop ของหน้าแรกยืนยันว่าการ์ดรูปภาพหลักสูตรทั้ง 4 แสดงรูปและข้อความทับได้อ่านชัด
 
-## 4. งานที่ยังติดอยู่ / ข้อควรยืนยันก่อนเผยแพร่
+## 4. การตรวจสอบบน Production หลัง deploy (24 ธันวาคม 2569)
+
+- Push commit `d524d79` ไปที่ `main` สำเร็จ; GitHub Actions workflow **Deploy web app to GitHub Pages** run `51533811845` (head `d524d792f88231491b22b21bc40d0941e368a124`) สำเร็จ (`conclusion: success`) เมื่อเวลา `2026-12-24T07:15:14Z` (14:15 น. เวลาไทย)
+- ตรวจ HTTP ตรงบน `https://suwannaphum1310.github.io/P-BAC/`: `/`, `/about/`, `/teachers/`, `/privacy-policy/`, `/terms-of-use/`, `/sitemap/` ตอบ **200**; รูปหลักสูตรทั้ง 4 มีไฟล์จริงบน production (`automotive-CKOdZyfe.jpg` 648,651 bytes, `electronics-a5bnVPpo.jpg` 675,307 bytes, `digital-business-Cnh9Nhif.jpg` 671,218 bytes, `hospital-service-CK8rOTH9.jpg` 592,380 bytes) และ entry bundle `assets/index-CWIxmPk8.js` ตอบ 200 (978,629 bytes; hash ต่างจาก local build ปกติเพราะ workflow build ด้วย `VITE_BASE_PATH=/P-BAC/`)
+- ตรวจด้วยเบราว์เซอร์บน production หลังล้าง service worker/cache เดิมของแท็บทดสอบ (1 registration, 3 caches — ก่อนล้างพบ PWA เดิมเสิร์ฟบันเดิลเก่าจาก cache; หลังล้างโหลด `About-LD6usCE3.js` ใหม่ได้ 200):
+  - `/about/`: พบชื่อกรรมการทั้ง 7 ท่าน, หมายเหตุข้อมูลบางส่วน หน้า 6–8 ครบ, ไม่พบปีเก่า 2557/2564, รูป 8 รูปโหลดครบ ไม่มี broken image, ไม่มี console error และไม่มี Supabase request
+  - `/teachers/`: ค่าเริ่มต้นเป็นคณะกรรมการบริหารสถานศึกษา 7 ท่าน (ไม่มี DEMO), `คณาจารย์ผู้สอน` เป็น 8 รายการ DEMO พร้อมข้อความเตือน, `ทั้งหมด (All)` เป็น 15 รายการพร้อมข้อความเตือน DEMO; ไม่มี console error และไม่มี Supabase request
+  - `/privacy-policy/` และ `/terms-of-use/`: H1 ถูกต้อง แสดงป้าย `ฉบับร่าง 0.1 • ตัวอย่างเพื่อรอการอนุมัติ` และข้อความยังไม่ประกาศใช้; `/sitemap/`: พบแท็ก/คำอธิบาย `ฉบับร่างตัวอย่างเพื่อรอการตรวจสอบและอนุมัติ` ของลิงก์ legal; Footer ทั้ง 3 หน้าชี้ `/P-BAC/privacy-policy`, `/P-BAC/terms-of-use`, `/P-BAC/sitemap`; ไม่เป็น 404, ไม่มี Supabase request และไม่มี console error
+  - `/`: การ์ดหลักสูตรทั้ง 4 โหลดรูปจาก `/P-BAC/assets/...` (1344×756) ครบ ไม่มี broken image; พบชื่อผู้อำนวยการจริงและไม่พบชื่อผู้อำนวยการ DEMO เดิม; พบ console error จาก Supabase HTTP 402 ตามสถานะโปรเจกต์ที่ถูกจำกัดเท่านั้น
+- หมายเหตุ: ผู้ใช้เดิมที่เคยเปิดเว็บอาจยังเห็นหน้าเก่าจาก PWA cache จนกว่า service worker จะอัปเดต/รีเฟรช; ตัว deploy ใหม่ถูกต้องแล้ว
+
+## 5. งานที่ยังติดอยู่ / ข้อควรยืนยันก่อนเผยแพร่
 
 - **Supabase ยังตอบ HTTP 402:** ตรวจพบ request `https://adqfgtizpkonkfpkaquk.supabase.co/auth/v1/settings` ตอบ 402 ระหว่างทดสอบ `/teachers` และ `/` ทำให้ยังทดสอบ auth/ฐานข้อมูล/RLS/การอัปโหลด/`create-teacher`/C4 และ offload สื่อจริงไม่ได้จนกว่าจะถึงรอบรีเซ็ต (~28 ธันวาคม 2569) หรืออัปเกรด Pro
 - **ช่องทางติดต่อทางการยังขัดแย้งกัน:** หน้า `/about` ใช้ชื่อ/ที่อยู่และบล็อกติดต่อเดิมตามเว็บ (`089-552-6658`, `pbac.college@gmail.com`) แต่หน้าต่าง PDPA เดิมใน `/register` ใช้ `p.bac.2024@gmail.com` / `089-4204315` — ต้องให้วิทยาลัยยืนยันก่อนแก้ไขทั้งระบบ และไม่ได้นำเบอร์/อีเมลส่วนตัวจากหน้า 9 มาเผยแพร่
