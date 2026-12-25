@@ -153,8 +153,8 @@ const COURSES_DATA: CourseDetail[] = [
   {
     id: 'hospital-service',
     icon: HeartPulse,
-    nameTh: 'สาขาวิชาการจัดการงานบริการโรงพยาบาลและบริการ',
-    nameEn: 'Hospital Services & Hospitality Management',
+    nameTh: 'สาขาวิชาการจัดการงานบริการสถานพยาบาล',
+    nameEn: 'Hospital Service Management',
     levels: ['ปวช.', 'ปวส.'],
     taglineTh: 'ก้าวสู่อาชีพสายบริการสุขภาพชั้นนำ เวชระเบียน และการประสานงานการแพทย์อย่างมืออาชีพ',
     taglineEn: 'Stepping into leading healthcare service, medical records, and professional patient coordination careers.',
@@ -286,8 +286,8 @@ export const CoursesPage: React.FC = () => {
   useSEO({
     title: lang === 'th' ? 'หลักสูตรที่เปิดสอน (ปวช./ปวส.) | วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)' : 'Programs of Study (Vocational Cert. & Diploma) | P-BAC',
     description: lang === 'th' 
-      ? 'รายละเอียดหลักสูตร ปวช. และ ปวส. สาขาวิชาช่างยนต์ อิเล็กทรอนิกส์ ธุรกิจดิจิทัล และการจัดการงานบริการโรงพยาบาล วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต' 
-      : 'Explore accredited Vocational Certificate and High Diploma programs in Automotive, Electronics, Digital Business, and Hospital Services at P-BAC.'
+      ? 'รายละเอียดหลักสูตร ปวช. และ ปวส. สาขาวิชาช่างยนต์ อิเล็กทรอนิกส์ ธุรกิจดิจิทัล และการจัดการงานบริการสถานพยาบาล วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต' 
+      : 'Explore accredited Vocational Certificate and High Diploma programs in Automotive, Electronics, Digital Business, and Hospital Service Management at P-BAC.'
   });
 
   const filteredCourses = courses.filter((course) => {

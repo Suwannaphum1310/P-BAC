@@ -15,7 +15,36 @@ import {
   ChevronRight
 } from 'lucide-react';
 
-type AboutTab = 'profile' | 'director' | 'philosophy' | 'history' | 'community' | 'structure' | 'curriculum';
+type AboutTab = 'profile' | 'director' | 'philosophy' | 'history' | 'community' | 'structure' | 'data' | 'curriculum';
+
+type MissionEntry = {
+  no: string;
+  title: string;
+  strategies: string[];
+  note?: string;
+};
+
+type OrgUnit = {
+  title: string;
+  units: string[];
+};
+
+type CommunitySection = {
+  title: string;
+  intro?: string;
+  paragraphs: string[];
+  highlights?: { value: string; label: string }[];
+};
+
+type ProgramTableRow =
+  | { kind: 'group'; label: string }
+  | { kind: 'row'; label: string; values: string[] };
+
+type DataTableHeader = {
+  label: string;
+  colSpan?: number;
+  rowSpan?: number;
+};
 
 const AboutPage = () => {
   const { lang } = useLanguage();
@@ -30,7 +59,7 @@ const AboutPage = () => {
       : 'Institutional background, history, philosophy, vision, missions, leadership, board, and community context of Phuwiang Bundit Technological College (P-BAC), Khon Kaen.',
   });
 
-  // Official institutional facts from the supplied Basic Information Document (pages 6–9)
+  // Official institutional facts from the supplied Basic Information Document (pages 5–11)
   const profileFacts = lang === 'th' ? [
     { label: 'สังกัด', value: 'สำนักงานคณะกรรมการการอาชีวศึกษา กระทรวงศึกษาธิการ' },
     { label: 'ประเภทสถานศึกษา', value: 'โรงเรียนเอกชนในระบบ ประเภทอาชีวศึกษา' },
@@ -91,8 +120,8 @@ const AboutPage = () => {
     },
   ];
 
-  // Missions shown in the supplied document (page 8, partial)
-  const missions = lang === 'th' ? [
+  // Missions shown in the supplied document (pages 5–6; Mission 3 is cropped at the top of page 6)
+  const missions: MissionEntry[] = lang === 'th' ? [
     {
       no: '01',
       title: 'พันธกิจที่ 1 ด้านคุณภาพของผลผลิต',
@@ -109,6 +138,21 @@ const AboutPage = () => {
         'สถานศึกษามีการส่งเสริมการทำงานวิจัย นวัตกรรมและสิ่งประดิษฐ์ที่มีคุณภาพเผยแพร่สู่สาธารณชนและนำไปพัฒนาชุมชน ท้องถิ่นและประเทศ',
         'พัฒนาผู้สอนและบุคลากรของสถานศึกษา ให้มีความสามารถ และประสบการณ์ในวิชาที่สอนปฏิบัติหน้าที่ และพัฒนาตนเองให้ทันต่อเทคโนโลยี',
         'สถานศึกษามีการพัฒนาหลักสูตรให้เหมาะสมกับผู้เรียน สอดคล้องกับเทคโนโลยีอาชีพ และสภาพท้องถิ่น',
+      ]
+    },
+    {
+      no: '03',
+      title: 'พันธกิจที่ 3 (ข้อความต้นเรื่องไม่ปรากฏในเอกสารที่ได้รับ)',
+      strategies: [],
+      note: 'ส่วนต้นของพันธกิจที่ 3 ถูกตัดขาดที่ด้านบนของภาพถ่ายหน้า 6 ปรากฏเพียงข้อความต่อเนื่องบางส่วน “เพื่อให้สังคมไทยเป็นสังคมแห่งภูมิปัญญา และมีการเรียนรู้…” จึงไม่สามารถเรียบเรียงพันธกิจที่ 3 ได้ครบถ้วน'
+    },
+    {
+      no: '04',
+      title: 'พันธกิจที่ 4 ด้านการจัดการภายในสถานศึกษา',
+      strategies: [
+        'ส่งเสริมให้มีการจัดการเรียนรู้ที่หลากหลายเน้นการฝึกปฏิบัติจริง และมีการประเมินผลตามสภาพจริง',
+        'ส่งเสริมให้มีการจัดสภาพแวดล้อม และสิ่งอำนวยความสะดวกที่เอื้อต่อการเรียนรู้และการฝึกปฏิบัติรวมถึงความปลอดภัยของผู้เรียน',
+        'ส่งเสริมให้มีการจัดระบบการประกันคุณภาพภายใน โดยเป็นส่วนหนึ่งของกระบวนการบริหารสถานศึกษา และสามารถรับการประเมินคุณภาพภายนอก เพื่อการนำไปสู่การพัฒนาคุณภาพและมาตรการอาชีวศึกษา',
       ]
     },
   ] : [
@@ -128,6 +172,21 @@ const AboutPage = () => {
         'The institution promotes quality research, innovation, and inventions for public dissemination and application in community, local, and national development.',
         'Develop instructors and institutional personnel to have competence and experience in the subjects they teach and duties they perform, and to keep pace with technology.',
         'The institution develops curricula suited to learners and aligned with vocational technology and local conditions.',
+      ]
+    },
+    {
+      no: '03',
+      title: 'Mission 3 (opening text not visible in the supplied page)',
+      strategies: [],
+      note: 'The beginning of Mission 3 is cropped off at the top of page 6. Only a partial trailing line is visible: “เพื่อให้สังคมไทยเป็นสังคมแห่งภูมิปัญญา และมีการเรียนรู้…” It has not been reconstructed.'
+    },
+    {
+      no: '04',
+      title: 'Mission 4: Internal Management of the Institution',
+      strategies: [
+        'Promote diverse learning management that emphasizes real practice and authentic assessment.',
+        'Promote learning environments and facilities conducive to learning and practice, including learner safety.',
+        'Promote an internal quality assurance system as part of the institutional administration process, able to receive external quality assessment, leading to quality improvement and vocational education measures.',
       ]
     },
   ];
@@ -235,58 +294,208 @@ const AboutPage = () => {
     },
   ];
 
-  // Community context (page 7, partial)
-  const communityFacts = lang === 'th' ? [
+  // Community context (page 7, complete section 2.2)
+  const communitySections: CommunitySection[] = lang === 'th' ? [
     {
-      label: 'ที่ตั้งชุมชน',
-      value: 'วิทยาลัยตั้งอยู่ในเขตเทศบาลตำบลภูเวียง อำเภอภูเวียง จังหวัดขอนแก่น มีการแบ่งออกเป็นหมู่บ้านต่าง ๆ แต่ละหมู่บ้านมีผู้ใหญ่บ้านเป็นตัวแทนหมู่บ้าน'
+      title: '1. สภาพสังคมของชุมชน',
+      intro: 'เช่น สังคม อุตสาหกรรม เกษตรกรรม ศิลปะ วัฒนธรรม ของชุมชน ฯลฯ',
+      paragraphs: [
+        'สภาพสังคมของชุมชนรอบบริเวณวิทยาลัย ตั้งอยู่ในเขตเทศบาลตำบลภูเวียง มีการแบ่งแยกออกเป็นหมู่บ้านต่าง ๆ แต่ละหมู่บ้านมีตัวแทนหมู่บ้าน คือ ผู้ใหญ่บ้าน ประเพณี/วัฒนธรรมท้องถิ่นที่เป็นที่รู้จักและสืบทอดกันมาคือ ประเพณีสงกรานต์ ประเพณีบุญบั้งไฟ ฯลฯ มีประชากรประมาณ 71,000 คน บริเวณใกล้เคียงโดยรอบโรงเรียน ได้แก่ เทศบาลตำบลภูเวียง โรงเรียนอนุบาลศิริเนตร การไฟฟ้าส่วนภูมิภาคสาขาอำเภอภูเวียง บ้านเรือนที่อยู่อาศัย และร้านค้า ส่วนใหญ่นับถือศาสนาพุทธ ประเพณี/ศิลปวัฒนธรรมท้องถิ่นที่เป็นที่รู้จักโดยทั่วไป คือ บุญบั้งไฟ'
+      ],
+      highlights: [
+        { value: '71,000 คน', label: 'ประชากรประมาณ' },
+        { value: 'พุทธ', label: 'ศาสนาที่ประชาชนส่วนใหญ่นับถือ' },
+        { value: 'บุญบั้งไฟ', label: 'ประเพณี/ศิลปวัฒนธรรมท้องถิ่นที่รู้จักโดยทั่วไป' },
+      ]
     },
     {
-      label: 'ประชากร',
-      value: 'ประมาณ 71,000 คน'
+      title: '2. สภาพเศรษฐกิจของชุมชน',
+      intro: 'เช่น ฐานะทางเศรษฐกิจ อาชีพ รายได้ ฯลฯ',
+      paragraphs: [
+        'อาชีพหลักของคนในชุมชน คือ เกษตรกรรม ได้แก่ ทำนา ปลูกอ้อย สวนยางพารา ข้าวโพด ฯลฯ รายได้ขึ้นอยู่กับการทำเกษตรของแต่ละครอบครัว บางครอบครัวมีพื้นที่ทำการเกษตรมาก รายได้แต่ละปีก็มาก บางครอบครัวมีพื้นที่น้อย มีทุนในการทำน้อย รายได้ต่อปีก็น้อย อีกทั้งยังขึ้นอยู่กับผลผลิตการเกษตรในแต่ละปีด้วย'
+      ],
+      highlights: [
+        { value: 'เกษตรกรรม', label: 'อาชีพหลักของคนในชุมชน' },
+        { value: 'ทำนา · ปลูกอ้อย · สวนยางพารา · ข้าวโพด', label: 'การเกษตรที่ปรากฏในเอกสาร' },
+      ]
     },
     {
-      label: 'ประเพณีและวัฒนธรรมท้องถิ่น',
-      value: 'ประเพณีสงกรานต์ ประเพณีบุญบั้งไฟ และประเพณี/ศิลปวัฒนธรรมท้องถิ่นที่เป็นที่รู้จักโดยทั่วไป คือ บุญบั้งไฟ'
-    },
-    {
-      label: 'สถานที่สำคัญใกล้เคียง',
-      value: 'เทศบาลตำบลภูเวียง โรงเรียนอนุบาลศิริเนตร การไฟฟ้าส่วนภูมิภาคสาขาอำเภอภูเวียง บ้านเรือนที่อยู่อาศัย และร้านค้า'
-    },
-    {
-      label: 'ศาสนา',
-      value: 'ประชาชนส่วนใหญ่นับถือศาสนาพุทธ'
-    },
-    {
-      label: 'สภาพสังคมของชุมชน',
-      value: 'ครอบคลุมสังคม อุตสาหกรรม เกษตรกรรม ศิลปะ และวัฒนธรรมของชุมชน ฯลฯ'
+      title: '3. ข้อมูลของผู้ปกครอง',
+      intro: 'เช่น วุฒิการศึกษา อาชีพ เศรษฐกิจ รายได้เฉลี่ยต่อปี ฯลฯ',
+      paragraphs: [
+        'ผู้ปกครองส่วนใหญ่จบการศึกษาระดับประถมศึกษา อาชีพหลัก คือ เกษตรกรรม ส่วนใหญ่นับถือศาสนาพุทธ ฐานะทางเศรษฐกิจ/รายได้โดยเฉลี่ยต่อครอบครัว ต่อปี 40,000 บาท จำนวนคนเฉลี่ยต่อครอบครัว 4 คน'
+      ],
+      highlights: [
+        { value: 'ประถมศึกษา', label: 'วุฒิการศึกษาส่วนใหญ่ของผู้ปกครอง' },
+        { value: '40,000 บาท/ปี', label: 'รายได้เฉลี่ยต่อครอบครัว' },
+        { value: '4 คน', label: 'จำนวนคนเฉลี่ยต่อครอบครัว' },
+      ]
     },
   ] : [
     {
-      label: 'Community Setting',
-      value: 'The college is located within the Thesaban Tambon Phu Wiang area, Phu Wiang District, Khon Kaen Province. The community is divided into villages, each represented by a village headman (phu yai ban).'
+      title: '1. Social Context of the Community',
+      intro: 'e.g., social, industrial, agricultural, artistic, and cultural aspects of the community, etc.',
+      paragraphs: [
+        'The community around the college lies within Thesaban Tambon Phu Wiang and is divided into villages, each represented by a village headman (phu yai ban). Local traditions and culture known and passed down in the area include Songkran and Bun Bang Fai, among others. The population is approximately 71,000 people. Nearby places around the school include Thesaban Tambon Phu Wiang, Anuban Sirinet School, the Provincial Electricity Authority Phu Wiang District Branch, residential housing, and shops. Most residents are Buddhist; Bun Bang Fai is the local tradition and cultural practice widely known in the area.'
+      ],
+      highlights: [
+        { value: '71,000', label: 'Approximate population' },
+        { value: 'Buddhist', label: 'Religion of most residents' },
+        { value: 'Bun Bang Fai', label: 'Widely known local tradition and culture' },
+      ]
     },
     {
-      label: 'Population',
-      value: 'Approximately 71,000 people'
+      title: '2. Economic Context of the Community',
+      intro: 'e.g., economic status, occupation, income, etc.',
+      paragraphs: [
+        'The main occupation of people in the community is agriculture, including rice farming, sugarcane, rubber plantations, corn, etc. Income depends on each family’s farming: some families have larger agricultural land and earn more each year, while some have less land and limited capital and earn less each year. Annual income also depends on each year’s agricultural output.'
+      ],
+      highlights: [
+        { value: 'Agriculture', label: 'Main occupation in the community' },
+        { value: 'Rice · Sugarcane · Rubber · Corn', label: 'Farming named in the document' },
+      ]
     },
     {
-      label: 'Local Traditions and Culture',
-      value: 'Songkran and Bun Bang Fai traditions; Bun Bang Fai is the local tradition and cultural practice widely known in the area.'
-    },
-    {
-      label: 'Nearby Landmarks',
-      value: 'Thesaban Tambon Phu Wiang, Anuban Sirinet School, the Provincial Electricity Authority Phu Wiang District Branch, residential housing, and shops.'
-    },
-    {
-      label: 'Religion',
-      value: 'Most residents are Buddhist.'
-    },
-    {
-      label: 'Community Society',
-      value: 'Includes social, industrial, agricultural, artistic, and cultural aspects of the community, among others.'
+      title: '3. Information about Guardians',
+      intro: 'e.g., educational qualification, occupation, economic status, average annual income, etc.',
+      paragraphs: [
+        'Most guardians completed primary education, work mainly in agriculture, and are Buddhist. Average household economic status/income is 40,000 baht per year, and the average household size is 4 people.'
+      ],
+      highlights: [
+        { value: 'Primary education', label: 'Most common guardian education level' },
+        { value: '40,000 baht/year', label: 'Average household income' },
+        { value: '4 people', label: 'Average household size' },
+      ]
     },
   ];
+
+  // 3.1 Organization structure (page 8) — four deputy directors and their work units
+  const orgUnits: OrgUnit[] = lang === 'th' ? [
+    {
+      title: 'รองผู้อำนวยการฝ่ายบริหารทรัพยากร',
+      units: ['งานบริหารงานทั่วไป', 'งานบุคลากร', 'งานการเงิน', 'งานการบัญชี', 'งานพัสดุ', 'งานอาคารสถานที่', 'งานทะเบียน', 'งานประชาสัมพันธ์']
+    },
+    {
+      title: 'รองผู้อำนวยการฝ่ายแผนงานและความร่วมมือ',
+      units: ['งานวางแผนและงบประมาณ', 'งานศูนย์ข้อมูลสารสนเทศ', 'งานความร่วมมือ', 'งานวิจัยพัฒนานวัตกรรมและสิ่งประดิษฐ์', 'งานประกันคุณภาพและมาตรฐานการศึกษา', 'งานส่งเสริมผลิตภัณฑ์การค้า และประกอบธุรกิจ']
+    },
+    {
+      title: 'รองผู้อำนวยการฝ่ายพัฒนากิจการนักเรียนนักศึกษา',
+      units: ['งานกิจการนักเรียนนักศึกษา', 'งานครูที่ปรึกษา', 'งานปกครอง', 'งานแนะแนวและสวัสดิการ', 'งานสวัสดิการนักเรียนนักศึกษา', 'งานโครงการพิเศษและการบริการ']
+    },
+    {
+      title: 'รองผู้อำนวยการฝ่ายวิชาการ และงานทะเบียน',
+      units: ['งานพัฒนาหลักสูตรการเรียนการสอน', 'งานวัดและประเมินผล', 'งานวิทยบริการและห้องสมุด', 'งานอาชีวศึกษาระบบทวิภาคี', 'งานสื่อการเรียนการสอน', 'หัวหน้าสาขาคอมพิวเตอร์', 'หัวหน้าสาขาวิชาการบัญชี', 'หัวหน้าสาขาวิชาช่างยนต์', 'หัวหน้าสาขาวิชา ช่างอิเล็กทรอนิกส์']
+    },
+  ] : [
+    {
+      title: 'Deputy Director for Resource Administration',
+      units: ['General Administration', 'Personnel', 'Finance', 'Accounting', 'Supplies and Procurement', 'Buildings and Grounds', 'Registration', 'Public Relations']
+    },
+    {
+      title: 'Deputy Director for Planning and Cooperation',
+      units: ['Planning and Budgeting', 'Information Center', 'Cooperation', 'Research, Innovation, and Invention Development', 'Quality Assurance and Educational Standards', 'Product Promotion, Trade, and Enterprise']
+    },
+    {
+      title: 'Deputy Director for Student Affairs Development',
+      units: ['Student Affairs', 'Advisor Teachers', 'Discipline', 'Guidance and Welfare', 'Student Welfare', 'Special Projects and Services']
+    },
+    {
+      title: 'Deputy Director for Academic Affairs and Registration',
+      units: ['Curriculum and Instruction Development', 'Measurement and Evaluation', 'Academic Resources and Library', 'Dual Vocational Education', 'Instructional Media', 'Head of Computer Department', 'Head of Accounting Department', 'Head of Automotive Department', 'Head of Electronics Department']
+    },
+  ];
+
+  // 3.3 Staff summary (page 10, as of 10 June B.E. 2568)
+  const staffHeaderTop: DataTableHeader[] = lang === 'th' ? [
+    { label: 'ประเภทบุคลากร', rowSpan: 2 },
+    { label: 'จำนวน (คน)', rowSpan: 2 },
+    { label: 'สถานภาพ', colSpan: 2 },
+    { label: 'ใบประกอบวิชาชีพ', colSpan: 2 },
+    { label: 'วุฒิการศึกษา', colSpan: 4 },
+  ] : [
+    { label: 'Personnel Type', rowSpan: 2 },
+    { label: 'Number (people)', rowSpan: 2 },
+    { label: 'Employment Status', colSpan: 2 },
+    { label: 'Professional Licence', colSpan: 2 },
+    { label: 'Educational Qualification', colSpan: 4 },
+  ];
+  const staffHeaderSub: string[] = lang === 'th'
+    ? ['ครูประจำ', 'ครูพิเศษ', 'มี', 'ไม่มี', 'ปริญญาเอก', 'ปริญญาโท', 'ปริญญาตรี', 'ต่ำกว่าปริญญาตรี']
+    : ['Regular teachers', 'Special teachers', 'Holds', 'Does not hold', 'Doctorate', "Master's degree", "Bachelor's degree", "Below bachelor's degree"];
+  const staffRows: { label: string; values: string[]; isTotal?: boolean }[] = lang === 'th' ? [
+    { label: 'ผู้รับใบอนุญาต / ผู้อำนวยการ', values: ['1', '1', '-', '1', '-', '-', '1', '-', '-'] },
+    { label: 'ผู้จัดการ', values: ['1', '1', '-', '1', '-', '1', '-', '-', '-'] },
+    { label: 'ครู', values: ['11', '11', '-', '5', '6', '-', '-', '11', '-'] },
+    { label: 'บุคลากรทางการศึกษา', values: ['-', '-', '-', '-', '-', '-', '-', '-', '-'] },
+    { label: 'บุคลากรสนับสนุน', values: ['-', '-', '-', '-', '-', '-', '-', '-', '-'] },
+    { label: 'รวม', values: ['13', '13', '-', '7', '6', '1', '1', '11', '-'], isTotal: true },
+  ] : [
+    { label: 'Licence Holder / Director', values: ['1', '1', '-', '1', '-', '-', '1', '-', '-'] },
+    { label: 'Manager', values: ['1', '1', '-', '1', '-', '1', '-', '-', '-'] },
+    { label: 'Teachers', values: ['11', '11', '-', '5', '6', '-', '-', '11', '-'] },
+    { label: 'Educational Personnel', values: ['-', '-', '-', '-', '-', '-', '-', '-', '-'] },
+    { label: 'Support Personnel', values: ['-', '-', '-', '-', '-', '-', '-', '-', '-'] },
+    { label: 'Total', values: ['13', '13', '-', '7', '6', '1', '1', '11', '-'], isTotal: true },
+  ];
+  const staffDefinitions: string[] = lang === 'th' ? [
+    'ครู หมายถึง ผู้ที่ได้รับการบรรจุให้เป็นครูในสถานศึกษา',
+    'ครูพิเศษ หมายถึง ครูที่มีสัญญาจ้างต่อเนื่องไม่น้อยกว่า 9 เดือน',
+    'บุคลากรทางการศึกษา หมายถึง ผู้ปฏิบัติหน้าที่บรรณารักษ์ งานแนะแนว งานเทคโนโลยีการศึกษา งานทะเบียน วัดผล และงานบริหารงานทั่วไป',
+    'บุคลากรสนับสนุน หมายถึง บุคลากรที่ปฏิบัติหน้าที่ในสถานศึกษา นอกเหนือจากครูและบุคลากรทางการศึกษา',
+  ] : [
+    'Teacher means a person appointed as a teacher at the educational institution.',
+    'Special teacher means a teacher with a continuous employment contract of not less than 9 months.',
+    'Educational personnel means persons performing duties in library services, guidance, educational technology, registration, evaluation, and general administration.',
+    'Support personnel means personnel performing duties at the educational institution other than teachers and educational personnel.',
+  ];
+
+  // 3.4 Teachers by program (pages 10–11)
+  const teacherHeaderTop: DataTableHeader[] = staffHeaderTop.map((header, idx) =>
+    idx === 0
+      ? { ...header, label: lang === 'th' ? 'สาขาวิชา/สาขางาน' : 'Program / Field of Study' }
+      : header
+  );
+  const teacherProgramRows: ProgramTableRow[] = lang === 'th' ? [
+    { kind: 'group', label: 'อุตสาหกรรมสุขภาพและความงาม' },
+    { kind: 'row', label: '- สาขาวิชา การจัดการงานบริการสถานพยาบาล', values: ['3', '3', '-', '-', '3', '-', '-', '3', '-'] },
+    { kind: 'group', label: 'อุตสาหกรรมดิจิทัลและเทคโนโลยีสารสนเทศ' },
+    { kind: 'row', label: '- สาขาวิชา เทคโนโลยีธุรกิจดิจิทัล', values: ['2', '2', '-', '-', '2', '-', '-', '2', '-'] },
+    { kind: 'group', label: 'อุตสาหกรรม' },
+    { kind: 'row', label: '- สาขาวิชา อิเล็กทรอนิกส์', values: ['2', '2', '-', '1', '1', '-', '-', '2', '-'] },
+    { kind: 'row', label: '- สาขาวิชา ช่างยนต์', values: ['3', '3', '-', '3', '-', '-', '-', '3', '-'] },
+  ] : [
+    { kind: 'group', label: 'Health and Beauty Industry' },
+    { kind: 'row', label: '- Program: Hospital Service Management', values: ['3', '3', '-', '-', '3', '-', '-', '3', '-'] },
+    { kind: 'group', label: 'Digital Industry and Information Technology' },
+    { kind: 'row', label: '- Program: Digital Business Technology', values: ['2', '2', '-', '-', '2', '-', '-', '2', '-'] },
+    { kind: 'group', label: 'Industry' },
+    { kind: 'row', label: '- Program: Electronics', values: ['2', '2', '-', '1', '1', '-', '-', '2', '-'] },
+    { kind: 'row', label: '- Program: Automotive', values: ['3', '3', '-', '3', '-', '-', '-', '3', '-'] },
+  ];
+
+  // 3.5 Enrollment plan for academic year B.E. 2568 (page 11)
+  const enrollmentHeaders: string[] = lang === 'th'
+    ? ['ประเภท/สาขาวิชา', 'แผน ปวช.1', 'แผน ปวช.2', 'แผน ปวส.1', 'แผน ปวส.2', 'รวม']
+    : ['Category / Program', 'Plan Voc. Cert. 1', 'Plan Voc. Cert. 2', 'Plan Dip. 1', 'Plan Dip. 2', 'Total'];
+  const enrollmentRows: { label: string; values: string[]; isTotal?: boolean }[] = lang === 'th' ? [
+    { label: 'อุตสาหกรรมสุขภาพและความงาม/ การจัดการงานบริการสถานพยาบาล', values: ['45', '34', '45', '2', '126'] },
+    { label: 'อุตสาหกรรมดิจิทัลและเทคโนโลยีสารสนเทศ/ เทคโนโลยีธุรกิจดิจิทัล', values: ['45', '40', '-', '', '85'] },
+    { label: 'อุตสาหกรรม/ อิเล็กทรอนิกส์', values: ['45', '35', '-', '', '80'] },
+    { label: 'อุตสาหกรรม/ช่างยนต์', values: ['90', '73', '-', '', '163'] },
+    { label: 'รวม', values: ['225', '182', '45', '2', '454'], isTotal: true },
+  ] : [
+    { label: 'Health and Beauty Industry / Hospital Service Management', values: ['45', '34', '45', '2', '126'] },
+    { label: 'Digital Industry and Information Technology / Digital Business Technology', values: ['45', '40', '-', '', '85'] },
+    { label: 'Industry / Electronics', values: ['45', '35', '-', '', '80'] },
+    { label: 'Industry / Automotive', values: ['90', '73', '-', '', '163'] },
+    { label: 'Total', values: ['225', '182', '45', '2', '454'], isTotal: true },
+  ];
+
+  // History excerpt (pages 6–7, section 2.1)
+  const historyExcerpt = lang === 'th'
+    ? 'วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต โดยนางสาวนันทวรรณ คุ้มบัว เป็นผู้ขอรับใบอนุญาตจัดตั้ง และเป็นผู้อำนวยการสถานศึกษา และมี ดร.ณภาภัช ก้องสิริบวรกุล เป็นผู้จัดการโรงเรียน ซึ่งเปิดทำการเรียนการสอน ปีการศึกษา 2567 โรงเรียนจัดตั้งขึ้นตามพระราชบัญญัติโรงเรียนเอกชน พ.ศ. 2550 แก้ไขเพิ่มเติม (ฉบับที่ 2) พ.ศ. 2554 วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต เป็นโรงเรียนเอกชนในระบบ ประเภทอาชีวศึกษา สังกัดสำนักงานคณะกรรมการการอาชีวศึกษา กระทรวงศึกษาธิการ โดยมุ่งมั่นในความต้องการ ให้บริการประชาชนในชุมชนแถบบริเวณตำบลภูเวียง อำเภอภูเวียง จังหวัดขอนแก่น และบริเวณใกล้เคียง เป็นโรงเรียนที่จัดการศึกษาด้านวิชาชีพโดยเฉพาะ เพื่อให้ผู้สำเร็จการศึกษาสามารถประกอบวิชาชีพ และศึกษาต่อในระดับสูงได้ เปิดสอนระดับประกาศนียบัตรวิชาชีพ (ปวช.) และระดับประกาศนียบัตรวิชาชีพชั้นสูง (ปวส.)'
+    : 'Phuwiang Bundit Technological College was applied for establishment by Ms. Nanthawan Khumbua, who also serves as Director of the educational institution, with Dr. Naphaphat Kongsiriborvonkul as School Manager. It opened for instruction in academic year B.E. 2567. The school was established under the Private School Act B.E. 2550, as amended (No. 2) B.E. 2554. Phuwiang Bundit Technological College is a private in-system vocational school under the Office of the Vocational Education Commission, Ministry of Education. It is committed to serving people in the community around Tambon Phu Wiang, Phu Wiang District, Khon Kaen Province and nearby areas as a school providing vocational education specifically, so that graduates can practice their professions and pursue further study at higher levels. It offers the Vocational Certificate (Voc. Cert.) and High Vocational Certificate (Dip.) levels.';
 
   // Timeline milestones documented in the supplied pages
   const timelineMilestones = lang === 'th' ? [
@@ -298,12 +507,12 @@ const AboutPage = () => {
     {
       year: '1 พฤษภาคม 2567',
       title: 'คณะผู้บริหารเริ่มดำรงตำแหน่ง',
-      desc: 'นางสาวนันทวรรณ คุ้มบัว เป็นผู้รับใบอนุญาตและผู้อำนวยการสถานศึกษา และ ดร. ณภาภัช ก้องสิริบวรกุล เป็นผู้จัดการโรงเรียน'
+      desc: 'นางสาวนันทวรรณ คุ้มบัว เป็นผู้รับใบอนุญาตและผู้อำนวยการสถานศึกษา และ ดร. ณภาภัช ก้องสิริบวรกุล เป็นผู้จัดการโรงเรียน (เอกสารหน้า 9 ระบุวาระการดำรงตำแหน่ง 1 พฤษภาคม 2567–ปัจจุบัน)'
     },
     {
       year: 'ปีการศึกษา 2567',
       title: 'เปิดทำการเรียนการสอน',
-      desc: 'วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต เปิดทำการเรียนการสอนในปีการศึกษา 2567 มุ่งให้บริการประชาชนในชุมชนแถบตำบลภูเวียง อำเภอภูเวียง จังหวัดขอนแก่น และบริเวณใกล้เคียงได้รับการศึกษาวิชาชีพเฉพาะ เพื่อให้ผู้สำเร็จการศึกษาสามารถประกอบวิชาชีพและศึกษาต่อในระดับที่สูงขึ้นได้ เปิดสอนระดับประกาศนียบัตรวิชาชีพ (ปวช.) และประกาศนียบัตรวิชาชีพชั้นสูง (ปวส.)'
+      desc: 'วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต เปิดทำการเรียนการสอนในปีการศึกษา 2567 มุ่งมั่นให้บริการประชาชนในชุมชนแถบบริเวณตำบลภูเวียง อำเภอภูเวียง จังหวัดขอนแก่น และบริเวณใกล้เคียง เป็นโรงเรียนที่จัดการศึกษาด้านวิชาชีพโดยเฉพาะ เพื่อให้ผู้สำเร็จการศึกษาสามารถประกอบวิชาชีพ และศึกษาต่อในระดับสูงได้ เปิดสอนระดับประกาศนียบัตรวิชาชีพ (ปวช.) และระดับประกาศนียบัตรวิชาชีพชั้นสูง (ปวส.)'
     }
   ] : [
     {
@@ -314,12 +523,12 @@ const AboutPage = () => {
     {
       year: '1 May B.E. 2567',
       title: 'College Leadership Took Office',
-      desc: 'นางสาวนันทวรรณ คุ้มบัว serves as license holder and director, and ดร. ณภาภัช ก้องสิริบวรกุล as manager.'
+      desc: 'นางสาวนันทวรรณ คุ้มบัว serves as license holder and director of the educational institution, and ดร. ณภาภัช ก้องสิริบวรกุล as school manager (page 9 gives the term 1 May B.E. 2567–present).'
     },
     {
       year: 'Academic Year B.E. 2567',
       title: 'Instruction Commenced',
-      desc: 'The college opened for instruction in academic year B.E. 2567 to serve residents of Tambon Phu Wiang, Phu Wiang District, Khon Kaen Province and nearby areas through vocational education, enabling graduates to practice their professions and pursue further study. It offers Vocational Certificate (Voc. Cert.) and High Vocational Certificate (Dip.) levels.'
+      desc: 'The college opened for instruction in academic year B.E. 2567, committed to serving people in the community around Tambon Phu Wiang, Phu Wiang District, Khon Kaen Province and nearby areas as a school providing vocational education specifically, enabling graduates to practice their professions and pursue further study at higher levels. It offers Vocational Certificate (Voc. Cert.) and High Vocational Certificate (Dip.) levels.'
     }
   ];
 
@@ -374,6 +583,7 @@ const AboutPage = () => {
               { id: 'history', labelTh: 'ประวัติความเป็นมา', labelEn: 'History' },
               { id: 'community', labelTh: 'บริบทชุมชน', labelEn: 'Community' },
               { id: 'structure', labelTh: 'คณะกรรมการบริหาร', labelEn: 'Board of Directors' },
+              { id: 'data', labelTh: 'บุคลากรและแผนรับนักเรียน', labelEn: 'Staff & Enrollment' },
               { id: 'curriculum', labelTh: 'หลักสูตรที่เปิดสอน', labelEn: 'Curriculum' },
             ].map((tab) => (
               <button
@@ -513,8 +723,8 @@ const AboutPage = () => {
 
             <p className="text-xs text-slate-300/70 leading-relaxed max-w-3xl">
               {lang === 'th'
-                ? 'ข้อมูลคณะผู้บริหารตามเอกสารข้อมูลพื้นฐาน วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (หน้า 9)'
-                : 'Leadership information from the Basic Information Document of Phuwiang Bundit Technological College (page 9).'}
+                ? 'ข้อมูลคณะผู้บริหารตามเอกสารข้อมูลพื้นฐาน วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (หน้า 9) · วาระการดำรงตำแหน่ง 1 พฤษภาคม 2567–ปัจจุบัน'
+                : 'Leadership information from the Basic Information Document of Phuwiang Bundit Technological College (page 9) · Term 1 May B.E. 2567–present.'}
             </p>
 
             <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -562,8 +772,8 @@ const AboutPage = () => {
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 {lang === 'th'
-                  ? 'ปรัชญาวิทยาลัย ตามเอกสารข้อมูลพื้นฐาน (หน้า 8)'
-                  : 'College philosophy as stated in the Basic Information Document (page 8).'}
+                  ? 'ปรัชญาวิทยาลัย ตามเอกสารข้อมูลพื้นฐาน (หน้า 5)'
+                  : 'College philosophy as stated in the Basic Information Document (page 5).'}
               </p>
             </div>
 
@@ -578,8 +788,8 @@ const AboutPage = () => {
               </p>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 {lang === 'th'
-                  ? 'วิสัยทัศน์ ตามเอกสารข้อมูลพื้นฐาน (หน้า 8)'
-                  : 'Vision as stated in the Basic Information Document (page 8).'}
+                  ? 'วิสัยทัศน์ ตามเอกสารข้อมูลพื้นฐาน (หน้า 5)'
+                  : 'Vision as stated in the Basic Information Document (page 5).'}
               </p>
             </div>
 
@@ -603,10 +813,15 @@ const AboutPage = () => {
                   {lang === 'th' ? 'สถานศึกษาอาชีวศึกษาแห่งความสุข' : 'A Happy Vocational Education Institution'}
                 </p>
               </div>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                {lang === 'th'
+                  ? 'อัตลักษณ์และเอกลักษณ์ ตามเอกสารข้อมูลพื้นฐาน (หน้า 6)'
+                  : 'Identity and uniqueness as stated in the Basic Information Document (page 6).'}
+              </p>
             </div>
           </div>
 
-          {/* Missions — documented entries only (page 8 is partial) */}
+          {/* Missions — documented entries only (pages 5–6; Mission 3 is cropped) */}
           <div className="pt-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-slate-300 dark:border-white/15">
               <div>
@@ -614,7 +829,7 @@ const AboutPage = () => {
                   {lang === 'th' ? 'พันธกิจของวิทยาลัย' : 'Institutional Missions'}
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                  {lang === 'th' ? 'พันธกิจที่ปรากฏในเอกสารข้อมูลพื้นฐาน (หน้า 8)' : 'Missions shown in the Basic Information Document (page 8)'}
+                  {lang === 'th' ? 'พันธกิจที่ปรากฏในเอกสารข้อมูลพื้นฐาน (หน้า 5–6)' : 'Missions shown in the Basic Information Document (pages 5–6)'}
                 </p>
               </div>
             </div>
@@ -632,32 +847,33 @@ const AboutPage = () => {
                     <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
                       {m.title}
                     </h4>
-                    <ul className="space-y-2">
-                      {m.strategies.map((strategy, i) => (
-                        <li key={i} className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed flex flex-col gap-0.5">
-                          <span className="text-[11px] font-bold uppercase tracking-wide text-[#8b0000]/80 dark:text-amber-400/80">
-                            {lang === 'th' ? `กลยุทธ์ที่ ${i + 1}` : `Strategy ${i + 1}`}
-                          </span>
-                          <span>{strategy}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {m.strategies.length > 0 && (
+                      <ul className="space-y-2">
+                        {m.strategies.map((strategy, i) => (
+                          <li key={i} className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed flex flex-col gap-0.5">
+                            <span className="text-[11px] font-bold uppercase tracking-wide text-[#8b0000]/80 dark:text-amber-400/80">
+                              {lang === 'th' ? `กลยุทธ์ที่ ${i + 1}` : `Strategy ${i + 1}`}
+                            </span>
+                            <span>{strategy}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {m.note && (
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-3">
+                        {m.note}
+                      </p>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
-
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
-              {lang === 'th'
-                ? 'เอกสารหน้าที่ 8 ที่ได้รับแสดงเฉพาะพันธกิจที่ 1–2 และกลยุทธ์บางส่วน โดยส่วนท้ายของหน้าเอกสารถูกตัดออก จึงยังไม่ครบถ้วนทั้งหมดของพันธกิจวิทยาลัย'
-                : 'The supplied page 8 shows only Missions 1–2 and part of their strategies; the bottom of the page is cut off, so this is not the complete set of institutional missions.'}
-            </p>
           </div>
         </div>
       </section>
 
       {/* ═════════════════════════════════════════════════════════════════
-          SECTION 4: KEY INSTITUTIONAL FACTS — Verified from pages 6–9
+          SECTION 4: KEY INSTITUTIONAL FACTS — Verified from pages 5–11
           ═════════════════════════════════════════════════════════════════ */}
       <section className="py-16 md:py-20 bg-gradient-to-r from-[#26070B] via-[#3A0A11] to-[#26070B] text-white border-y border-white/10">
         <div className="container mx-auto px-4 max-w-6xl">
@@ -666,7 +882,7 @@ const AboutPage = () => {
               {lang === 'th' ? 'ข้อเท็จจริงสำคัญของวิทยาลัย' : 'Key Institutional Facts'}
             </h2>
             <p className="text-xs sm:text-sm text-amber-200/80">
-              {lang === 'th' ? 'ตามเอกสารข้อมูลพื้นฐาน วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (หน้า 6–9)' : 'From the Basic Information Document (pages 6–9)'}
+              {lang === 'th' ? 'ตามเอกสารข้อมูลพื้นฐาน วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (หน้า 5–11)' : 'From the Basic Information Document (pages 5–11)'}
             </p>
           </div>
 
@@ -723,10 +939,19 @@ const AboutPage = () => {
             ))}
           </div>
 
+          <div className="border-l-2 border-amber-400/70 pl-4 space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#8b0000] dark:text-amber-400">
+              {lang === 'th' ? 'ข้อความประวัติความเป็นมา (เอกสารหน้า 6–7)' : 'History text (document pages 6–7)'}
+            </p>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {historyExcerpt}
+            </p>
+          </div>
+
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
             {lang === 'th'
-              ? 'หมายเหตุ: เอกสารหน้าที่ 6 ที่ได้รับไม่ปรากฏวันที่ออกใบอนุญาตจัดตั้งโดยตรง จึงแสดงเฉพาะข้อมูลที่ปรากฏในเอกสาร'
-              : 'Note: The supplied page 6 does not show the date the establishment licence was issued; only details visible in the document are presented.'}
+              ? 'หมายเหตุ: เอกสารหน้า 6–7 กล่าวถึงประวัติความเป็นมาโดยไม่ปรากฏวันที่ออกใบอนุญาตจัดตั้ง จึงไม่ระบุวันที่ดังกล่าว'
+              : 'Note: The history on pages 6–7 does not state the date the establishment licence was issued, so no such date is given.'}
           </p>
         </div>
       </section>
@@ -745,23 +970,44 @@ const AboutPage = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 border-t border-slate-200 dark:border-white/10">
-            {communityFacts.map((item, idx) => (
-              <div key={idx} className="py-5 border-b border-slate-200 dark:border-white/10 space-y-1.5">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-[#8b0000] dark:text-amber-400">
-                  {item.label}
+          <div className="divide-y divide-slate-200 dark:divide-white/10 border-t border-b border-slate-200 dark:border-white/10">
+            {communitySections.map((section, idx) => (
+              <div key={idx} className="py-6 space-y-3">
+                <h3 className="text-sm sm:text-base font-bold text-[#8b0000] dark:text-amber-400">
+                  {section.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                  {item.value}
-                </p>
+                {section.intro && (
+                  <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {section.intro}
+                  </p>
+                )}
+                {section.paragraphs.map((paragraph, pIdx) => (
+                  <p key={pIdx} className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {paragraph}
+                  </p>
+                ))}
+                {section.highlights && (
+                  <div className="flex flex-wrap gap-x-8 gap-y-3 pt-1.5">
+                    {section.highlights.map((highlight, hIdx) => (
+                      <div key={hIdx} className="border-l-2 border-amber-400/70 pl-3">
+                        <div className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                          {highlight.value}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {highlight.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>
 
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
             {lang === 'th'
-              ? 'เอกสารหน้า 7 ที่ได้รับปรากฏเฉพาะส่วนต้นของหัวข้อ "สภาพชุมชน สภาพเศรษฐกิจ สภาพสังคม" โดยรายละเอียดด้านสภาพเศรษฐกิจและส่วนที่เหลือของหน้าถูกตัดออก จึงแสดงเฉพาะข้อมูลที่มองเห็นในเอกสารเท่านั้น'
-              : 'The supplied page 7 shows only the beginning of the section “Community, Economic, and Social Context.” The economic details and the remainder of the page are cut off, so only details visible in the document are presented.'}
+              ? 'ข้อมูลสภาพสังคม สภาพเศรษฐกิจ และข้อมูลของผู้ปกครอง จากเอกสารข้อมูลพื้นฐาน หน้า 7 (หัวข้อ 2.2)'
+              : 'Social, economic, and guardian information from the Basic Information Document, page 7 (section 2.2).'}
           </p>
         </div>
       </section>
@@ -828,6 +1074,12 @@ const AboutPage = () => {
               </div>
             </div>
           </div>
+
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
+            {lang === 'th'
+              ? 'หมายเหตุ: รายละเอียดตราสัญลักษณ์และสีประจำวิทยาลัยเป็นข้อมูลเดิมของเว็บไซต์ ยังไม่พบข้อความยืนยันในเอกสารข้อมูลพื้นฐานหน้า 5–11 ที่ได้รับในครั้งนี้ จึงคงข้อความเดิมไว้และรอการยืนยันจากวิทยาลัย'
+              : 'Note: The seal and official color descriptions are existing website content. No confirming text appears in the supplied Basic Information Document pages 5–11, so they are retained pending confirmation from the college.'}
+          </p>
         </div>
       </section>
 
@@ -843,8 +1095,8 @@ const AboutPage = () => {
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                 {lang === 'th'
-                  ? 'คณะกรรมการบริหารสถานศึกษาชุดปัจจุบัน ตามที่ตราสารจัดตั้งของสถานศึกษากำหนด (เอกสารหน้า 9)'
-                  : 'Current institutional board as specified in the college establishment charter (document page 9).'}
+                  ? 'คณะกรรมการบริหารสถานศึกษาชุดปัจจุบัน ตามที่ตราสารจัดตั้งของสถานศึกษากำหนด (เอกสารหน้า 9 · วาระการดำรงตำแหน่ง 1 พฤษภาคม 2567–ปัจจุบัน)'
+                  : 'Current institutional board as specified in the college establishment charter (document page 9 · term 1 May B.E. 2567–present).'}
               </p>
             </div>
             <Link
@@ -888,6 +1140,234 @@ const AboutPage = () => {
       </section>
 
       {/* ═════════════════════════════════════════════════════════════════
+          SECTION 7B: CURRENT INSTITUTIONAL DATA — pages 8, 10–11
+          ═════════════════════════════════════════════════════════════════ */}
+      <section id="data" className="py-20 md:py-24 scroll-mt-24 bg-white dark:bg-[#0b132b] border-t border-slate-200 dark:border-white/10">
+        <div className="container mx-auto px-4 max-w-6xl text-left space-y-16">
+          <div className="max-w-3xl space-y-1.5">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#8b0000] dark:text-amber-400">
+              {lang === 'th' ? 'ส่วนที่ 3 ข้อมูลปัจจุบันของสถานศึกษา' : 'Part 3: Current Institutional Data'}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display">
+              {lang === 'th' ? 'โครงสร้างการบริหาร จำนวนบุคลากร และแผนการรับนักเรียน นักศึกษา' : 'Governance, Staffing, and Enrollment Plan'}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              {lang === 'th'
+                ? 'ข้อมูลจากเอกสารข้อมูลพื้นฐาน วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (หน้า 8, 10 และ 11)'
+                : 'From the Basic Information Document of Phuwiang Bundit Technological College (pages 8, 10, and 11)'}
+            </p>
+          </div>
+
+          {/* 3.1 Organization structure */}
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white font-display">
+                3.1 {lang === 'th' ? 'แผนภูมิการบริหารของสถานศึกษา' : 'Institutional Administration Chart'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                {lang === 'th'
+                  ? 'ตามเอกสารข้อมูลพื้นฐาน หน้า 8 (แสดงเฉพาะตำแหน่งและหน่วยงาน ไม่มีรายชื่อบุคคลในส่วนนี้)'
+                  : 'Basic Information Document, page 8 (positions and work units only; no individual names appear in this chart)'}
+              </p>
+            </div>
+
+            <div className="border-t border-slate-200 dark:border-white/10 pt-5 space-y-3">
+              <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed">
+                {lang === 'th' ? 'ผู้รับใบอนุญาต → ผู้จัดการ → ผู้อำนวยการ' : 'Licence Holder → Manager → Director'}
+              </p>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                {lang === 'th'
+                  ? 'คณะกรรมการบริหารสถานศึกษาเชื่อมโยงกับผู้อำนวยการ และภายใต้ผู้อำนวยการมีรองผู้อำนวยการ 4 ฝ่าย ดังนี้'
+                  : 'The Institutional Board of Directors is linked to the Director. Four deputy directors report under the Director, as follows.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
+              {orgUnits.map((unit, idx) => (
+                <div key={idx} className="border-t border-slate-200 dark:border-white/10 pt-4 space-y-3">
+                  <h4 className="text-sm font-bold text-[#8b0000] dark:text-amber-400 leading-snug">
+                    {unit.title}
+                  </h4>
+                  <ul className="space-y-1.5">
+                    {unit.units.map((item, itemIdx) => (
+                      <li key={itemIdx} className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed flex gap-2">
+                        <span className="text-amber-500 shrink-0 select-none">–</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 3.3 Staff summary */}
+          <div className="space-y-5">
+            <div>
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white font-display leading-snug">
+                3.3 {lang === 'th' ? 'จำนวนครู / บุคลากรทางการศึกษา / บุคลากรอื่น ๆ' : 'Teachers / Educational Personnel / Other Personnel'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                {lang === 'th'
+                  ? '(ปีที่จัดทำรายงานสำรวจ ณ วันที่ 10 มิถุนายน 2568) — เอกสารหน้า 10'
+                  : '(Survey report as of 10 June B.E. 2568) — document page 10'}
+              </p>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 dark:border-white/10">
+              <table className="w-full min-w-[860px] border-collapse text-xs sm:text-sm">
+                <thead className="bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200">
+                  <tr>
+                    {staffHeaderTop.map((header, idx) => (
+                      <th key={idx} rowSpan={header.rowSpan} colSpan={header.colSpan} className="border border-slate-200 dark:border-white/10 px-3 py-2.5 font-bold text-center align-middle">
+                        {header.label}
+                      </th>
+                    ))}
+                  </tr>
+                  <tr>
+                    {staffHeaderSub.map((label, idx) => (
+                      <th key={idx} className="border border-slate-200 dark:border-white/10 px-2.5 py-2 font-semibold text-center align-middle">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {staffRows.map((row, idx) => (
+                    <tr key={idx} className={row.isTotal ? 'bg-slate-100/80 dark:bg-white/5 font-bold' : 'bg-white dark:bg-transparent'}>
+                      <td className="border border-slate-200 dark:border-white/10 px-3 py-2.5 font-medium text-slate-800 dark:text-slate-200">
+                        {row.label}
+                      </td>
+                      {row.values.map((value, vIdx) => (
+                        <td key={vIdx} className="border border-slate-200 dark:border-white/10 px-2.5 py-2.5 text-center font-mono text-slate-700 dark:text-slate-200">
+                          {value === '-' ? '–' : value}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="border-l-2 border-amber-400/70 pl-4 space-y-1.5">
+              {staffDefinitions.map((definition, idx) => (
+                <p key={idx} className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                  {definition}
+                </p>
+              ))}
+            </div>
+          </div>
+
+          {/* 3.4 Teachers by program */}
+          <div className="space-y-5">
+            <div>
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white font-display">
+                3.4 {lang === 'th' ? 'จำแนกครูตามสาขาวิชา/สาขางาน' : 'Teachers by Program / Field of Study'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                {lang === 'th' ? 'เอกสารข้อมูลพื้นฐาน หน้า 10–11' : 'Basic Information Document, pages 10–11'}
+              </p>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 dark:border-white/10">
+              <table className="w-full min-w-[860px] border-collapse text-xs sm:text-sm">
+                <thead className="bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200">
+                  <tr>
+                    {teacherHeaderTop.map((header, idx) => (
+                      <th key={idx} rowSpan={header.rowSpan} colSpan={header.colSpan} className="border border-slate-200 dark:border-white/10 px-3 py-2.5 font-bold text-center align-middle">
+                        {header.label}
+                      </th>
+                    ))}
+                  </tr>
+                  <tr>
+                    {staffHeaderSub.map((label, idx) => (
+                      <th key={idx} className="border border-slate-200 dark:border-white/10 px-2.5 py-2 font-semibold text-center align-middle">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {teacherProgramRows.map((row, idx) => (
+                    row.kind === 'group' ? (
+                      <tr key={idx} className="bg-slate-100/80 dark:bg-white/5">
+                        <td colSpan={10} className="border border-slate-200 dark:border-white/10 px-3 py-2.5 font-bold text-slate-800 dark:text-slate-200">
+                          {row.label}
+                        </td>
+                      </tr>
+                    ) : (
+                      <tr key={idx} className="bg-white dark:bg-transparent">
+                        <td className="border border-slate-200 dark:border-white/10 px-3 py-2.5 text-slate-800 dark:text-slate-200">
+                          {row.label}
+                        </td>
+                        {row.values.map((value, vIdx) => (
+                          <td key={vIdx} className="border border-slate-200 dark:border-white/10 px-2.5 py-2.5 text-center font-mono text-slate-700 dark:text-slate-200">
+                            {value === '-' ? '–' : value}
+                          </td>
+                        ))}
+                      </tr>
+                    )
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
+              {lang === 'th'
+                ? 'หมายเหตุ: เมื่อรวมตัวเลขในตาราง 3.4 ทั้ง 4 สาขาวิชาได้ 10 คน ขณะที่ตาราง 3.3 ระบุครู 11 คน โดยเอกสารไม่แสดงคำอธิบายส่วนต่างดังกล่าว และแผนภูมิหน้า 8 ปรากฏตำแหน่งหัวหน้าสาขาคอมพิวเตอร์และหัวหน้าสาขาวิชาการบัญชี แต่ไม่มีข้อมูลจำนวนครูหรือแผนรับนักเรียนของทั้งสองสาขาในตาราง 3.4–3.5 ที่ได้รับ'
+                : 'Note: The four programs in Table 3.4 total 10 teachers as printed, while Table 3.3 lists 11 teachers; the supplied pages give no explanation for the difference. The page 8 chart also lists heads of the Computer and Accounting departments, but no teacher counts or enrollment plans for those units appear in the supplied Tables 3.4–3.5.'}
+            </p>
+          </div>
+
+          {/* 3.5 Enrollment plan AY 2568 */}
+          <div className="space-y-5">
+            <div>
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white font-display">
+                3.5 {lang === 'th' ? 'แผนการรับนักเรียน นักศึกษา ประจำปีการศึกษา 2568' : 'Student Enrollment Plan for Academic Year B.E. 2568'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                {lang === 'th' ? 'เอกสารข้อมูลพื้นฐาน หน้า 11' : 'Basic Information Document, page 11'}
+              </p>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 dark:border-white/10">
+              <table className="w-full min-w-[720px] border-collapse text-xs sm:text-sm">
+                <thead className="bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-200">
+                  <tr>
+                    {enrollmentHeaders.map((header, idx) => (
+                      <th key={idx} className="border border-slate-200 dark:border-white/10 px-3 py-2.5 font-bold text-center align-middle">
+                        {header}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {enrollmentRows.map((row, idx) => (
+                    <tr key={idx} className={row.isTotal ? 'bg-slate-100/80 dark:bg-white/5 font-bold' : 'bg-white dark:bg-transparent'}>
+                      <td className="border border-slate-200 dark:border-white/10 px-3 py-2.5 text-slate-800 dark:text-slate-200">
+                        {row.label}
+                      </td>
+                      {row.values.map((value, vIdx) => (
+                        <td key={vIdx} className="border border-slate-200 dark:border-white/10 px-2.5 py-2.5 text-center font-mono text-slate-700 dark:text-slate-200">
+                          {value === '-' ? '–' : value}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
+              {lang === 'th'
+                ? 'ส่วนที่ยังไม่ครบถ้วน: เอกสารหน้า 11 ปรากฏหัวข้อ 3.6 “จำนวนผู้เรียนจำแนกตามหลักสูตร ประเภทวิชา/สาขาวิชา/สาขางาน และชั้นปี (ตามตารางสำรวจ ข้อมูล อน.2 ณ วันที่ 10 มิถุนายน 2568 ด้านล่าง)” แต่ตารางจำนวนผู้เรียนไม่ได้อยู่ในภาพถ่ายที่ได้รับ จึงยังไม่นำเสนอตัวเลขในส่วนนี้'
+                : 'Still incomplete: page 11 shows the heading 3.6 “Number of learners by curriculum, vocational category/program/field and year level (per survey form อน.2 as of 10 June B.E. 2568 below),” but the learner-count table is not included in the supplied photos, so no figures for this section are presented.'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ═════════════════════════════════════════════════════════════════
           SECTION 8: PROGRAMS OFFERED — Deep Maroon-Tinted List Band
           ═════════════════════════════════════════════════════════════════ */}
       <section id="curriculum" className="py-20 bg-[#1B070B] text-white border-t border-white/10 scroll-mt-24">
@@ -912,11 +1392,10 @@ const AboutPage = () => {
 
           <div className="divide-y divide-white/10 border-t border-b border-white/10">
             {[
-              { code: 'AUTO', nameTh: 'สาขาวิชาช่างยนต์', nameEn: 'Automotive Technology', levels: 'ปวช. และ ปวส.' },
-              { code: 'ELEC', nameTh: 'สาขาวิชาช่างอิเล็กทรอนิกส์', nameEn: 'Electronics Technology', levels: 'ปวช. และ ปวส.' },
-              { code: 'DBIZ', nameTh: 'สาขาวิชาเทคโนโลยีธุรกิจดิจิทัล', nameEn: 'Digital Business Technology', levels: 'ปวช. และ ปวส.' },
-              { code: 'ACCT', nameTh: 'สาขาวิชาการบัญชี', nameEn: 'Accounting', levels: 'ปวช. และ ปวส.' },
-              { code: 'HOSP', nameTh: 'สาขาวิชาการจัดการงานบริการสถานพยาบาล', nameEn: 'Hospital Services Management', levels: 'ปวช. และ ปวส.' },
+              { code: 'HOSP', nameTh: 'สาขาวิชาการจัดการงานบริการสถานพยาบาล', nameEn: 'Hospital Service Management', levels: 'ปวช.1–2 · ปวส.1–2' },
+              { code: 'DBIZ', nameTh: 'สาขาวิชาเทคโนโลยีธุรกิจดิจิทัล', nameEn: 'Digital Business Technology', levels: 'ปวช.1–2' },
+              { code: 'ELEC', nameTh: 'สาขาวิชาอิเล็กทรอนิกส์', nameEn: 'Electronics Technology', levels: 'ปวช.1–2' },
+              { code: 'AUTO', nameTh: 'สาขาวิชาช่างยนต์', nameEn: 'Automotive Technology', levels: 'ปวช.1–2' },
             ].map((course, idx) => (
               <div
                 key={idx}
@@ -937,6 +1416,12 @@ const AboutPage = () => {
               </div>
             ))}
           </div>
+
+          <p className="text-xs sm:text-sm text-slate-300/90 leading-relaxed border-l-2 border-amber-400/70 pl-4">
+            {lang === 'th'
+              ? 'หมายเหตุ: รายการข้างต้นเป็น 4 สาขาวิชาที่ปรากฏในตาราง 3.4–3.5 (หน้า 10–11) โดยคอลัมน์ขวาแสดงชั้นปีที่มีแผนรับในปีการศึกษา 2568 ตามตาราง 3.5 เท่านั้น แผนภูมิหน้า 8 ปรากฏตำแหน่งหัวหน้าสาขาคอมพิวเตอร์และหัวหน้าสาขาวิชาการบัญชี แต่เอกสารที่ได้รับยังไม่มีข้อมูลจำนวนครู แผนรับนักเรียน หรือการยืนยันระดับที่เปิดสอนของสองสาขาดังกล่าว'
+              : 'Note: The list above covers the four programs shown in Tables 3.4–3.5 (pages 10–11); the right-hand column shows only the year levels with an enrollment plan for academic year B.E. 2568 in Table 3.5. The page 8 chart lists heads of the Computer and Accounting departments, but the supplied pages provide no teacher counts, enrollment plan, or confirmation of levels offered for those two units.'}
+          </p>
         </div>
       </section>
 
@@ -968,6 +1453,11 @@ const AboutPage = () => {
                   <span>เวลาทำการ: จันทร์ - ศุกร์ 08:30 - 16:30 น. (เว้นวันหยุดราชการ)</span>
                 </div>
               </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-3">
+                {lang === 'th'
+                  ? 'หมายเหตุ: ที่อยู่ ช่องทางติดต่อ และเวลาทำการข้างต้นเป็นข้อมูลเดิมของเว็บไซต์ ยังอยู่ระหว่างการยืนยันจากวิทยาลัย และไม่ได้ใช้ข้อมูลติดต่อส่วนบุคคลจากเอกสารหน้า 9'
+                  : 'Note: The address, contact channels, and office hours above are existing website information still pending confirmation from the college; personal contact details on page 9 are not used.'}
+              </p>
             </div>
 
             <div className="md:col-span-5 flex flex-col sm:flex-row gap-3 md:justify-end">

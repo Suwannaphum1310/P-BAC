@@ -248,12 +248,12 @@ const Index = () => {
     { id: 'automotive', image: automotiveImg, level: 'ปวช. / ปวส.', title: 'ช่างยนต์', desc: 'ปฏิบัติงานเครื่องยนต์ดีเซลและเบนซิน เทคโนโลยียานยนต์ทันสมัยและการบำรุงรักษา' },
     { id: 'electronics', image: electronicsImg, level: 'ปวช. / ปวส.', title: 'ช่างอิเล็กทรอนิกส์', desc: 'ระบบวงจรอิเล็กทรอนิกส์ คอมพิวเตอร์ สมาร์ทดีไวซ์ และเทคโนโลยี IoT' },
     { id: 'digital-business', image: digitalBusinessImg, level: 'ปวช. / ปวส.', title: 'เทคโนโลยีธุรกิจดิจิทัล', desc: 'ธุรกิจออนไลน์ อีคอมเมิร์ซ กราฟิกดีไซน์ มัลติมีเดีย และงานสารสนเทศ' },
-    { id: 'hospital-service', image: hospitalServiceImg, level: 'ปวช. / ปวส.', title: 'การจัดการงานบริการโรงพยาบาล', desc: 'งานสารบรรณโรงพยาบาล บริการเวชระเบียน และการจัดการบริการทางสุขภาพ' }
+    { id: 'hospital-service', image: hospitalServiceImg, level: 'ปวช. / ปวส.', title: 'การจัดการงานบริการสถานพยาบาล', desc: 'งานสารบรรณโรงพยาบาล บริการเวชระเบียน และการจัดการบริการทางสุขภาพ' }
   ] : [
     { id: 'automotive', image: automotiveImg, level: 'Voc. Cert / Diploma', title: 'Automotive Technology', desc: 'Diesel and gasoline engines, modern automotive systems, and maintenance.' },
     { id: 'electronics', image: electronicsImg, level: 'Voc. Cert / Diploma', title: 'Electronics Technology', desc: 'Electronic circuits, smart devices, and IoT (Internet of Things) systems.' },
     { id: 'digital-business', image: digitalBusinessImg, level: 'Voc. Cert / Diploma', title: 'Digital Business Technology', desc: 'Online business, e-commerce, graphic design, and IT management.' },
-    { id: 'hospital-service', image: hospitalServiceImg, level: 'Voc. Cert / Diploma', title: 'Hospital Services Management', desc: 'Hospital administration, medical records, and healthcare service operations.' }
+    { id: 'hospital-service', image: hospitalServiceImg, level: 'Voc. Cert / Diploma', title: 'Hospital Service Management', desc: 'Hospital administration, medical records, and healthcare service operations.' }
   ];
 
   // ศูนย์รวมบริการและเมนูทุกหน้าในเว็บไซต์เฉพาะมุมมองมือถือ (Mobile All-Pages Directory Hub)
