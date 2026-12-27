@@ -774,6 +774,7 @@ const Header = () => {
                 <InstallAppButton
                   variant="menu"
                   label={lang === 'th' ? 'ติดตั้งแอป P-BAC (Android / PC)' : 'Install P-BAC App'}
+                  description={lang === 'th' ? 'เปิดใช้งานเต็มหน้าจอและอัปเดตอัตโนมัติ' : 'Full-screen app with automatic updates'}
                   onAction={() => setIsMobileMenuOpen(false)}
                 />
               </div>

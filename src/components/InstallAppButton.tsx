@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Monitor, Smartphone, Share, MoreVertical, PlusSquare, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Download, Monitor, Smartphone, Share, MoreVertical, PlusSquare, CheckCircle2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
@@ -10,6 +10,7 @@ interface InstallAppButtonProps {
   variant?: 'topbar' | 'portal' | 'menu';
   className?: string;
   label?: string;
+  description?: string;
   onAction?: () => void;
 }
 
@@ -17,6 +18,7 @@ const InstallAppButton = ({
   variant = 'topbar',
   className = '',
   label,
+  description,
   onAction,
 }: InstallAppButtonProps) => {
   const { isInstalled, canPromptNatively, platform, promptInstall } = usePWAInstall();
@@ -59,14 +61,27 @@ const InstallAppButton = ({
 
     if (variant === 'menu') {
       return (
-        <button
-          type="button"
-          onClick={handleClick}
-          className={`flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 text-[#2A1A00] font-bold text-sm shadow-lg shadow-[#8b0000]/25 hover:opacity-95 transition-opacity cursor-pointer ${className}`}
-        >
-          <Download size={16} />
-          <span>{label || 'ติดตั้งแอป P-BAC (PC / Android)'}</span>
-        </button>
+        <div className="overflow-hidden rounded-2xl glass-surface-subtle p-1">
+          <button
+            type="button"
+            onClick={handleClick}
+            title="ติดตั้งแอป P-BAC ลงบน PC และ Android"
+            className={`group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-white dark:hover:bg-white/10 cursor-pointer ${className}`}
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 shadow-2xs dark:bg-white/10 dark:text-slate-300">
+              <Download size={16} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold leading-snug text-slate-800 dark:text-slate-100">
+                {label || 'ติดตั้งแอป P-BAC (Android / PC)'}
+              </span>
+              <span className="mt-0.5 block truncate text-[10px] text-slate-400 dark:text-slate-400">
+                {description || 'เปิดใช้งานเต็มหน้าจอและอัปเดตอัตโนมัติ'}
+              </span>
+            </span>
+            <ArrowRight size={14} className="shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 dark:text-slate-600" />
+          </button>
+        </div>
       );
     }
 
