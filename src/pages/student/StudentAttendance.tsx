@@ -1,6 +1,6 @@
-import { studentResults } from '@/services/studentResults';
-import { studentAuthService } from '@/services/studentAuthService';
-import { useState, useEffect } from 'react';
+import { StudentResultsRefresh, useStudentResults } from '@/components/StudentResultsRefresh';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { ClipboardCheck, Loader2, Check, X, Clock, AlertCircle, Download, FileSpreadsheet } from 'lucide-react';
@@ -13,75 +13,38 @@ import { usePdfExport } from '@/hooks/usePdfExport';
 import { useExcelExport } from '@/hooks/useExcelExport';
 import { toast } from 'sonner';
 
-interface AttendanceRecord {
-  id: string;
-  status: string;
-  check_in_time: string;
-  note: string | null;
-  schedule_entry_id: string | null;
-}
-
-interface ScheduleEntry {
-  id: string;
-  subject_name: string | null;
-  day_of_week: string;
-  period_start: number;
-}
-
 const StudentAttendance = () => {
   const { user, profile } = useAuth();
   const { exportTableToPdf } = usePdfExport();
   const { exportTableToExcel } = useExcelExport();
-  const [attendance, setAttendance] = useState<(AttendanceRecord & { subject_name?: string })[]>([]);
-  const [stats, setStats] = useState({ present: 0, late: 0, absent: 0, excused: 0, total: 0 });
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchData();
-  }, [user]);
-
-  const fetchData = async () => {
-    if (!user) return;
-
-    try {
-      // Find student record via studentAuthService
-      const studentData = await studentAuthService.getCurrentStudent(user);
-
-      if (studentData) {
-        // Fetch attendance records
-        const { attendance: attendanceData } = await studentResults(studentData.id);
-
-        // Fetch schedule entries for subject names
-        const { data: scheduleData } = await supabase
-          .from('schedule_entries')
-          .select('id, subject_name, day_of_week, period_start');
-
-        const scheduleMap = new Map<string, ScheduleEntry>();
-        scheduleData?.forEach(s => scheduleMap.set(s.id, s));
-
-        // Merge attendance with subject names
-        const mergedAttendance = (attendanceData || []).map(a => ({
-          ...a,
-          subject_name: a.schedule_entry_id ? scheduleMap.get(a.schedule_entry_id)?.subject_name : null,
-        }));
-
-        setAttendance(mergedAttendance);
-
-        // Calculate stats
-        const stats = {
-          present: mergedAttendance.filter(a => a.status === 'present').length,
-          late: mergedAttendance.filter(a => a.status === 'late').length,
-          absent: mergedAttendance.filter(a => a.status === 'absent').length,
-          excused: mergedAttendance.filter(a => a.status === 'excused').length,
-          total: mergedAttendance.length,
-        };
-        setStats(stats);
+  const results = useStudentResults(user?.id ?? '');
+  const rows = results.data?.attendance ?? [];
+  const ids = useMemo(() => [...new Set(rows.flatMap(row =>
+    row.schedule_entry_id ? [row.schedule_entry_id] : []))].sort(), [rows]);
+  const schedule = useQuery({
+    queryKey: ['attendance-subjects', user?.id, ids],
+    enabled: ids.length > 0,
+    staleTime: 300_000,
+    queryFn: async () => {
+      const names = new Map<string, string | null>();
+      for (let i = 0; i < ids.length; i += 80) {
+        const { data, error } = await supabase.from('schedule_entries')
+          .select('id, subject_name').in('id', ids.slice(i, i + 80));
+        if (error) throw error;
+        data.forEach(row => names.set(row.id, row.subject_name));
       }
-    } catch (error) {
-      console.error('Error fetching data:', error);
-    } finally {
-      setLoading(false);
-    }
+      return names;
+    },
+  });
+  const attendance = rows.map(row => ({
+    ...row, subject_name: row.schedule_entry_id ? schedule.data?.get(row.schedule_entry_id) : null,
+  }));
+  const stats = {
+    present: rows.filter(a => a.status === 'present').length,
+    late: rows.filter(a => a.status === 'late').length,
+    absent: rows.filter(a => a.status === 'absent').length,
+    excused: rows.filter(a => a.status === 'excused').length,
+    total: rows.length,
   };
 
   const getStatusBadge = (status: string) => {
@@ -103,7 +66,7 @@ const StudentAttendance = () => {
     ? Math.round(((stats.present + stats.late) / stats.total) * 100)
     : 0;
 
-  if (loading) {
+  if (results.isLoading) {
     return (
       <StudentLayout title="ประวัติการเข้าเรียน">
         <div className="flex items-center justify-center h-64">
@@ -113,9 +76,16 @@ const StudentAttendance = () => {
     );
   }
 
+  if (!results.data) {
+    return <StudentLayout title="ประวัติการเข้าเรียน">
+      <StudentResultsRefresh query={results} />
+      <p role="alert" className="p-4 text-center">ยังโหลดข้อมูลไม่ได้ กรุณาลองอีกครั้งหรือเข้าสู่ระบบใหม่</p>
+    </StudentLayout>;
+  }
+
   return (
     <StudentLayout title="ประวัติการเข้าเรียน">
-      {/* Header */}
+      <StudentResultsRefresh query={results} />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
           <ClipboardCheck className="text-sky-600" size={28} />

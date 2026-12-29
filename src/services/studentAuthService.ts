@@ -43,6 +43,7 @@ interface StudentSession {
   student: StudentAuthRecord;
   token?: string;
   timestamp: number;
+  startedAt?: number;
 }
 
 const STUDENT_PROFILE_PREFIX = 'pbac_student_profile_';
@@ -380,6 +381,7 @@ export const studentAuthService = {
           ...saved,
           user: updatedUser,
           student: updatedStudent,
+          startedAt: saved.startedAt ?? saved.timestamp,
           timestamp: Date.now(),
         })
       );

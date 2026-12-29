@@ -1,6 +1,6 @@
-import { studentResults } from '@/services/studentResults';
+import { StudentResultsRefresh, useStudentResults } from '@/components/StudentResultsRefresh';
 import { studentAuthService } from '@/services/studentAuthService';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { TrendingUp, Loader2, Award, BookOpen, Target, Star, Download, FileSpreadsheet } from 'lucide-react';
@@ -28,29 +28,19 @@ interface Subject {
   code: string;
 }
 
-interface GradeRow {
-  id: string;
-  subject_id: string;
-  grade_letter: string | null;
-  grade_point: number | null;
-  credits?: number | null;
-  semester: number;
-  academic_year: number;
-  subjects?: { id: string; name: string; code: string } | null;
-}
-
 const StudentGrades = () => {
   const { user, profile } = useAuth();
   const { exportTableToExcel } = useExcelExport();
   const [student, setStudent] = useState<Student | null>(null);
   const [department, setDepartment] = useState<Department | null>(null);
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [grades, setGrades] = useState<GradeRow[]>([]);
+  const results = useStudentResults(user?.id ?? '');
+  const [selection, setSelection] = useState<{ year: number; term: number } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchData();
-  }, [user]);
+  }, [user?.id]);
 
   const fetchData = async () => {
     if (!user) return;
@@ -60,11 +50,6 @@ const StudentGrades = () => {
 
       if (studentData) {
         setStudent(studentData);
-
-        // Real grades recorded by teachers — the only source of the student's GPA
-        const { grades: gradeRows } = await studentResults(studentData.id);
-
-        setGrades((gradeRows as GradeRow[] | null) || []);
 
         if (studentData.department_id) {
           const { data: deptData } = await supabase
@@ -90,30 +75,27 @@ const StudentGrades = () => {
     }
   };
 
-  // GPA is computed from the grades table, never copied from the applicant's previous school
-  const gpa = useMemo(() => computeGpa(grades), [grades]);
+  const allGrades = results.data?.grades ?? [];
+  const years = [...new Set(allGrades.map(row => row.academic_year))].sort((a, b) => b - a);
+  const termsFor = (year: number) => [...new Set(allGrades
+    .filter(row => row.academic_year === year).map(row => row.semester))].sort((a, b) => b - a);
+  const year = selection && years.includes(selection.year) ? selection.year : years[0];
+  const terms = termsFor(year);
+  const term = selection && selection.year === year && terms.includes(selection.term) ? selection.term : terms[0];
+  const grades = allGrades.filter(row => row.academic_year === year && row.semester === term);
+  const period = year ? `ภาคเรียนที่ ${term} ปีการศึกษา ${year}` : 'ยังไม่มีผลการเรียน';
+  const gpax = computeGpa(allGrades);
+  const gpa = computeGpa(grades);
   const hasGrades = gpa !== null;
-  const topGradeCount = useMemo(() => countTopGrades(grades), [grades]);
-  const gpaPercent = hasGrades ? Math.round(((gpa as number) / 4) * 100) : 0;
+  const topGradeCount = countTopGrades(grades);
+  const gpaPercent = gpa === null ? 0 : Math.round(gpa / 4 * 100);
 
-  // Every subject of the student's department + any subject that already has a grade
-  const displaySubjects = useMemo(() => {
-    const byCode = new Map<string, Subject>();
-    subjects.forEach((subject) => byCode.set(subject.code, subject));
-    grades.forEach((grade) => {
-      const subject = grade.subjects;
-      if (subject?.code && !byCode.has(subject.code)) {
-        byCode.set(subject.code, subject);
-      }
-    });
-    return Array.from(byCode.values()).sort((a, b) => a.code.localeCompare(b.code));
-  }, [subjects, grades]);
-
-  const gradeBySubject = useMemo(() => {
-    const map = new Map<string, GradeRow>();
-    grades.forEach((grade) => map.set(grade.subject_id, grade));
-    return map;
-  }, [grades]);
+  // The department catalog has no term information. Never attach it to a past term.
+  const displaySubjects = (allGrades.length ? grades.map(row =>
+    row.subjects ?? subjects.find(subject => subject.id === row.subject_id) ??
+      { id: row.subject_id, name: 'ไม่พบชื่อวิชา', code: '—' }) : [...subjects])
+    .sort((a, b) => a.code.localeCompare(b.code));
+  const gradeBySubject = new Map(grades.map(row => [row.subject_id, row]));
 
   const getGpaColor = (value: number | null, hasValue: boolean) => {
     if (!hasValue) return 'text-muted-foreground';
@@ -161,7 +143,7 @@ const StudentGrades = () => {
 
   const gpaStatus = getGpaStatus(gpa, hasGrades);
 
-  if (loading) {
+  if (loading || results.isLoading) {
     return (
       <StudentLayout title="ผลการเรียน">
         <div className="flex items-center justify-center h-64">
@@ -171,8 +153,33 @@ const StudentGrades = () => {
     );
   }
 
+  if (!results.data) {
+    return <StudentLayout title="ผลการเรียน">
+      <StudentResultsRefresh query={results} />
+      <p role="alert" className="p-4 text-center">ยังโหลดข้อมูลไม่ได้ กรุณาลองอีกครั้งหรือเข้าสู่ระบบใหม่</p>
+    </StudentLayout>;
+  }
+
   return (
     <StudentLayout title="ผลการเรียน">
+      <StudentResultsRefresh query={results} />
+      {years.length > 0 && <div className="mb-4 grid grid-cols-2 gap-3 sm:flex">
+        <label className="text-sm font-medium">ปีการศึกษา
+          <select className="mt-1 block min-h-11 w-full rounded-xl border bg-card px-3 sm:w-44"
+            value={year} onChange={e => {
+              const next = Number(e.target.value);
+              setSelection({ year: next, term: termsFor(next)[0] });
+            }}>
+            {years.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+        </label>
+        <label className="text-sm font-medium">ภาคเรียน
+          <select className="mt-1 block min-h-11 w-full rounded-xl border bg-card px-3 sm:w-44"
+            value={term} onChange={e => setSelection({ year, term: Number(e.target.value) })}>
+            {terms.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+      </div>}
       {/* GPA Hero Card — Glassmorphism Style (Same as Teacher/Admin) */}
       <div className="relative overflow-hidden rounded-3xl mb-6 border border-slate-200/90 dark:border-white/10 shadow-lg shadow-slate-200/50 dark:shadow-none ">
         <div className="absolute inset-0 bg-gradient-to-br from-white/85 via-white/75 to-white/90 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 backdrop-blur-2xl" />
@@ -188,7 +195,7 @@ const StudentGrades = () => {
                   <span className={`text-3xl font-bold ${getGpaColor(gpa, hasGrades)}`}>
                     {formatGpa(gpa)}
                   </span>
-                  <span className="text-xs text-muted-foreground">GPA</span>
+                  <span className="text-xs text-muted-foreground">GPA ภาคเรียน</span>
                 </div>
               </div>
               <div className="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/20 flex items-center justify-center text-primary shadow-sm">
@@ -225,6 +232,7 @@ const StudentGrades = () => {
                   displaySubjects.map((subject) => {
                     const grade = gradeBySubject.get(subject.id);
                     return {
+                      year, term, gpa: gpa?.toFixed(2), gpax: gpax?.toFixed(2),
                       code: subject.code,
                       name: subject.name,
                       credits: grade?.credits ?? DEFAULT_CREDITS,
@@ -232,13 +240,17 @@ const StudentGrades = () => {
                     };
                   }),
                   [
+                    { header: 'ปีการศึกษา', key: 'year' },
+                    { header: 'ภาคเรียน', key: 'term' },
+                    { header: 'GPA', key: 'gpa' },
+                    { header: 'GPAX', key: 'gpax' },
                     { header: 'รหัสวิชา', key: 'code' },
                     { header: 'ชื่อวิชา', key: 'name' },
                     { header: 'หน่วยกิต', key: 'credits' },
                     { header: 'เกรด', key: 'grade' },
                   ],
                   {
-                    filename: `ผลการเรียน_${profile?.full_name || 'student'}`,
+                    filename: `ผลการเรียน_${period}_${profile?.full_name || 'student'}`,
                     sheetName: 'Grades',
                   }
                 );
@@ -255,6 +267,7 @@ const StudentGrades = () => {
 
       {/* Stats Row */}
       <div id="grades-content">
+        <h3 className="mb-3 font-semibold">{period}</h3>
         <div className="grid grid-cols-3 gap-4 mb-6">
           <div className="bg-card rounded-xl p-4 shadow-sm border border-border/50 text-center hover:shadow-md hover:-translate-y-1 transition-all ">
             <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center mx-auto mb-2">
@@ -268,16 +281,16 @@ const StudentGrades = () => {
               <Award size={20} className="text-white" />
             </div>
             <p className="text-2xl font-bold text-emerald-600">{topGradeCount}</p>
-            <p className="text-xs text-muted-foreground">เกรด A/A+</p>
+            <p className="text-xs text-muted-foreground">เกรด 4 หรือ A/A+</p>
           </div>
           <div className="bg-card rounded-xl p-4 shadow-sm border border-border/50 text-center hover:shadow-md hover:-translate-y-1 transition-all ">
             <div className="w-10 h-10 bg-gradient-to-br from-amber-400 to-amber-600 rounded-lg flex items-center justify-center mx-auto mb-2">
               <Star size={20} className="text-white" />
             </div>
             <p className="text-2xl font-bold text-amber-600">
-              {gpaPercent}%
+              {gpax === null ? "—" : formatGpa(gpax)}
             </p>
-            <p className="text-xs text-muted-foreground">คะแนนรวม</p>
+            <p className="text-xs text-muted-foreground">GPAX สะสม</p>
           </div>
         </div>
 
@@ -309,7 +322,7 @@ const StudentGrades = () => {
           <div className="px-6 py-4 border-b border-border/50">
             <h3 className="font-semibold flex items-center gap-2">
               <BookOpen size={18} className="text-primary" />
-              รายวิชาที่ลงทะเบียน
+              {year ? "ผลรายวิชา" : "รายวิชาในสาขา"}
             </h3>
           </div>
           <div className="overflow-x-auto">
@@ -364,7 +377,7 @@ const StudentGrades = () => {
 
         {/* Note */}
         <p className="mt-4 text-xs text-muted-foreground text-center">
-          * เกรดเริ่มต้น 0.00 — ผลการเรียนและ GPA จะแสดงเมื่ออาจารย์บันทึกและประกาศผลแล้วเท่านั้น
+          GPA คำนวณเฉพาะภาคเรียนที่เลือก ส่วน GPAX รวมทุกภาคเรียนและการเรียนซ้ำ โดยถ่วงน้ำหนักตามหน่วยกิต
         </p>
       </div>
     </StudentLayout>

@@ -1,4 +1,4 @@
-import { studentResults } from '@/services/studentResults';
+import { StudentResultsRefresh, useStudentResults } from '@/components/StudentResultsRefresh';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -62,8 +62,15 @@ const StudentDashboard = () => {
   const [passwordError, setPasswordError] = useState('');
   const [student, setStudent] = useState<Student | null>(null);
   const [todaySchedule, setTodaySchedule] = useState<ScheduleEntry[]>([]);
-  const [attendanceStats, setAttendanceStats] = useState({ present: 0, late: 0, absent: 0, total: 0 });
-  const [gradeRows, setGradeRows] = useState<GradeRow[]>([]);
+  const results = useStudentResults(user?.id ?? '');
+  const gradeRows = results.data?.grades ?? [];
+  const attendance = results.data?.attendance ?? [];
+  const attendanceStats = {
+    present: attendance.filter(a => a.status === 'present').length,
+    late: attendance.filter(a => a.status === 'late').length,
+    absent: attendance.filter(a => a.status === 'absent').length,
+    total: attendance.length,
+  };
   const [latestNews, setLatestNews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -122,20 +129,6 @@ const StudentDashboard = () => {
 
           const normalized = (schedule || []).map(normalizeScheduleEntry);
           setTodaySchedule(normalized.filter(s => s.day_of_week === today && (s.year || 1) === studentYear));
-        }
-
-        // Fetch real grades — the student's GPA is derived from these rows only
-        const { grades, attendance } = await studentResults(studentData.id);
-        setGradeRows([...grades].reverse());
-
-        if (attendance) {
-          const stats = {
-            present: attendance.filter(a => a.status === 'present').length,
-            late: attendance.filter(a => a.status === 'late').length,
-            absent: attendance.filter(a => a.status === 'absent').length,
-            total: attendance.length,
-          };
-          setAttendanceStats(stats);
         }
 
         // Fetch latest news
@@ -304,7 +297,7 @@ const StudentDashboard = () => {
     });
     return Array.from(grouped.values())
       .sort((a, b) => a.academic_year - b.academic_year || a.semester - b.semester)
-      .map((entry) => ({ label: `ภาค ${entry.semester}/${entry.academic_year + 543}`, gpa: computeGpa(entry.rows) }))
+      .map((entry) => ({ label: `ภาค ${entry.semester}/${entry.academic_year}`, gpa: computeGpa(entry.rows) }))
       .filter((entry): entry is { label: string; gpa: number } => entry.gpa !== null);
   })();
   const gpaDelta = semesterGpaSeries.length >= 2
@@ -313,12 +306,12 @@ const StudentDashboard = () => {
 
   const stats = [
     { icon: Calendar, label: 'คาบเรียนวันนี้', value: todaySchedule.length.toString(), gradient: 'from-blue-500 to-blue-600' },
-    { icon: TrendingUp, label: 'เกรดเฉลี่ย', value: formatGpa(currentGpa), gradient: 'from-emerald-500 to-emerald-600' },
+    { icon: TrendingUp, label: 'GPAX สะสม', value: formatGpa(currentGpa), gradient: 'from-emerald-500 to-emerald-600' },
     { icon: CheckCircle, label: 'อัตราเข้าเรียน', value: `${attendancePercentage}%`, gradient: 'from-purple-500 to-purple-600' },
     { icon: BookOpen, label: 'ชั้นปี', value: `ปี ${student?.year || '-'}`, gradient: 'from-orange-500 to-orange-600' },
   ];
 
-  if (loading) {
+  if (loading || results.isLoading) {
     return (
       <StudentLayout title="แดชบอร์ดนักศึกษา">
         <div className="flex items-center justify-center h-64">
@@ -330,8 +323,16 @@ const StudentDashboard = () => {
 
   const timeInfo = getTimeOfDayInfo(currentTime);
 
+  if (!results.data) {
+    return <StudentLayout title="แดชบอร์ดนักศึกษา">
+      <StudentResultsRefresh query={results} />
+      <p role="alert" className="p-4 text-center">ยังโหลดข้อมูลไม่ได้ กรุณาลองอีกครั้งหรือเข้าสู่ระบบใหม่</p>
+    </StudentLayout>;
+  }
+
   return (
     <StudentLayout title="แดชบอร์ดนักศึกษา">
+      <StudentResultsRefresh query={results} />
       {/* Welcome Banner — Glassmorphism Style (Same as Teacher/Admin) */}
       <div className="relative overflow-hidden rounded-3xl mb-8 border border-slate-200/80 dark:border-white/10 shadow-lg shadow-slate-200/50 dark:shadow-none bg-white/50 dark:bg-slate-950/45 backdrop-blur-2xl ">
         {/* Background: Frosted glass in light mode, sleek dark mesh in dark mode */}
@@ -762,7 +763,7 @@ const StudentDashboard = () => {
             {/* Current GPA Display */}
             <div className="flex items-center justify-between p-4 bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl">
               <div>
-                <p className="text-sm text-muted-foreground">GPA ปัจจุบัน</p>
+                <p className="text-sm text-muted-foreground">GPAX สะสม</p>
                 <p className="text-3xl font-bold text-primary">{formatGpa(currentGpa)}</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   {currentGpa === null ? 'ยังไม่มีผลการเรียน (เกรดเริ่มต้น 0.00)' : 'คำนวณจากผลการเรียนที่ประกาศแล้ว'}

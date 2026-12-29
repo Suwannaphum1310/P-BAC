@@ -1,4 +1,5 @@
-import { studentResults } from '@/services/studentResults';
+import { useQueryClient } from '@tanstack/react-query';
+import { resultOptions } from '@/services/studentResults';
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -105,6 +106,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     };
 
     // Fetch direct DB notifications + real role-based activity feed from live Supabase tables
+    const queryClient = useQueryClient();
     const fetchNotifications = useCallback(async () => {
         if (!user) {
             setNotifications([]);
@@ -239,7 +241,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
             // Student: personal attendance checks and published grades
             if (effectiveRole === 'student' && isValidUuid(user.id)) {
-                const results = studentResults(user.id).catch(() => null);
+                const results = queryClient.fetchQuery(resultOptions(user.id)).catch(() => null);
                 feedPromises.push(
                     (async () => {
                         const attRows = (await results)?.attendance.slice(0, 8);
@@ -326,7 +328,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         } finally {
             setLoading(false);
         }
-    }, [user, hasSupabaseAuth, resolveEffectiveRole]);
+    }, [user, hasSupabaseAuth, resolveEffectiveRole, queryClient]);
 
     // Initial load + realtime listeners across notifications, news, applications, attendance, and grades
     useEffect(() => {

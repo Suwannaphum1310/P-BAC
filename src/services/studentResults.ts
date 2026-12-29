@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { studentAuthService } from './studentAuthService';
@@ -22,4 +23,18 @@ export async function studentResults(studentId: string): Promise<Results> {
   ]);
   if (grades.error || attendance.error) throw new Error('Student results unavailable');
   return { grades: grades.data, attendance: attendance.data };
+}
+
+// Never include the session token in a query key or persisted state.
+export function resultOptions(studentId: string) {
+  const session = studentAuthService.getSavedSession();
+  const valid = Boolean(session?.token && session.student?.id === studentId);
+  return queryOptions({
+    queryKey: ['student-results', studentId, valid ? session?.startedAt ?? session?.timestamp ?? 'legacy' : 'signed-out'],
+    queryFn: () => studentResults(studentId),
+    enabled: valid,
+    staleTime: 30_000,
+    gcTime: 60_000,
+    retry: false,
+  });
 }
