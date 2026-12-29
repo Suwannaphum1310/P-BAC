@@ -12,6 +12,7 @@ import {
   DAYS_OF_WEEK,
   clampYearForDepartment,
   encodeScheduleDay,
+  supportsScheduleYear,
   getYearOptionsForDepartment,
   parseScheduleDay,
 } from '@/services/scheduleService';
@@ -73,7 +74,7 @@ export function ScheduleEntryModal({
       const initialDept = entry?.department_id || defaultDepartmentId || departments[0]?.id || '';
       const matchedDept = departments.find(d => d.id === initialDept);
       const parsedDay = parseScheduleDay(entry?.day_of_week);
-      const initialYear = clampYearForDepartment(entry?.year ?? parsedDay.year ?? defaultYear, matchedDept);
+      const initialYear = clampYearForDepartment(entry?.year ?? (entry?.id ? parsedDay.year : defaultYear), matchedDept);
       setFormData({
         id: entry?.id || '',
         department_id: initialDept,
@@ -161,7 +162,9 @@ export function ScheduleEntryModal({
       const validYear = clampYearForDepartment(formData.year, selectedDept);
       const payload = {
         department_id: formData.department_id,
-        day_of_week: encodeScheduleDay(formData.day_of_week, validYear),
+        ...(await supportsScheduleYear()
+          ? { day_of_week: parseScheduleDay(formData.day_of_week).day, year: validYear }
+          : { day_of_week: encodeScheduleDay(formData.day_of_week, validYear) }),
         period_start: Number(formData.period_start),
         period_span: Number(formData.period_span),
         subject_name: formData.subject_name.trim(),

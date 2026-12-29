@@ -1,3 +1,4 @@
+import { studentResults } from '@/services/studentResults';
 import { studentAuthService } from '@/services/studentAuthService';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -61,12 +62,7 @@ const StudentGrades = () => {
         setStudent(studentData);
 
         // Real grades recorded by teachers — the only source of the student's GPA
-        const { data: gradeRows } = await supabase
-          .from('grades')
-          .select('*, subjects(id, name, code)')
-          .eq('student_id', studentData.id)
-          .order('academic_year', { ascending: false })
-          .order('semester', { ascending: false });
+        const { grades: gradeRows } = await studentResults(studentData.id);
 
         setGrades((gradeRows as GradeRow[] | null) || []);
 

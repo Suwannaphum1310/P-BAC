@@ -1,3 +1,4 @@
+import { studentResults } from '@/services/studentResults';
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -238,16 +239,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
             // Student: personal attendance checks and published grades
             if (effectiveRole === 'student' && isValidUuid(user.id)) {
+                const results = studentResults(user.id).catch(() => null);
                 feedPromises.push(
                     (async () => {
-                        const { data: attRows, error } = await supabase
-                            .from('attendance')
-                            .select('id, status, check_in_time, created_at')
-                            .eq('student_id', user.id)
-                            .order('check_in_time', { ascending: false })
-                            .limit(8);
-
-                        if (error || !attRows) return;
+                        const attRows = (await results)?.attendance.slice(0, 8);
+                        if (!attRows) return;
 
                         const statusLabelMap: Record<string, string> = {
                             present: 'เช็คชื่อ: มาเรียน',
@@ -283,14 +279,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                         });
                     })(),
                     (async () => {
-                        const { data: gradeRows, error } = await supabase
-                            .from('grades')
-                            .select('id, grade_letter, semester, academic_year, updated_at, subjects(name)')
-                            .eq('student_id', user.id)
-                            .order('updated_at', { ascending: false })
-                            .limit(8);
-
-                        if (error || !gradeRows) return;
+                        const gradeRows = (await results)?.grades.slice()
+                            .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, 8);
+                        if (!gradeRows) return;
 
                         gradeRows.forEach((g) => {
                             const id = `feed-grade-${g.id}-${g.grade_letter || 'none'}`;

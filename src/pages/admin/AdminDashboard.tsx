@@ -2,14 +2,12 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import AdminLayout from '@/components/AdminLayout';
 import { RefreshCw, BarChart3, Maximize2, Clock, TrendingUp, Activity, Smartphone, Sparkles, Monitor, UploadCloud } from 'lucide-react';
-import SupabaseStudio from '@/components/admin/SupabaseStudio';
 import {
   StatStudentIcon,
   StatTeacherIcon,
   StatCourseIcon,
   IconMenuStudents,
   IconMenuSubjects,
-  IconSupabaseLogo,
 } from '@/components/icons/PbacIcons';
 import TimeOfDayPill, {
   TimeOfDayBadgeIcon,
@@ -92,21 +90,9 @@ const initialDefaultStats: StatItem[] = [
   },
 ];
 
-export interface AdminDashboardProps {
-  initialTab?: 'overview' | 'studio';
-}
-
-const AdminDashboard: React.FC<AdminDashboardProps> = ({ initialTab = 'overview' }) => {
+const AdminDashboard: React.FC = () => {
   const { toast } = useToast();
   const { profile, role } = useAuth();
-  const [activeViewTab, setActiveViewTab] = useState<'overview' | 'studio'>(initialTab);
-
-  useEffect(() => {
-    if (initialTab) {
-      setActiveViewTab(initialTab);
-    }
-  }, [initialTab]);
-
   const [currentTime, setCurrentTime] = useState(new Date());
   const [stats, setStats] = useState<StatItem[]>(() => cachedDashboardData?.stats || initialDefaultStats);
   const [recentStudents, setRecentStudents] = useState<RecentStudent[]>(() => cachedDashboardData?.recentStudents || []);
@@ -475,23 +461,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ initialTab = 'overview'
                   <RefreshCw size={13} />
                   <span>ตรวจสอบอัปเดต</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveViewTab(activeViewTab === 'studio' ? 'overview' : 'studio')}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold shadow-sm hover:scale-[1.02] active:scale-[0.98] backdrop-blur-md transition-all cursor-pointer ${
-                    activeViewTab === 'studio'
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500 shadow-emerald-600/20'
-                      : 'bg-white/70 dark:bg-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/15 border-slate-200/80 dark:border-white/15 text-slate-700 dark:text-white/90'
-                  }`}
-                >
-                  <IconSupabaseLogo size={15} className="shrink-0" />
-                  <span>{activeViewTab === 'studio' ? 'ดูภาพรวมสถิติ' : 'เข้าสู่ Supabase Studio'}</span>
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
-                    activeViewTab === 'studio' ? 'bg-white/20 text-white' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  }`}>
-                    15 Tables
-                  </span>
-                </button>
               </div>
             </div>
 
@@ -531,53 +500,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ initialTab = 'overview'
         </div>
       </div>
 
-      {/* ═══════════ MAIN VIEW TAB SWITCHER (OVERVIEW vs SUPABASE STUDIO) ═══════════ */}
-      <div className="flex items-center justify-between flex-wrap gap-3 mb-6 p-1.5 rounded-2xl bg-white/60 dark:bg-slate-950/50 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-sm animate-in fade-in slide-in-from-bottom-2 duration-500 delay-75 fill-mode-both ">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setActiveViewTab('overview')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
-              activeViewTab === 'overview'
-                ? 'bg-gradient-to-r from-[#8b0000] to-amber-500 text-white shadow-md shadow-amber-900/20'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.06]'
-            }`}
-          >
-            <BarChart3 size={15} />
-            <span>ภาพรวมและสถิติวิทยาลัย (Overview)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveViewTab('studio')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-[0.98] cursor-pointer ${
-              activeViewTab === 'studio'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-900/20'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.06]'
-            }`}
-          >
-            <IconSupabaseLogo size={16} className="shrink-0" />
-            <span>ศูนย์จัดการฐานข้อมูล Supabase Studio</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
-              activeViewTab === 'studio' ? 'bg-white/20 text-white' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-            }`}>
-              15 ตาราง • Live
-            </span>
-          </button>
-        </div>
-
-        <div className="hidden sm:flex items-center gap-2 pr-3 text-[11px] text-slate-500 dark:text-slate-400">
-          <Activity size={13} className="text-emerald-500 animate-pulse" />
-          <span>เชื่อมต่อ Supabase Database โดยตรง (Realtime CRUD & Storage)</span>
-        </div>
-      </div>
-
-      {activeViewTab === 'studio' ? (
-        <div className="mb-8 animate-in fade-in duration-300">
-          <SupabaseStudio />
-        </div>
-      ) : (
-        <>
           {/* ═══════════ STAT CARDS — Luxury Bento Glassmorphism Style (No Emojis) ═══════════ */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 mb-8">
         {stats.map((stat, index) => (
@@ -847,8 +769,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ initialTab = 'overview'
           </table>
         </div>
       </div>
-        </>
-      )}
 
       {/* Expand Chart Modal */}
       <Dialog open={expandChartOpen} onOpenChange={setExpandChartOpen}>

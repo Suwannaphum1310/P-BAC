@@ -228,6 +228,7 @@ export type Database = {
         Row: {
           created_at: string
           day_of_week: string
+          year: number
           department_id: string
           id: string
           period_span: number
@@ -243,6 +244,7 @@ export type Database = {
         Insert: {
           created_at?: string
           day_of_week: string
+          year?: number
           department_id: string
           id?: string
           period_span?: number
@@ -258,6 +260,7 @@ export type Database = {
         Update: {
           created_at?: string
           day_of_week?: string
+          year?: number
           department_id?: string
           id?: string
           period_span?: number
@@ -711,6 +714,12 @@ export type Database = {
           },
         ]
       }
+      staff_assignments: {
+        Row: { role_id: string; level: string; duties: string[] }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -995,6 +1004,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      staff_portal_access: {
+        Args: Record<never, never>
+        Returns: {user_id: string; role: string; level: string; duties: string[]}
+      }
+      staff_set_assignment: {
+        Args: {role_id: string; new_level: string; new_duties: string[]}
+        Returns: undefined
+      }
+      staff_class_roster: {
+        Args: Record<never, never>
+        Returns: {id: string; student_id: string; first_name: string; last_name: string; department_id: string; year: number; status: string; gpa: number}[]
+      }
+      staff_restore_schedule: {
+        Args: {dept: string; entries: Json}
+        Returns: Database["public"]["Tables"]["schedule_entries"]["Row"][]
+      }
+      staff_schedule: {
+        Args: Record<never, never>
+        Returns: Database["public"]["Tables"]["schedule_entries"]["Row"][]
+      }
+      student_results: {
+        Args: {_token: string}
+        Returns: Json
+      }
       student_login: {
         Args: { _identifier: string; _password: string }
         Returns: Json

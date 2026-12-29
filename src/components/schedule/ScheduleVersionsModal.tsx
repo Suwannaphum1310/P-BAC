@@ -16,9 +16,8 @@ import {
   onScheduleVersionsChanged,
   saveScheduleDays,
   saveScheduleTimeSlots,
-  encodeScheduleDay,
+  restoreDepartmentSchedule,
 } from '@/services/scheduleService';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface ScheduleVersionsModalProps {
@@ -98,32 +97,9 @@ export function ScheduleVersionsModal({
 
     setIsApplying(true);
     try {
-      // 1. Delete current entries in Supabase
-      await supabase
-        .from('schedule_entries')
-        .delete()
-        .eq('department_id', department.id);
+      await restoreDepartmentSchedule(department.id, version.entries);
 
-      // 2. Insert entries from version
-      if (version.entries && version.entries.length > 0) {
-        const payload = version.entries.map(e => ({
-          department_id: department.id,
-          day_of_week: encodeScheduleDay(e.day_of_week, e.year),
-          period_start: e.period_start,
-          period_span: e.period_span || 1,
-          subject_id: e.subject_id || null,
-          subject_name: e.subject_name || null,
-          teacher_id: e.teacher_id || null,
-          teacher_name: e.teacher_name || null,
-          room_id: e.room_id || null,
-          room_name: e.room_name || null,
-        }));
-
-        const { error } = await supabase.from('schedule_entries').insert(payload);
-        if (error) throw error;
-      }
-
-      // 3. Restore days & time slots if present
+      // Restore days & time slots if present
       if (version.days && version.days.length > 0) {
         saveScheduleDays(version.days);
       }

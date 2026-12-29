@@ -1,3 +1,5 @@
+import { useStaff } from './StaffBoundary';
+import { canVisit, dutyLabels, hasDuty, levelLabels } from '@/utils/staffAccess';
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -21,7 +23,6 @@ import {
   IconMenuCommittees,
   IconMenuRooms,
   IconMenuUserRoles,
-  IconMenuSupabase,
   IconMenuHome,
   IconMenuLogout,
 } from '@/components/icons/PbacIcons';
@@ -37,6 +38,7 @@ import { useEntranceAnimation, resetEntranceAnimation } from '@/hooks/useEntranc
 interface AdminLayoutProps {
   children: React.ReactNode;
   title?: string;
+  home?: boolean;
 }
 
 const getInitialSidebarOpen = () => {
@@ -51,7 +53,7 @@ const getInitialIsMobile = () => {
   return window.innerWidth < 768;
 };
 
-const AdminLayout = ({ children, title }: AdminLayoutProps) => {
+const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
   // Synchronous initialization avoids layout shifts on page switch
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(getInitialSidebarOpen);
   const [isMobile, setIsMobile] = useState<boolean>(getInitialIsMobile);
@@ -60,6 +62,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { profile, role, signOut } = useAuth();
+  const access = useStaff();
 
   // Resize listener
   useEffect(() => {
@@ -142,7 +145,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
         { icon: IconMenuStudents, label: 'ข้อมูลนักศึกษา', href: '/dashboard/students' },
         { icon: IconMenuAttendance, label: 'เช็คชื่อ', href: '/dashboard/attendance' },
         { icon: IconMenuGrades, label: 'จัดการเกรด', href: '/dashboard/grades' },
-        { icon: IconMenuSchedule, label: 'ตารางเรียน', href: '/dashboard/schedule' },
+        { icon: IconMenuSchedule, label: hasDuty(access, 'academic') ? 'ตารางเรียน' : 'ตารางสอนของฉัน', href: '/dashboard/schedule' },
         { icon: IconMenuSubjects, label: 'จัดการวิชา', href: '/dashboard/subjects' },
         { icon: IconMenuSubjects, label: 'หลักสูตรที่เปิดสอน', href: '/dashboard/programs' },
       ],
@@ -153,8 +156,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
       items: [
         { icon: IconMenuCommittees, label: 'อาจารย์และคณะกรรมการ', href: '/dashboard/teachers' },
         { icon: IconMenuRooms, label: 'จัดการห้องเรียน', href: '/dashboard/rooms' },
-        { icon: IconMenuUserRoles, label: 'บัญชีอาจารย์และสิทธิ์', href: '/dashboard/user-roles', adminOnly: true },
-        { icon: IconMenuSupabase, label: 'ฐานข้อมูล Supabase Studio', href: '/dashboard/database' },
+        { icon: IconMenuUserRoles, label: 'บัญชีอาจารย์และสิทธิ์', href: '/dashboard/user-roles' },
       ],
     },
   ];
@@ -163,7 +165,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
     .map((group) => ({
       ...group,
       items: group.items.filter(
-        (item) => !('adminOnly' in item && item.adminOnly) || role === 'admin'
+        (item) => canVisit(access, item.href)
       ),
     }))
     .filter((group) => group.items.length > 0);
@@ -231,8 +233,8 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
             {(sidebarOpen || isMobile) && (
               <div className={`truncate ${isFirstEntrance ? 'animate-in fade-in slide-in-from-left-2 duration-300' : ''}`}>
                 <span className="font-bold text-sm block leading-tight text-slate-800 dark:text-white tracking-tight">P-BAC</span>
-                <span className="text-[10px] text-slate-400 dark:text-white/40 font-semibold tracking-wider uppercase">
-                  {role === 'admin' ? 'Admin Panel' : 'Teacher Portal'}
+                <span className="text-[10px] text-muted-foreground font-semibold tracking-wider uppercase">
+                  Staff Portal
                 </span>
               </div>
             )}
@@ -356,7 +358,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
             <button
               onClick={toggleSidebar}
               className="p-2 hover:bg-muted rounded-xl transition-colors text-muted-foreground hover:text-foreground shrink-0"
-              aria-label="Toggle navigation"
+              aria-label="Toggle navigation" aria-expanded={sidebarOpen}
             >
               {sidebarOpen && !isMobile ? <ChevronLeft size={20} /> : <Menu size={20} />}
             </button>
@@ -384,7 +386,7 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
               )}
               <div className="hidden sm:block min-w-0">
                 <p className="text-sm font-medium truncate leading-tight text-foreground">{displayName}</p>
-                <p className="text-[10px] text-muted-foreground leading-tight">{profile?.position || (role === 'teacher' ? 'อาจารย์ผู้สอน' : 'ผู้ดูแลระบบ')}</p>
+                <p className="text-[10px] text-muted-foreground leading-tight">{levelLabels[access.level]}{profile?.position && ' · ' + profile.position}</p>
               </div>
               <ChevronDown size={14} className="text-muted-foreground hidden sm:block shrink-0" />
             </Link>
@@ -397,6 +399,22 @@ const AdminLayout = ({ children, title }: AdminLayoutProps) => {
             key={location.pathname}
             className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-out fill-mode-both"
           >
+            {home && <div className="space-y-6">
+              <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-red-950 text-white p-6 border border-white/10">
+                <p className="text-xs font-semibold text-gold-300">P-BAC Staff Portal · {levelLabels[access.level]}</p>
+                <h1 className="mt-2 text-2xl font-bold">{displayName}</h1>
+                <p className="mt-2 text-sm text-slate-200">{['งานสอน', ...access.duties.map(d => dutyLabels[d])].join(' · ')}</p>
+              </div>
+              {visibleMenuGroups.filter(group => group.id !== 'overview').map(group => <section key={group.id}>
+                <h2 className="mb-3 text-base font-bold">{group.label}</h2>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {group.items.map(({ href, icon: Icon, label }) => <Link key={href} to={href}
+                    className="flex items-center gap-3 rounded-2xl border bg-card p-5 font-semibold hover:border-primary hover:text-primary dark:hover:text-amber-300">
+                    <span className="text-primary dark:text-amber-300"><Icon size={22} /></span>{label}
+                  </Link>)}
+                </div>
+              </section>)}
+            </div>}
             {children}
           </div>
         </main>

@@ -66,7 +66,7 @@ export function clampYearForDepartment(year: number | undefined | null, dept?: P
  */
 export function encodeScheduleDay(day: string, year?: number | null): string {
   const cleanDay = parseScheduleDay(day).day || 'จันทร์';
-  const y = Number(year) || 1;
+  const y = Number(year ?? parseScheduleDay(day).year) || 1;
   return y > 1 ? `${cleanDay}::y${y}` : cleanDay;
 }
 
@@ -93,6 +93,43 @@ export function normalizeScheduleEntry<T extends Pick<ScheduleEntry, 'day_of_wee
     day_of_week: parsed.day,
     year: resolvedYear,
   };
+}
+
+// Check the schema before any write. Never downgrade after a permission error.
+export async function supportsScheduleYear(): Promise<boolean> {
+  const { error } = await supabase.from('schedule_entries').select('year').limit(0);
+  if (!error) return true;
+  if (error.code === '42703' && /\byear\b/i.test(error.message)) return false;
+  throw error;
+}
+
+export async function restoreDepartmentSchedule(dept: string, entries: ScheduleEntry[]) {
+  if (!entries.length) throw new Error('ไม่มีคาบเรียนให้กู้คืน');
+  const rows = entries.map(item => {
+    const e = normalizeScheduleEntry(item);
+    return {
+      day_of_week: e.day_of_week, year: e.year, period_start: e.period_start,
+      period_span: e.period_span || 1, subject_id: e.subject_id || null,
+      subject_name: e.subject_name || null, teacher_id: e.teacher_id || null,
+      teacher_name: e.teacher_name || null, room_id: e.room_id || null, room_name: e.room_name || null,
+    };
+  });
+  if (await supportsScheduleYear()) {
+    const { data, error } = await supabase.rpc('staff_restore_schedule', { dept, entries: rows });
+    if (error) throw error;
+    return data.map(normalizeScheduleEntry);
+  }
+  // A pre-migration server has no transactional replacement RPC. Only insert into an empty timetable.
+  const current = await supabase.from('schedule_entries').select('id').eq('department_id', dept).limit(1);
+  if (current.error) throw current.error;
+  if (current.data.length) throw new Error('กรุณาอัปเดตระบบตารางเรียนก่อนแทนที่คาบเดิม');
+  const { data, error } = await supabase.from('schedule_entries').insert(
+    rows.map(({year, day_of_week, ...rest}) => ({
+      ...rest, department_id: dept, day_of_week: encodeScheduleDay(day_of_week, year),
+    }))
+  ).select();
+  if (error) throw error;
+  return data.map(normalizeScheduleEntry);
 }
 
 export interface Teacher {
@@ -537,32 +574,7 @@ export async function restoreScheduleFromTrash(trashId: string): Promise<Schedul
 
   // Insert entries back to Supabase
   if (target.entries && target.entries.length > 0) {
-    // Clean entries for insert
-    const insertPayload = target.entries.map(e => ({
-      department_id: target.department_id,
-      day_of_week: encodeScheduleDay(e.day_of_week, e.year),
-      period_start: e.period_start,
-      period_span: e.period_span || 1,
-      subject_id: e.subject_id || null,
-      subject_name: e.subject_name || null,
-      teacher_id: e.teacher_id || null,
-      teacher_name: e.teacher_name || null,
-      room_id: e.room_id || null,
-      room_name: e.room_name || null,
-    }));
-
-    // First clear existing for safety
-    await supabase
-      .from('schedule_entries')
-      .delete()
-      .eq('department_id', target.department_id);
-
-    const { data, error } = await supabase
-      .from('schedule_entries')
-      .insert(insertPayload)
-      .select();
-
-    if (error) throw error;
+    const data = await restoreDepartmentSchedule(target.department_id, target.entries);
 
     // Remove from trash
     const nextTrash = trash.filter(t => t.id !== trashId);

@@ -1,3 +1,5 @@
+import { useStaff } from '@/components/StaffBoundary';
+import { hasDuty } from '@/utils/staffAccess';
 import { useState, useEffect } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import { Users, Plus, Search, Edit, Trash2, Loader2, FileDown, KeyRound, Copy, RefreshCw, Lock, UserCheck, TrendingUp, Award, LogIn } from 'lucide-react';
@@ -39,6 +41,7 @@ interface Department {
 }
 
 const AdminStudents = () => {
+  const allGrades = hasDuty(useStaff(), 'academic');
   const { toast } = useToast();
   const { exportTableToPdf } = usePdfExport();
   const { exportTableToExcel } = useExcelExport();
@@ -200,7 +203,7 @@ const AdminStudents = () => {
           .from('applications')
           .select('id, first_name, last_name, education_level, birth_date, photo_url, status, created_at')
           .order('created_at', { ascending: false }),
-        supabase.from('grades').select('student_id, grade_letter, grade_point, credits'),
+        allGrades ? supabase.from('grades').select('student_id, grade_letter, grade_point, credits') : null,
       ]);
 
       if (studentsRes.error) throw studentsRes.error;
@@ -211,9 +214,9 @@ const AdminStudents = () => {
 
       const appsList = appsRes.data || [];
 
-      // Effective GPA always comes from recorded grade rows (0.00 when none exist yet)
+      // A registrar without academic access must not derive GPA from a partial grade list.
       const gradesByStudent = new Map<string, { grade_letter: string | null; grade_point: number | null; credits: number | null }[]>();
-      (gradesRes.data || []).forEach((row) => {
+      (gradesRes?.data || []).forEach((row) => {
         const list = gradesByStudent.get(row.student_id) || [];
         list.push({ grade_letter: row.grade_letter, grade_point: row.grade_point, credits: row.credits });
         gradesByStudent.set(row.student_id, list);
@@ -228,7 +231,7 @@ const AdminStudents = () => {
         } = {};
         let updatedStudent: Student = {
           ...s,
-          gpa: computeGpa(gradesByStudent.get(s.id) || []) ?? 0,
+          gpa: allGrades && !gradesRes?.error ? computeGpa(gradesByStudent.get(s.id) || []) ?? 0 : s.gpa,
         };
 
         if (!s.department_id && s.student_id) {

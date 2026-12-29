@@ -18,6 +18,8 @@ import Index from "./pages/Index";
 
 // Secondary and portal pages are split into separate chunks so the public
 // homepage does not download admin/student/reporting libraries up front.
+const StaffHome = lazy(() => import("./components/StaffPages").then(m => ({ default: m.StaffHome })));
+const StaffSchedule = lazy(() => import("./components/StaffPages").then(m => ({ default: m.StaffSchedule })));
 const Login = lazy(() => import("./pages/Login"));
 const StudentLogin = lazy(() => import("./pages/StudentLogin"));
 const ForceChangePassword = lazy(() => import("./pages/auth/ForceChangePassword"));
@@ -134,10 +136,10 @@ const App = () => (
                   </ProtectedRoute>
                 } />
 
-                {/* Teacher & Staff Management Routes (สิทธิ์สำหรับอาจารย์และบุคลากร 100% ใช้งานร่วมกับแอดมิน) */}
+                {/* StaffBoundary checks each dashboard path against the same rules as the sidebar. */}
                 <Route path="/dashboard" element={
                   <ProtectedRoute requiredRole={['teacher', 'admin']}>
-                    <AdminDashboard />
+                    <StaffHome><AdminDashboard /></StaffHome>
                   </ProtectedRoute>
                 } />
                 <Route path="/dashboard/news" element={
@@ -167,7 +169,7 @@ const App = () => (
                 } />
                 <Route path="/dashboard/schedule" element={
                   <ProtectedRoute requiredRole={['teacher', 'admin']}>
-                    <AdminSchedule />
+                    <StaffSchedule><AdminSchedule /></StaffSchedule>
                   </ProtectedRoute>
                 } />
                 <Route path="/dashboard/calendar" element={
@@ -211,12 +213,8 @@ const App = () => (
                     <TeacherDocuments />
                   </ProtectedRoute>
                 } />
-                <Route path="/dashboard/database" element={
-                  <ProtectedRoute requiredRole={['teacher', 'admin']}>
-                    <AdminDashboard initialTab="studio" />
-                  </ProtectedRoute>
-                } />
-                <Route path="/dashboard/studio" element={<Navigate to="/dashboard/database" replace />} />
+                <Route path="/dashboard/database" element={<Navigate to="/dashboard" replace />} />
+                <Route path="/dashboard/studio" element={<Navigate to="/dashboard" replace />} />
 
                 {/* Legacy / Direct Teacher Routes -> Redirect seamlessly to /dashboard */}
                 <Route path="/teacher" element={<Navigate to="/dashboard" replace />} />

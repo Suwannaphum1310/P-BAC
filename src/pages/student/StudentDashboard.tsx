@@ -1,3 +1,4 @@
+import { studentResults } from '@/services/studentResults';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -124,20 +125,8 @@ const StudentDashboard = () => {
         }
 
         // Fetch real grades — the student's GPA is derived from these rows only
-        const { data: gradeRowsData } = await supabase
-          .from('grades')
-          .select('grade_letter, grade_point, credits, semester, academic_year')
-          .eq('student_id', studentData.id)
-          .order('academic_year', { ascending: true })
-          .order('semester', { ascending: true });
-
-        setGradeRows(gradeRowsData || []);
-
-        // Fetch attendance stats
-        const { data: attendance } = await supabase
-          .from('attendance')
-          .select('status')
-          .eq('student_id', studentData.id);
+        const { grades, attendance } = await studentResults(studentData.id);
+        setGradeRows([...grades].reverse());
 
         if (attendance) {
           const stats = {

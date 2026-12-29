@@ -1,4 +1,7 @@
+import { StaffDuties, type Assignment } from "@/components/admin/StaffDuties";
+import { useAuth } from "@/contexts/AuthContext";
 import { useState, useEffect } from "react";
+import { useStaff } from "@/components/StaffBoundary";
 import AdminLayout from "@/components/AdminLayout";
 import { withBase } from "@/utils/basePath";
 import { Button } from "@/components/ui/button";
@@ -70,6 +73,12 @@ interface DepartmentOption {
 }
 
 const AdminUserRoles = () => {
+  const { legacy } = useStaff();
+  const { user } = useAuth();
+  const [assignments, setAssignments] = useState<Map<string, Assignment> | null>(null);
+  const dutiesButton = (account: UserWithRole | null) => account?.role === 'teacher' && assignments &&
+    <StaffDuties id={account.id} name={account.full_name || account.email || 'บุคลากร'}
+      value={assignments.get(account.id)} refresh={fetchAllData} />;
   const [userRoles, setUserRoles] = useState<UserWithRole[]>([]);
   const [teachers, setTeachers] = useState<TeacherDirectoryRecord[]>([]);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
@@ -123,15 +132,17 @@ const AdminUserRoles = () => {
   const fetchAllData = async () => {
     setLoading(true);
     try {
-      const [rolesRes, teachersRes, deptsRes] = await Promise.all([
+      const [rolesRes, teachersRes, deptsRes, dutiesRes] = await Promise.all([
         supabase.from("user_roles").select("*"),
         (supabase.from("teachers") as any)
           .select("*")
           .order("display_order", { ascending: true })
           .order("name", { ascending: true }),
         supabase.from("departments").select("id, name").order("name"),
+        legacy ? null : supabase.from("staff_assignments").select("role_id,level,duties"),
       ]);
 
+      setAssignments(!dutiesRes || dutiesRes.error ? null : new Map(dutiesRes.data.map(row => [row.role_id, row])));
       if (deptsRes.data) {
         setDepartments(deptsRes.data);
       }
@@ -300,11 +311,12 @@ const AdminUserRoles = () => {
   };
 
   const handleTeacherRoleChange = async (teacher: TeacherDirectoryRecord, newRole: StaffRole) => {
+    if (!confirm(newRole === "admin" ? "ให้สิทธิ์ Super Admin จัดการบัญชีและสิทธิ์ทั้งหมดในเว็บไซต์หรือไม่?" : "เปลี่ยนประเภทบัญชีและล้างหน้าที่เดิมหรือไม่?")) return;
     try {
       await teacherAuthService.updateAccountRole(teacher.id, newRole);
       toast({
         title: "อัปเดตบทบาทสำเร็จ",
-        description: `ปรับสิทธิ์ของ ${teacher.name} เป็น ${newRole === "admin" ? "ผู้ดูแลระบบ" : "อาจารย์"} แล้ว`,
+        description: `ปรับสิทธิ์ของ ${teacher.name} เป็น ${newRole === "admin" ? "Super Admin" : "อาจารย์"} แล้ว`,
       });
       fetchAllData();
     } catch (err: any) {
@@ -403,6 +415,7 @@ const AdminUserRoles = () => {
       return;
     }
 
+    if (selectedRole === "admin" && !confirm("ให้สิทธิ์ Super Admin จัดการบัญชีและสิทธิ์ทั้งหมดในเว็บไซต์หรือไม่?")) return;
     const { error } = await supabase.from("user_roles").insert({
       user_id: selectedUserId,
       role: selectedRole,
@@ -425,6 +438,7 @@ const AdminUserRoles = () => {
   };
 
   const handleUpdateRole = async (id: string, newRole: AppRole) => {
+    if (!confirm(newRole === "admin" ? "ให้สิทธิ์ Super Admin จัดการบัญชีและสิทธิ์ทั้งหมดในเว็บไซต์หรือไม่?" : "เปลี่ยนประเภทบัญชีและล้างหน้าที่เดิมหรือไม่?")) return;
     const { error } = await supabase.from("user_roles").update({ role: newRole }).eq("id", id);
     if (error) {
       toast({ title: "เกิดข้อผิดพลาด", description: error.message, variant: "destructive" });
@@ -523,6 +537,10 @@ const AdminUserRoles = () => {
   return (
     <AdminLayout>
       <div className="space-y-6">
+        <p className="rounded-xl border bg-card p-4 text-sm">
+          {legacy ? 'กำลังใช้ระบบบัญชีเดิม เมนูจัดหน้าที่จะพร้อมเมื่อเปิดใช้ระบบสิทธิ์ใหม่' : assignments ? 'เลือกบัญชีบุคลากร แล้วกด “จัดหน้าที่” เพื่อเลือกระดับ Teacher หรือ Admin และมอบหมายงานได้หลายอย่างในบัญชีเดียว'
+            : 'ยังโหลดหน้าที่ไม่ได้ โปรดตรวจสอบการติดตั้ง Staff Portal ก่อนมอบหมายงาน'}
+        </p>
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-center gap-3.5">
@@ -756,8 +774,10 @@ const AdminUserRoles = () => {
                           )}
                         </TableCell>
                         <TableCell>
+                          {dutiesButton(account)}
                           {accountRole ? (
                             <Select
+                              disabled={account?.user_id === user?.id}
                               value={accountRole}
                               onValueChange={(v) =>
                                 handleTeacherRoleChange(teacher, v as StaffRole)
@@ -769,8 +789,8 @@ const AdminUserRoles = () => {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="teacher">อาจารย์</SelectItem>
-                                <SelectItem value="admin">ผู้ดูแลระบบ</SelectItem>
+                                <SelectItem value="teacher">บุคลากร</SelectItem>
+                                <SelectItem value="admin">Super Admin</SelectItem>
                               </SelectContent>
                             </Select>
                           ) : (
@@ -793,6 +813,7 @@ const AdminUserRoles = () => {
                                 <Button
                                   variant="ghost"
                                   size="sm"
+                                  disabled={account?.user_id === user?.id}
                                   onClick={() => handleSetAccountStatus(teacher, "inactive")}
                                   title="ระงับการใช้งานบัญชี (ไม่ลบข้อมูล)"
                                   className="text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
@@ -878,6 +899,7 @@ const AdminUserRoles = () => {
                     </TableCell>
                     <TableCell>
                       <Select
+                        disabled={userRole.user_id === user?.id}
                         value={userRole.role}
                         onValueChange={(v) => handleUpdateRole(userRole.id, v as AppRole)}
                       >
@@ -887,16 +909,18 @@ const AdminUserRoles = () => {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="admin">ผู้ดูแลระบบ</SelectItem>
-                          <SelectItem value="teacher">อาจารย์</SelectItem>
+                          <SelectItem value="admin">Super Admin</SelectItem>
+                          <SelectItem value="teacher">บุคลากร</SelectItem>
                           <SelectItem value="student">นักศึกษา</SelectItem>
                         </SelectContent>
                       </Select>
+                      {dutiesButton(userRole)}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"
                         size="icon"
+                        disabled={userRole.user_id === user?.id}
                         onClick={() => handleDeleteRole(userRole.id)}
                         className="text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
                       >
@@ -1235,8 +1259,8 @@ const AdminUserRoles = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="admin">ผู้ดูแลระบบ (Admin)</SelectItem>
-                  <SelectItem value="teacher">อาจารย์ (Teacher)</SelectItem>
+                  <SelectItem value="admin">Super Admin</SelectItem>
+                  <SelectItem value="teacher">บุคลากร (Teacher)</SelectItem>
                   <SelectItem value="student">นักศึกษา (Student)</SelectItem>
                 </SelectContent>
               </Select>

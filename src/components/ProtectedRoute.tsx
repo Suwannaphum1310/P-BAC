@@ -1,3 +1,4 @@
+import { StaffBoundary } from './StaffBoundary';
 import { Navigate, Link } from 'react-router-dom';
 import { useAuth, AppRole } from '@/contexts/AuthContext';
 
@@ -39,9 +40,6 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   const isRoleAllowed = (targetRole: AppRole | null) => {
     if (!requiredRole) return true;
     // บทบาทต้องมาจาก AuthContext (Supabase session + ตาราง user_roles) เท่านั้น
-    if (targetRole === 'admin') {
-      return true;
-    }
     if (!targetRole) return false;
     if (Array.isArray(requiredRole)) {
       return requiredRole.includes(targetRole);
@@ -50,9 +48,9 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   };
 
   // Check if user has the required role (only evaluate if role is resolved)
-  if (requiredRole && !roleLoading && !isRoleAllowed(role)) {
+  if (requiredRole && !isRoleAllowed(role)) {
     const roleLabels: Record<string, string> = {
-      admin: 'ผู้ดูแลระบบ (Admin)',
+      admin: 'Super Admin',
       teacher: 'อาจารย์',
       student: 'นักศึกษา',
     };
@@ -103,6 +101,9 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     );
   }
 
+  if (role === 'admin' || role === 'teacher') {
+    return <StaffBoundary userId={user.id} role={role}>{children}</StaffBoundary>;
+  }
   return <>{children}</>;
 };
 

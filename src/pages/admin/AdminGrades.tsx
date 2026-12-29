@@ -1,3 +1,6 @@
+import { normalizeScheduleEntry } from '@/services/scheduleService';
+import { useStaff } from '@/components/StaffBoundary';
+import { hasDuty } from '@/utils/staffAccess';
 import { useEffect, useMemo, useState } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import {
@@ -162,10 +165,13 @@ const gradeBadgeClass = (letter: string): string => {
 };
 
 const AdminGrades = () => {
+  const access = useStaff();
+  const scoped = !hasDuty(access, 'academic');
   const { toast } = useToast();
   const { exportTableToPdf } = usePdfExport();
   const { exportTableToExcel } = useExcelExport();
 
+  const [classes, setClasses] = useState<{department_id: string; subject_id: string | null; year: number}[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [gradeRows, setGradeRows] = useState<GradeRow[]>([]);
@@ -191,17 +197,20 @@ const AdminGrades = () => {
 
   const fetchData = async () => {
     try {
-      const [deptRes, studentRes, subjectRes, gradeRes] = await Promise.all([
+      const [deptRes, studentRes, subjectRes, gradeRes, classRes] = await Promise.all([
         supabase.from('departments').select('id, name, code').order('name'),
-        supabase
-          .from('students')
-          .select('id, student_id, first_name, last_name, department_id, gpa, year, departments(name, code)')
+        (access.legacy
+          ? supabase.from('students').select('id, student_id, first_name, last_name, department_id, year, status, gpa')
+          : supabase.rpc('staff_class_roster'))
           .order('student_id'),
         supabase.from('subjects').select('*').order('code'),
         supabase.from('grades').select('*'),
+        (access.legacy ? supabase.from('schedule_entries').select('*') : supabase.rpc('staff_schedule')),
       ]);
 
       if (studentRes.error) throw studentRes.error;
+      if (classRes.error || gradeRes.error || subjectRes.error) throw new Error('Unable to load teaching data');
+      setClasses(classRes.data.map(normalizeScheduleEntry));
 
       const deptList = (deptRes.data || []) as Department[];
       setDepartments(deptList);
@@ -246,7 +255,7 @@ const AdminGrades = () => {
         const dept = student.department_id ? deptById.get(student.department_id) : undefined;
         const level = resolveLevel(dept);
         const year = Number(student.year || 1);
-        const gpa =
+        const gpa = scoped ? Number(student.gpa ?? 0) :
           computeGpa(
             normalizedGrades
               .filter((grade) => grade.student_id === student.id)
@@ -262,8 +271,8 @@ const AdminGrades = () => {
           first_name: student.first_name,
           last_name: student.last_name,
           department_id: student.department_id ?? null,
-          department_name: student.departments?.name || 'ไม่ระบุ',
-          department_code: student.departments?.code || '',
+          department_name: dept?.name || 'ไม่ระบุ',
+          department_code: dept?.code || '',
           year,
           gpa,
           level,
@@ -339,6 +348,10 @@ const AdminGrades = () => {
       }
     });
 
+    if (scoped) {
+      candidates = subjects.filter(subject => classes.some(entry => entry.subject_id === subject.id &&
+        entry.department_id === student.department_id && entry.year === student.year));
+    }
     const sorted = [...candidates].sort((a, b) => a.code.localeCompare(b.code));
 
     const entries: GradeEntry[] = sorted.map((subject) => {
@@ -476,32 +489,18 @@ const AdminGrades = () => {
         }
       }
 
-      // Recompute the cumulative GPA from the real grade rows.
-      const { data: allGrades, error: gradesError } = await supabase
-        .from('grades')
-        .select('*')
-        .eq('student_id', selectedStudent.id);
-      if (gradesError) throw gradesError;
-
-      const subjectCreditMap = new Map(subjects.map((subject) => [subject.id, subject.credits]));
-      const gpa =
-        computeGpa(
-          (allGrades || []).map((grade) => ({
-            grade_letter: grade.grade_letter,
-            grade_point: grade.grade_point,
-            credits:
-              grade.credits !== null && grade.credits !== undefined
-                ? Number(grade.credits)
-                : subjectCreditMap.get(grade.subject_id) ?? 3,
-          }))
-        ) ?? 0;
-
-      const { error: updateGpaError } = await supabase
-        .from('students')
-        .update({ gpa: Number(gpa.toFixed(2)) })
-        .eq('id', selectedStudent.id);
-      if (updateGpaError) throw updateGpaError;
-
+      // The new schema refreshes GPA in a trigger. Older databases need the full student history.
+      if (access.legacy) {
+        const { data, error } = await supabase.from('grades')
+          .select('subject_id, grade_letter, grade_point, credits').eq('student_id', selectedStudent.id);
+        if (error) throw error;
+        const gpa = computeGpa(data.map(row => ({
+          ...row, credits: row.credits ?? subjectById.get(row.subject_id)?.credits ?? 3,
+        }))) ?? 0;
+        const result = await supabase.from('students').update({ gpa: Number(gpa.toFixed(2)) })
+          .eq('id', selectedStudent.id);
+        if (result.error) throw result.error;
+      }
       toast({
         title: 'บันทึกผลการเรียนสำเร็จ',
         description: `บันทึกคะแนนของ ${selectedStudent.first_name} ${selectedStudent.last_name} เรียบร้อยแล้ว`,
@@ -682,7 +681,7 @@ const AdminGrades = () => {
           <div>
             <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">จัดการผลการเรียน</h1>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              บันทึกคะแนนแบบตัวเลข ปวช. 1–3 และ ปวส. 1–2 พร้อมพิมพ์รายงาน ปพ.6
+              {scoped ? 'แสดงเฉพาะวิชาที่ผูกกับตารางสอนของคุณ ร้องขอรายงานฉบับเต็มได้ที่ฝ่ายวิชาการ' : 'บันทึกคะแนนแบบตัวเลข ปวช. 1–3 และ ปวส. 1–2 พร้อมพิมพ์รายงาน ปพ.6'}
             </p>
           </div>
         </div>
@@ -878,7 +877,7 @@ const AdminGrades = () => {
                           </button>
                           <button
                             onClick={() => handlePrintPab6(student)}
-                            disabled={!hasTermGrades}
+                            disabled={scoped || !hasTermGrades}
                             title={hasTermGrades ? 'พิมพ์รายงานผลการเรียน ปพ.6' : 'ยังไม่มีผลการเรียนในภาคเรียนนี้'}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/70 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                           >

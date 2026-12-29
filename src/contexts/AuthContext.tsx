@@ -130,7 +130,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [role, setRole] = useState<AppRole | null>(null);
+  const [resolvedRole, setResolvedRole] = useState<{ uid: string; role: AppRole } | null>(null);
+  const role = resolvedRole && resolvedRole.uid === user?.id ? resolvedRole.role : null;
   const [loading, setLoading] = useState(true);
   const [roleLoading, setRoleLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(true);
@@ -265,13 +266,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (!error && data?.role) {
         console.log('[AuthContext] Setting role to:', data.role);
-        setRole(data.role as AppRole);
+        setResolvedRole({ uid: userId, role: data.role as AppRole });
         return data.role as AppRole;
       }
 
       // ไม่มี fallback จากชื่ออีเมล: บทบาทต้องถูกกำหนดใน user_roles เท่านั้น
       console.log('[AuthContext] No role found for user, role = null');
-      setRole(null);
+      setResolvedRole(null);
       return null;
     } finally {
       if (!isSilent) {
@@ -307,7 +308,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } as unknown as User;
 
     setUser(studentUser);
-    setRole('student');
+    setResolvedRole({ uid: studentUser.id, role: 'student' });
     setProfile({
       id: mergedStudent.id,
       user_id: mergedStudent.id,
@@ -331,7 +332,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
     setSession(null);
     setProfile(null);
-    setRole(null);
+    setResolvedRole(null);
     setRoleLoading(false);
     setProfileLoading(false);
     if (notify && Date.now() - lastInactiveToastRef.current > 2000) {
@@ -373,7 +374,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             studentAuthService.clearSession();
             setUser(null);
             setProfile(null);
-            setRole(null);
+            setResolvedRole(null);
             setRoleLoading(false);
           }
         })
@@ -400,7 +401,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         } else if (!studentAuthService.getSavedSession()?.student) {
           setUser(null);
           setProfile(null);
-          setRole(null);
+          setResolvedRole(null);
           setRoleLoading(false);
           setProfileLoading(false);
         }
@@ -498,7 +499,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
     setSession(null);
     setProfile(null);
-    setRole(null);
+    setResolvedRole(null);
     setRoleLoading(false);
     setProfileLoading(false);
   };

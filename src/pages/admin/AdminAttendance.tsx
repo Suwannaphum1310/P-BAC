@@ -1,3 +1,5 @@
+import { useStaff } from '@/components/StaffBoundary';
+import { hasDuty } from '@/utils/staffAccess';
 import { useState, useEffect } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import { ClipboardCheck, Search, Loader2, Check, X, Clock, AlertCircle, FileDown, CalendarIcon } from 'lucide-react';
@@ -44,6 +46,7 @@ interface Department {
 }
 
 interface ScheduleEntry {
+  year: number;
   id: string;
   subject_name: string | null;
   day_of_week: string;
@@ -63,6 +66,8 @@ interface AttendanceRecord {
 const AdminAttendance = () => {
   const { toast } = useToast();
   const { user } = useAuth();
+  const access = useStaff();
+  const scoped = !hasDuty(access, 'academic');
   const { exportAttendanceToPdf } = usePdfExport();
   const { exportAttendanceToExcel } = useExcelExport();
   const [students, setStudents] = useState<Student[]>([]);
@@ -151,9 +156,11 @@ const AdminAttendance = () => {
     setLoading(true);
     try {
       const [studentsRes, deptsRes, schedulesRes] = await Promise.all([
-        supabase.from('students').select('*').eq('status', 'active').order('student_id'),
+        (access.legacy
+          ? supabase.from('students').select('id, student_id, first_name, last_name, department_id, year, status, gpa')
+          : supabase.rpc('staff_class_roster')).eq('status', 'active').order('student_id'),
         supabase.from('departments').select('*').order('name'),
-        supabase.from('schedule_entries').select('*').order('day_of_week'),
+        (access.legacy ? supabase.from('schedule_entries').select('*') : supabase.rpc('staff_schedule')).order('day_of_week'),
       ]);
 
       if (studentsRes.error) throw studentsRes.error;
@@ -250,7 +257,7 @@ const AdminAttendance = () => {
         // Update existing record
         const { error } = await supabase
           .from('attendance')
-          .update({ status, check_in_time: checkInTime })
+          .update({ status, check_in_time: checkInTime, recorded_by: user.id })
           .eq('id', existingRecord.id);
 
         if (error) throw error;
@@ -400,7 +407,9 @@ const AdminAttendance = () => {
     return days[day.toLowerCase()] || day;
   };
 
+  const currentClass = scheduleEntries.find(e => e.id === selectedSchedule);
   const filteredStudents = students.filter(student => {
+    if (scoped && currentClass && (currentClass.department_id !== student.department_id || currentClass.year !== student.year)) return false;
     const matchesSearch =
       student.student_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||

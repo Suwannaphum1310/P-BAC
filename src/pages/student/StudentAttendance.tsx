@@ -1,3 +1,4 @@
+import { studentResults } from '@/services/studentResults';
 import { studentAuthService } from '@/services/studentAuthService';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -48,11 +49,7 @@ const StudentAttendance = () => {
 
       if (studentData) {
         // Fetch attendance records
-        const { data: attendanceData } = await supabase
-          .from('attendance')
-          .select('*')
-          .eq('student_id', studentData.id)
-          .order('check_in_time', { ascending: false });
+        const { attendance: attendanceData } = await studentResults(studentData.id);
 
         // Fetch schedule entries for subject names
         const { data: scheduleData } = await supabase
