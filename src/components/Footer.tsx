@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import logo from '@/assets/logo.png';
 import { withBase } from '@/utils/basePath';
-import { ChevronUp } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 
 const Footer = () => {
@@ -44,10 +43,6 @@ const Footer = () => {
     return () => clearInterval(interval);
   }, [lang]);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   const quickLinks = lang === 'th' ? [
     { to: '/', label: 'หน้าแรก' },
     { to: '/about', label: 'เกี่ยวกับวิทยาลัย' },
@@ -71,17 +66,6 @@ const Footer = () => {
 
   return (
     <footer className="relative z-10 w-full text-white/90 font-sans text-left">
-
-      {/* Back to top floating indicator line separator */}
-      <div className="absolute left-1/2 -translate-x-1/2 -top-5 z-20">
-        <button
-          onClick={scrollToTop}
-          className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-white hover:bg-slate-700 hover:-translate-y-1 transition-all duration-300 shadow-lg shadow-black/20"
-          aria-label="Back to top"
-        >
-          <ChevronUp size={18} />
-        </button>
-      </div>
 
       {/* 1. MAIN FOOTER (สีแดงเข้ม) */}
       <div className="bg-[#7a0c10] pt-14 pb-12 border-b border-[#961217]">
@@ -199,14 +183,14 @@ const Footer = () => {
       </div>
 
       {/* 2. BOTTOM BAR (สีเทาเข้มจัด) */}
-      <div className="bg-[#111827] py-6 pb-24 lg:pb-6 text-slate-400 text-sm">
+      <div className="bg-[#111827] pt-6 pb-24 md:pb-8 text-slate-400 text-sm">
         <div className="w-full max-w-[1512px] mx-auto px-4 md:px-6 flex flex-col lg:flex-row items-center justify-between gap-4 font-semibold">
           {/* Left: Copyright */}
           <div className="text-center lg:text-left flex flex-col gap-1.5">
             <p className="text-slate-350">
               &copy; Copyright {currentYear} Phuwiang Bundit Technological College. {lang === 'th' ? 'สงวนลิขสิทธิ์.' : 'All rights reserved.'}
             </p>
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-1 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-1 text-xs text-slate-300">
               <Link to="/privacy-policy" className="hover:text-white transition-colors">
                 {lang === 'th' ? 'นโยบายความเป็นส่วนตัว (PDPA)' : 'Privacy Policy (PDPA)'}
               </Link>

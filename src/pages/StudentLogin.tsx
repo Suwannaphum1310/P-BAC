@@ -249,13 +249,13 @@ const StudentLogin = () => {
                                 placeholder="กรอกรหัสนักศึกษา หรือ อีเมล"
                                 required
                                 autoFocus
-                                className={`w-full px-4 py-3 rounded-xl focus:outline-none focus:border-[#8b0000] focus:ring-2 focus:ring-[#8b0000]/20 transition-all text-white placeholder-slate-400 text-sm font-mono ${
+                                className={`w-full px-4 py-3 rounded-xl focus:outline-none focus:border-[#8b0000] focus:ring-2 focus:ring-[#8b0000]/20 transition-all bg-background text-foreground placeholder:text-muted-foreground text-sm font-mono ${
                                     errors.studentId ? 'border-red-500' : 'border-gray-300 dark:border-slate-700'
                                 }`}
                             />
                         </div>
                         {errors.studentId && (
-                            <p className="text-red-500 text-xs mt-1">{errors.studentId}</p>
+                            <p className="text-destructive text-xs mt-1">{errors.studentId}</p>
                         )}
                     </div>
 
@@ -288,14 +288,14 @@ const StudentLogin = () => {
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="กรอกรหัสผ่าน"
                                 required
-                                className={`w-full pl-4 pr-11 py-3 rounded-xl focus:outline-none focus:border-[#8b0000] focus:ring-2 focus:ring-[#8b0000]/20 transition-all text-white placeholder-slate-400 text-sm ${
+                                className={`w-full pl-4 pr-11 py-3 rounded-xl focus:outline-none focus:border-[#8b0000] focus:ring-2 focus:ring-[#8b0000]/20 transition-all bg-background text-foreground placeholder:text-muted-foreground text-sm ${
                                     errors.password ? 'border-red-500' : 'border-gray-300 dark:border-slate-700'
                                 }`}
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowPassword((prev) => !prev)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-md transition-colors"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 rounded-md transition-colors"
                                 aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                                 title={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                             >
@@ -303,7 +303,7 @@ const StudentLogin = () => {
                             </button>
                         </div>
                         {errors.password && (
-                            <p className="text-red-500 text-xs mt-1">{errors.password}</p>
+                            <p className="text-destructive text-xs mt-1">{errors.password}</p>
                         )}
                         <p className="text-[11px] text-muted-foreground mt-1 flex items-center justify-between">
                             <span className="flex items-center gap-1">
@@ -316,7 +316,7 @@ const StudentLogin = () => {
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-500/25 hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 mt-2 text-sm"
+                        className="w-full bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-800 hover:to-teal-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-500/25 hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 mt-2 text-sm"
                     >
                         {isLoading ? (
                             <>
@@ -427,7 +427,7 @@ const StudentLogin = () => {
                                     <button
                                         type="button"
                                         onClick={() => setShowForgotPass(!showForgotPass)}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-slate-200"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                         aria-label={showForgotPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
                                         title={showForgotPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
                                     >
@@ -453,7 +453,7 @@ const StudentLogin = () => {
                                     <button
                                         type="button"
                                         onClick={() => setShowForgotConfirmPass(!showForgotConfirmPass)}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-slate-200"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                         aria-label={showForgotConfirmPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
                                         title={showForgotConfirmPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
                                     >
@@ -481,7 +481,7 @@ const StudentLogin = () => {
                             <Button
                                 type="submit"
                                 disabled={isResetting}
-                                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                                className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-medium"
                             >
                                 {isResetting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                                 ตั้งรหัสผ่านใหม่

@@ -307,7 +307,7 @@ export default function AdminActivities() {
                     <Badge
                       variant={act.isPublished ? 'default' : 'secondary'}
                       className={`text-[10px] font-semibold ${
-                        act.isPublished ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'
+                        act.isPublished ? 'bg-emerald-700 text-white' : 'bg-slate-700 text-white'
                       }`}
                     >
                       {act.isPublished ? 'เผยแพร่แล้ว' : 'ฉบับร่าง'}

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import useEmblaCarousel from 'embla-carousel-react';
+import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX, ArrowRight } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useVideoAutoplay } from '@/hooks/useVideoAutoplay';
 import { detectMediaType } from '@/utils/mediaUtils';
+import MobileHeroPoster from './MobileHeroPoster';
 import { withBase } from '@/utils/basePath';
 import {
   DEFAULT_HERO_SLIDES,
@@ -38,6 +40,7 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
+  const [isViewingPoster, setIsViewingPoster] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
@@ -49,8 +52,11 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
     () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
   );
   const touchStartX = useRef<number | null>(null);
-  const mobileTrackRef = useRef<HTMLDivElement>(null);
-  const mobileScrollTimer = useRef<number | null>(null);
+  const [mobileViewport, mobileCarousel] = useEmblaCarousel({
+    loop: true,
+    duration: 24,
+    breakpoints: { '(prefers-reduced-motion: reduce)': { duration: 0 } },
+  });
 
   // Stop auto-advancing while the hero is off-screen or the tab is in the background.
   // Otherwise the carousel keeps downloading later slide media that nobody is viewing.
@@ -92,60 +98,26 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
     return () => query.removeEventListener('change', handleChange);
   }, []);
 
+  // Embla handles dragging and animates the same track for dots and autoplay.
   useEffect(() => {
-    return () => {
-      if (mobileScrollTimer.current) window.clearTimeout(mobileScrollTimer.current);
-    };
-  }, []);
+    if (!mobileCarousel) return;
+    const select = () => setActiveIndex(mobileCarousel.selectedScrollSnap());
+    mobileCarousel.on('select', select);
+    return () => { mobileCarousel.off('select', select); };
+  }, [mobileCarousel]);
 
-  // On mobile, keep the swipeable card track in sync with autoplay / dot navigation.
   useEffect(() => {
-    if (!isMobile) return;
-    const track = mobileTrackRef.current;
-    const card = track?.children[activeIndex] as HTMLElement | undefined;
-    if (!track || !card) return;
-
-    const trackRect = track.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    const targetDelta = cardRect.left - trackRect.left - (trackRect.width - cardRect.width) / 2;
-    if (Math.abs(targetDelta) < 4) return;
-
-    track.scrollTo({
-      left: Math.max(0, track.scrollLeft + targetDelta),
-      behavior: 'smooth',
-    });
-  }, [activeIndex, isMobile]);
-
-  const handleMobileScroll = () => {
-    if (mobileScrollTimer.current) window.clearTimeout(mobileScrollTimer.current);
-    mobileScrollTimer.current = window.setTimeout(() => {
-      const track = mobileTrackRef.current;
-      if (!track) return;
-
-      const trackRect = track.getBoundingClientRect();
-      const center = trackRect.left + trackRect.width / 2;
-      let nearest = 0;
-      let bestDistance = Infinity;
-
-      Array.from(track.children).forEach((child, index) => {
-        const rect = child.getBoundingClientRect();
-        const distance = Math.abs(rect.left + rect.width / 2 - center);
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          nearest = index;
-        }
-      });
-
-      setActiveIndex((current) => (current === nearest ? current : nearest));
-    }, 90);
-  };
+    if (mobileCarousel && mobileCarousel.selectedScrollSnap() !== activeIndex) {
+      mobileCarousel.scrollTo(activeIndex);
+    }
+  }, [activeIndex, mobileCarousel]);
 
   const activeSlide = slides[activeIndex] || slides[0];
   const activeDuration = activeSlide?.duration_ms || 6500;
   // Directly stored videos are click-to-play, so keep their slide on screen until
   // the visitor finishes watching or navigates manually instead of advancing away.
   const activeIsDirectVideo = detectMediaType(activeSlide?.media_url || '').type === 'video';
-  const shouldAdvance = isPlaying && !isHovered && isHeroVisible && isDocumentVisible && !activeIsDirectVideo && slides.length > 1;
+  const shouldAdvance = isPlaying && !isHovered && !isViewingPoster && isHeroVisible && isDocumentVisible && !activeIsDirectVideo && slides.length > 1;
 
   useEffect(() => {
     if (!shouldAdvance) return;
@@ -263,6 +235,19 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
       );
     }
 
+    if (mobile) {
+      return (
+        <MobileHeroPoster
+          key={mediaUrl}
+          src={mediaUrl}
+          title={lang === 'th' ? slide.title_th || 'ภาพสไลด์' : slide.title_en || 'Slide image'}
+          lang={lang}
+          active={active}
+          onViewingChange={setIsViewingPoster}
+        />
+      );
+    }
+
     return (
       <img
         src={mediaUrl}
@@ -278,105 +263,102 @@ const HeroCarousel = ({ children }: HeroCarouselProps) => {
     return (
       <section
         ref={setContainerRef}
-        className="relative -mx-4"
+        className="relative"
         role="region"
         aria-roledescription="carousel"
         aria-label={lang === 'th' ? 'ข่าวประชาสัมพันธ์หลัก' : 'Featured slides'}
         onTouchStart={() => setIsHovered(true)}
         onTouchEnd={() => setIsHovered(false)}
+        onTouchCancel={() => setIsHovered(false)}
       >
-        {/* Horizontal snap track — the next card peeks in from the right */}
-        <div
-          ref={mobileTrackRef}
-          onScroll={handleMobileScroll}
-          className="relative flex gap-3 overflow-x-auto snap-x snap-mandatory px-4 pb-2 no-scrollbar"
-        >
-          {slides.map((slide, index) => {
-            const title = lang === 'th' ? slide.title_th : slide.title_en;
-            const subtitle = lang === 'th' ? slide.subtitle_th : slide.subtitle_en;
-            const active = index === activeIndex;
-            const buttonLabel =
-              (lang === 'th' ? slide.button_label_th : slide.button_label_en) ||
-              (lang === 'th' ? 'อ่านเพิ่มเติม' : 'Read more');
-            const buttonUrl = slide.button_url;
-            const isExternal = buttonUrl ? /^(https?:|tel:|mailto:)/i.test(buttonUrl) : false;
-            const buttonClass =
-              'mt-1 inline-flex items-center justify-center rounded-full bg-[#8b0000] px-4 py-2 text-[clamp(12px,3.2vw,14px)] font-bold text-white shadow-md shadow-black/30 transition-all duration-200 hover:bg-[#6b0000] active:scale-95';
+        <div ref={mobileViewport} className="overflow-hidden rounded-2xl">
+          <div className="flex touch-pan-y gap-4">
+            {slides.map((slide, index) => {
+              const title = lang === 'th' ? slide.title_th : slide.title_en;
+              const subtitle = lang === 'th' ? slide.subtitle_th : slide.subtitle_en;
+              const active = index === activeIndex;
+              // Paint neighboring posters before the swipe reveals them. Never preload videos.
+              const distance = Math.abs(index - activeIndex);
+              const adjacentImage = isHeroVisible && isDocumentVisible &&
+                Math.min(distance, slides.length - distance) === 1 &&
+                detectMediaType(slide.media_url).type === 'image';
+              const buttonLabel =
+                (lang === 'th' ? slide.button_label_th : slide.button_label_en) ||
+                (lang === 'th' ? 'อ่านเพิ่มเติม' : 'Read more');
+              const buttonUrl = slide.button_url;
+              const isExternal = buttonUrl ? /^(https?:|tel:|mailto:)/i.test(buttonUrl) : false;
+              const buttonClass =
+                'mt-2 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl bg-[#F29F24] px-4 py-2 text-sm font-bold text-slate-950 active:bg-amber-300';
 
-            return (
-              <article
-                key={slide.id}
-                className="relative shrink-0 w-[92%] aspect-[4/3] overflow-hidden snap-center rounded-2xl border border-white/10 bg-slate-900 shadow-xl"
-                aria-roledescription="slide"
-                aria-label={`${index + 1} / ${slides.length}`}
-              >
-                <div className="absolute inset-0 overflow-hidden">
-                  {active ? (
-                    renderMedia(slide, index, 'mobile')
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950" aria-hidden="true" />
-                  )}
-                </div>
+              return (
+                <article
+                  key={slide.id}
+                  className="relative shrink-0 w-full min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0b132b] shadow-xl flex flex-col"
+                  aria-hidden={!active}
+                  aria-roledescription="slide"
+                  aria-label={`${index + 1} / ${slides.length}`}
+                >
+                  {/* Top zone: clean full poster image without overlapping HTML text */}
+                  <div className="relative w-full aspect-[940/788] max-h-[min(40svh,350px)] overflow-hidden bg-gradient-to-br from-slate-800 to-[#0b132b]">
+                    {active || adjacentImage ? (
+                      renderMedia(slide, index, 'mobile')
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950" aria-hidden="true" />
+                    )}
+                  </div>
 
-                {active && (
-                  <>
-                    {/* Bottom gradient keeps the overlay text readable */}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent" />
-
-                    <span className="absolute left-3.5 top-3.5 z-20 inline-flex items-center rounded-full bg-[#8b0000]/95 px-3 py-1 text-[clamp(11px,2.6vw,12px)] font-bold text-white shadow-md backdrop-blur-sm">
-                      {getSlideBadge(slide)}
-                    </span>
-
-                    <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-start gap-2 p-4 sm:p-5">
-                      {title && (
-                        <h2 className="text-[clamp(21px,5.8vw,26px)] font-extrabold leading-snug text-white line-clamp-2 drop-shadow-sm">
-                          {title}
-                        </h2>
-                      )}
-                      {subtitle && (
-                        <p className="text-[clamp(12px,3.1vw,14px)] font-medium leading-relaxed text-slate-200 line-clamp-1">
-                          {subtitle}
-                        </p>
-                      )}
-                      {buttonUrl &&
-                        (isExternal ? (
-                          <a
-                            href={buttonUrl}
-                            target={buttonUrl.startsWith('http') ? '_blank' : undefined}
-                            rel="noreferrer"
-                            className={buttonClass}
-                          >
-                            {buttonLabel}
-                          </a>
-                        ) : (
-                          <Link to={buttonUrl} className={buttonClass}>
-                            {buttonLabel}
-                          </Link>
-                        ))}
-                    </div>
-                  </>
-                )}
-              </article>
-            );
-          })}
+                  {/* Bottom zone: dedicated dark text & CTA strip */}
+                  <div className="flex flex-col items-start gap-1 px-4 py-3 [overflow-wrap:anywhere] bg-[#0b132b] border-t border-white/10 text-left">
+                    {!title && <span className="text-sm font-bold text-amber-300">{getSlideBadge(slide)}</span>}
+                    {title && (
+                      <h2 className="text-[clamp(18px,5vw,22px)] font-extrabold leading-snug text-white line-clamp-2">
+                        {title}
+                      </h2>
+                    )}
+                    {subtitle && (
+                      <p className="text-sm font-medium leading-relaxed text-slate-300 line-clamp-2">
+                        {subtitle}
+                      </p>
+                    )}
+                    {buttonUrl &&
+                      (isExternal ? (
+                        <a
+                          href={buttonUrl}
+                          tabIndex={active ? 0 : -1}
+                          target={buttonUrl.startsWith('http') ? '_blank' : undefined}
+                          rel="noreferrer"
+                          className={buttonClass}
+                        >
+                          {buttonLabel} <ArrowRight size={16} aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <Link to={buttonUrl} tabIndex={active ? 0 : -1} className={buttonClass}>
+                          {buttonLabel} <ArrowRight size={16} aria-hidden="true" />
+                        </Link>
+                      ))}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
 
         {/* Pagination dots */}
         {slides.length > 1 && (
-          <div className="mt-3 flex items-center justify-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-center">
             {slides.map((slide, index) => (
               <button
                 key={slide.id}
                 type="button"
                 onClick={() => goTo(index)}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  index === activeIndex
-                    ? 'w-6 bg-[#8b0000]'
-                    : 'w-1.5 bg-slate-400/60 hover:bg-slate-500 dark:bg-slate-600'
-                }`}
+                className="flex h-11 w-11 items-center justify-center rounded-lg"
                 aria-label={`${lang === 'th' ? 'ไปยังสไลด์ที่' : 'Go to slide'} ${index + 1}`}
                 aria-current={index === activeIndex}
-              />
+              >
+                <span className={`h-1.5 rounded-full transition-all ${index === activeIndex
+                  ? 'w-7 bg-[#8b0000] dark:bg-[#F29F24]'
+                  : 'w-3 bg-slate-400 dark:bg-slate-600'}`} />
+              </button>
             ))}
           </div>
         )}

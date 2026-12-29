@@ -114,7 +114,7 @@ const TeacherDetail = () => {
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
         <Users className="text-muted-foreground mb-4" size={48} />
         <h2 className="text-2xl font-bold mb-2">{lang === 'th' ? 'ไม่พบอาจารย์' : 'Not Found'}</h2>
-        <Link to="/teachers" className="inline-flex items-center gap-2 px-6 py-3 bg-[#8b0000] text-slate-950 rounded-xl font-semibold">
+        <Link to="/teachers" className="inline-flex items-center gap-2 px-6 py-3 bg-[#8b0000] text-white rounded-xl font-semibold">
           <ArrowLeft size={18} /> {lang === 'th' ? 'กลับ' : 'Back'}
         </Link>
       </div>
@@ -129,7 +129,7 @@ const TeacherDetail = () => {
       <section className="relative z-10 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-900/95 to-slate-950" />
         <div className="relative z-10 max-w-[1200px] mx-auto px-4 md:px-6 pt-8 sm:pt-12 md:pt-14 pb-20">
-          <Link to="/teachers" className="inline-flex items-center gap-1.5 text-white/50 hover:text-white/80 transition-colors text-sm mb-8">
+          <Link to="/teachers" className="inline-flex items-center gap-1.5 text-white/80 hover:text-white transition-colors text-sm mb-8">
             <ArrowLeft size={16} /> {lang === 'th' ? 'กลับ' : 'Back'}
           </Link>
 
@@ -152,7 +152,7 @@ const TeacherDetail = () => {
             {/* Info */}
             <div className="flex-1 text-center md:text-left">
               {teacher.department_name && (
-                <span className="inline-block px-3 py-1 bg-white/10 backdrop-blur-sm text-[#8b0000] text-xs font-bold uppercase rounded-full mb-3">{teacher.department_name}</span>
+                <span className="inline-block px-3 py-1 bg-white/10 backdrop-blur-sm text-[#FFD166] text-xs font-bold uppercase rounded-full mb-3">{teacher.department_name}</span>
               )}
               <h1 className="text-3xl md:text-4xl font-extrabold text-white mb-1.5 tracking-tight">{teacher.name}</h1>
               {teacher.position && <p className="text-lg text-white/70 font-medium mb-3">{teacher.position}</p>}

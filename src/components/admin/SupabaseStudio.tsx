@@ -1157,7 +1157,7 @@ CREATE POLICY "Authenticated users can manage academic calendar" ON public.acade
                   type="button"
                   size="sm"
                   onClick={handleOpenInsert}
-                  className="h-8 text-xs gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                  className="h-8 text-xs gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold shadow-xs"
                 >
                   <Plus size={13} />
                   <span>เพิ่มแถวใหม่ (Insert Row)</span>
@@ -1413,7 +1413,7 @@ CREATE POLICY "Authenticated users can manage academic calendar" ON public.acade
                 size="sm"
                 onClick={handleRunPreset}
                 disabled={runningQuery}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl h-9 gap-1.5"
+                className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl h-9 gap-1.5"
               >
                 <RefreshCw size={12} className={runningQuery ? 'animate-spin' : ''} />
                 <span>รันคำสั่ง (Execute)</span>
@@ -1489,7 +1489,7 @@ CREATE POLICY "Authenticated users can manage academic calendar" ON public.acade
                 onClick={() => setActiveBucket(b.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeBucket === b.id
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-emerald-700 text-white shadow-xs'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
                 }`}
               >
@@ -1564,7 +1564,7 @@ CREATE POLICY "Authenticated users can manage academic calendar" ON public.acade
                         onClick={() => setFormData(p => ({ ...p, [col.col]: !p[col.col] }))}
                         className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           formData[col.col]
-                            ? 'bg-emerald-500 text-white'
+                            ? 'bg-emerald-700 text-white'
                             : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
                         }`}
                       >
@@ -1610,7 +1610,7 @@ CREATE POLICY "Authenticated users can manage academic calendar" ON public.acade
               size="sm"
               disabled={savingRow}
               onClick={handleSaveInsert}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl gap-1.5"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl gap-1.5"
             >
               <Check size={13} />
               <span>{savingRow ? 'กำลังบันทึก...' : 'บันทึกแถวใหม่'}</span>
@@ -1650,7 +1650,7 @@ CREATE POLICY "Authenticated users can manage academic calendar" ON public.acade
                         onClick={() => setFormData(p => ({ ...p, [col.col]: !p[col.col] }))}
                         className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           formData[col.col]
-                            ? 'bg-emerald-500 text-white'
+                            ? 'bg-emerald-700 text-white'
                             : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
                         }`}
                       >
@@ -1696,7 +1696,7 @@ CREATE POLICY "Authenticated users can manage academic calendar" ON public.acade
               size="sm"
               disabled={savingRow}
               onClick={handleSaveEdit}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl gap-1.5"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl gap-1.5"
             >
               <Check size={13} />
               <span>{savingRow ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}</span>
@@ -1736,7 +1736,7 @@ CREATE POLICY "Authenticated users can manage academic calendar" ON public.acade
               size="sm"
               disabled={savingRow}
               onClick={handleConfirmDelete}
-              className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl gap-1.5"
+              className="bg-red-700 hover:bg-red-800 text-white font-bold text-xs rounded-xl gap-1.5"
             >
               <Trash2 size={13} />
               <span>{savingRow ? 'กำลังลบ...' : 'ยืนยันลบถาวร'}</span>

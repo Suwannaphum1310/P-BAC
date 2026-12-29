@@ -207,7 +207,7 @@ const TeacherLayout = ({ children, title }: TeacherLayoutProps) => {
                     <div
                       className={`w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 ${
                         active
-                          ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/25 ring-1 ring-white/10 scale-105'
+                          ? 'bg-emerald-700 text-white shadow-sm shadow-emerald-500/25 ring-1 ring-white/10 scale-105'
                           : 'text-slate-400 dark:text-white/40 group-hover:text-emerald-600 dark:group-hover:text-white group-hover:scale-105'
                       }`}
                     >

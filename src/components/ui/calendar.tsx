@@ -47,7 +47,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         ),
         day_range_end: "day-range-end",
         day_selected:
-          "!bg-[#8b0000] dark:!bg-primary !text-white hover:!bg-[#6b0000] dark:hover:!bg-[#FFD166] hover:!text-white focus:!bg-[#8b0000] dark:focus:!bg-primary focus:!text-white font-bold shadow-lg",
+          "!bg-[#8b0000] dark:!bg-primary !text-white hover:!bg-[#6b0000] dark:hover:!bg-[#FFD166] hover:!text-white dark:hover:!text-slate-950 focus:!bg-[#8b0000] dark:focus:!bg-primary focus:!text-white font-bold shadow-lg",
         day_today:
           "bg-[hsl(51,100%,50%)] text-[#8b0000] dark:bg-amber-500/25 dark:text-amber-300 font-bold ring-2 ring-[#8b0000]/30 dark:ring-amber-400/50",
         day_outside:

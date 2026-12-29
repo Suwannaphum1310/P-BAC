@@ -45,7 +45,7 @@ const getCategoryIcon = (categoryId: string) => {
 export const TeacherDocuments: React.FC = () => {
   const location = useLocation();
   const { profile } = useAuth();
-  const isAdminRoute = location.pathname.startsWith('/dashboard');
+  const isAdminRoute = location.pathname.toLowerCase().startsWith('/dashboard');
 
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');

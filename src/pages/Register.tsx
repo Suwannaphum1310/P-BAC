@@ -1528,7 +1528,7 @@ const Register = () => {
                     <button
                       type="button"
                       onClick={() => setShowPrivacyModal(false)}
-                      className="px-6 py-2 bg-[#8b0000] text-slate-950 rounded-lg hover:bg-[#8b0000]/90 transition-colors"
+                      className="px-6 py-2 bg-[#8b0000] text-white rounded-lg hover:bg-[#8b0000]/90 transition-colors"
                     >
                       เข้าใจแล้ว
                     </button>
@@ -1541,7 +1541,7 @@ const Register = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="bg-[#8b0000] text-slate-950 px-12 py-4 rounded-full font-medium text-lg shadow-lg hover:bg-[#8b0000]/90 hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-[#8b0000] text-white px-12 py-4 rounded-full font-medium text-lg shadow-lg hover:bg-[#8b0000]/90 hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <>

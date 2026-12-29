@@ -281,7 +281,7 @@ export function ScheduleVersionsModal({
                           size="sm"
                           disabled={isApplying}
                           onClick={() => handleApplyVersion(ver)}
-                          className="h-8 text-xs rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold gap-1 shadow-xs"
+                          className="h-8 text-xs rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold gap-1 shadow-xs"
                         >
                           <RotateCcw size={12} /> นำมาใช้งาน
                         </Button>

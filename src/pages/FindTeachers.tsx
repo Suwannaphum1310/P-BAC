@@ -150,18 +150,18 @@ const FindTeachers = () => {
 
         <div className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 md:pt-12 pb-14 md:pb-16">
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 text-white/50 text-xs sm:text-sm mb-6">
+          <nav className="flex items-center gap-2 text-white/80 text-xs sm:text-sm mb-6">
             <Link to="/" className="hover:text-white transition-colors">
               {lang === 'th' ? 'หน้าแรก' : 'Home'}
             </Link>
             <ChevronRight size={14} />
-            <span className="text-[#8b0000] font-medium">{pageTitle}</span>
+            <span className="text-[#FFD166] font-medium">{pageTitle}</span>
           </nav>
 
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <div className="max-w-3xl space-y-4">
               {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#8b0000]/20 border border-[#8b0000]/40 text-[#8b0000] text-xs sm:text-sm font-semibold shadow-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#8b0000]/20 border border-[#8b0000]/40 text-[#FFD166] text-xs sm:text-sm font-semibold shadow-xs">
                 <Shield size={16} />
                 <span>{lang === 'th' ? 'คณะกรรมการวิทยาลัย' : 'College Committees'}</span>
               </div>
@@ -169,9 +169,9 @@ const FindTeachers = () => {
               {/* Title */}
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.15]">
                 {lang === 'th' ? (
-                  <>ทำเนียบ<span className="text-[#8b0000]">คณะกรรมการ</span>และคณาจารย์</>
+                  <>ทำเนียบ<span className="text-[#FFD166]">คณะกรรมการ</span>และคณาจารย์</>
                 ) : (
-                  <>Executive <span className="text-[#8b0000]">Committees</span> & Faculty</>
+                  <>Executive <span className="text-[#FFD166]">Committees</span> & Faculty</>
                 )}
               </h1>
 
@@ -182,7 +182,7 @@ const FindTeachers = () => {
 
               {/* Directory badge / empty notice */}
               <div className="inline-flex flex-wrap items-center gap-2.5 p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-xs text-white/90">
-                <FileText size={16} className="text-[#8b0000] shrink-0" />
+                <FileText size={16} className="text-[#FFD166] shrink-0" />
                 <span className="font-medium">
                   {members.length === 0
                     ? (lang === 'th'
@@ -220,7 +220,7 @@ const FindTeachers = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={lang === 'th' ? 'ค้นหาชื่อกรรมการ, ตำแหน่ง, หน้าที่ความรับผิดชอบ, สาขาวิชา...' : 'Search by name, role, duties, or department...'}
-              className="w-full pl-12 pr-12 py-3.5 bg-muted/50 border border-border rounded-2xl text-foreground placeholder:text-muted-foreground/60 text-sm focus:outline-none focus:ring-2 focus:ring-[#F29F24]/30 focus:border-[#8b0000]/40 transition-all "
+              className="w-full pl-12 pr-12 py-3.5 bg-muted/50 border border-border rounded-2xl text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-[#F29F24]/30 focus:border-[#8b0000]/40 transition-all "
             />
             {searchTerm && (
               <button
@@ -240,7 +240,7 @@ const FindTeachers = () => {
                 <Layers size={14} className="text-[#8b0000] dark:text-[#FFD166]" />
                 <span>{lang === 'th' ? 'เลือกหมวดหมู่คณะกรรมการ' : 'Select Committee Category'}</span>
               </span>
-              <span className="text-[11px] font-normal lowercase text-muted-foreground/70">
+              <span className="text-[11px] font-normal lowercase text-muted-foreground">
                 {lang === 'th' ? `${categories.length} หมวดหมู่ในระบบ` : `${categories.length} categories`}
               </span>
             </div>
@@ -407,7 +407,7 @@ const FindTeachers = () => {
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="px-4 py-2 rounded-xl bg-[#8b0000] text-slate-950 text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-[#8b0000] text-white text-xs font-bold"
               >
                 ล้างคำค้นหา
               </button>
@@ -559,7 +559,7 @@ const CommitteeMemberCard = ({ member }: MemberCardProps) => {
           )}
         </div>
 
-        <span className="text-[11px] text-muted-foreground/80 font-medium group-hover:text-[#8b0000] dark:text-[#FFD166] transition-colors shrink-0">
+        <span className="text-[11px] text-muted-foreground font-medium group-hover:text-[#8b0000] dark:text-[#FFD166] transition-colors shrink-0">
           วิทยาลัย P-BAC
         </span>
       </div>

@@ -147,7 +147,7 @@ const AcademicCalendarPage = () => {
 
       <main className="pb-24 relative z-10">
         {/* HERO SECTION */}
-        <section className="bg-slate-900/92 backdrop-blur-md text-white pt-8 sm:pt-12 md:pt-14 pb-14 print:hidden">
+        <section className="bg-slate-900/95 backdrop-blur-md text-white pt-8 sm:pt-12 md:pt-14 pb-14 print:hidden">
           <div className="container max-w-4xl mx-auto px-4 text-center">
             <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-semibold mb-4 border border-white/15">
               <CalendarIcon size={14} className="text-amber-300" />
@@ -249,7 +249,7 @@ const AcademicCalendarPage = () => {
                   onClick={() => setSelectedCategory('all')}
                   className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
                     selectedCategory === 'all'
-                      ? 'bg-[#8b0000] text-slate-950 shadow-sm'
+                      ? 'bg-[#8b0000] text-white shadow-sm'
                       : 'bg-muted hover:bg-muted/80 text-muted-foreground'
                   }`}
                 >
@@ -261,7 +261,7 @@ const AcademicCalendarPage = () => {
                     onClick={() => setSelectedCategory(key)}
                     className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
                       selectedCategory === key
-                        ? 'bg-[#8b0000] text-slate-950 shadow-sm'
+                        ? 'bg-[#8b0000] text-white shadow-sm'
                         : 'bg-muted hover:bg-muted/80 text-muted-foreground'
                     }`}
                   >

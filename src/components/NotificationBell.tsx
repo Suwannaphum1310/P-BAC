@@ -93,7 +93,7 @@ export default function NotificationBell() {
             >
                 <Bell size={20} />
                 {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-bold">
+                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-700 text-white text-xs rounded-full flex items-center justify-center font-bold">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}
@@ -108,7 +108,7 @@ export default function NotificationBell() {
                             <Bell size={16} />
                             การแจ้งเตือน
                             {unreadCount > 0 && (
-                                <span className="text-[11px] bg-red-500 text-white px-2 py-0.5 rounded-full font-bold">
+                                <span className="text-[11px] bg-red-700 text-white px-2 py-0.5 rounded-full font-bold">
                                     {unreadCount} ใหม่
                                 </span>
                             )}

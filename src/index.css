@@ -26,11 +26,13 @@
     color-scheme: light;
     /* Primary — Warmer Maroon */
     --primary: 355 68% 24%;
+    --primary-text: var(--primary);
     --primary-dark: 355 68% 18%;
     --primary-foreground: 30 20% 98%;
 
     /* Secondary — Muted Gold */
     --secondary: 42 60% 52%;
+    --secondary-text: 34 85% 29%;
     --secondary-dark: 42 60% 44%;
     --secondary-foreground: 355 40% 18%;
 
@@ -45,12 +47,13 @@
     --popover-foreground: 355 20% 15%;
 
     --muted: 36 15% 94%;
-    --muted-foreground: 355 10% 45%;
+    --muted-foreground: 355 10% 38%;
 
     --accent: 42 40% 94%;
     --accent-foreground: 355 60% 24%;
 
-    --destructive: 0 72% 55%;
+    --destructive: 0 72% 44%;
+    --destructive-text: 0 74% 39%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 36 15% 88%;
@@ -83,18 +86,21 @@
     --popover-foreground: 210 40% 98%;
 
     --primary: 0 70% 35%;
+    --primary-text: 42 100% 70%;
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 32 95% 44%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 32 95% 50%;
+    --secondary-text: 39 94% 63%;
+    --secondary-foreground: 227 62% 7%;
 
     --muted: 227 62% 7%;
-    --muted-foreground: 215 20% 65%;
+    --muted-foreground: 215 23% 74%;
 
     --accent: 32 95% 15%;
-    --accent-foreground: 32 95% 44%;
+    --accent-foreground: 42 100% 70%;
 
     --destructive: 0 55% 35%;
+    --destructive-text: 0 95% 79%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 224 45% 19%;
@@ -129,6 +135,11 @@
     overflow-x: clip;
     width: 100%;
     touch-action: manipulation;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: hsl(var(--muted-foreground));
+    opacity: 1;
   }
 
   /* ป้องกัน iOS Auto-Zoom เมื่อกดเข้าช่องกรอกข้อมูล (Input Focus) */
@@ -166,8 +177,14 @@
     @apply bg-[#0b132b]/10 backdrop-blur-sm border border-white/10;
   }
 
+  /* Keep floating navigation and dialogs readable over posters and the red footer. */
+  .glass-readable,
+  .dark .glass-readable {
+    background-color: hsl(var(--card) / 0.94);
+  }
+
   .glass-surface-red {
-    @apply bg-[#8b0000]/55 backdrop-blur-md border border-[#8b0000]/65 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)];
+    @apply bg-[#8b0000]/90 backdrop-blur-md border border-[#8b0000]/65 shadow-[0_8px_32px_0_rgba(0,0,0,0.3)];
   }
 
   /* Glassmorphism UI (โหมดสว่างโปร่งใส & Frosted Glass) */
@@ -427,25 +444,16 @@
   -webkit-backdrop-filter: blur(16px);
 }
 
-/* การ์ต้อนรับ: มากสคอตลอยตัวและกะพริบตา */
+/* มาสคอตในหน้าต่างต้อนรับ */
 @keyframes welcome-float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
+  0%, 100% { transform: translateY(3px); }
+  50% { transform: translateY(-3px); }
 }
 
-@keyframes welcome-blink {
-  0%, 44%, 48%, 92%, 96%, 100% { transform: scaleY(1); }
-  46%, 94% { transform: scaleY(0.12); }
-}
-
-.animate-welcome-float {
-  animation: welcome-float 3.6s ease-in-out infinite;
-}
-
-.animate-welcome-blink {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: welcome-blink 5.2s ease-in-out infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-welcome-float {
+    animation: welcome-float 3.6s ease-in-out infinite;
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -555,11 +563,7 @@ html {
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
   }
 
-  /* 4. GPU hardware acceleration for scrolling containers */
-  main, header, nav, article, section {
-    -webkit-transform: translateZ(0);
-    transform: translateZ(0);
-  }
+  /* 4. Avoid forced translateZ(0) on main/section/header/nav — breaks iframe sizing & fixed positioning on mobile GPUs */
 
   /* 5. Disable heavy infinite keyframe loops on mobile to conserve CPU/GPU */
   .hover-shine::before {

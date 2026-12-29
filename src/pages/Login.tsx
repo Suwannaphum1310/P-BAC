@@ -204,7 +204,7 @@ const Login = () => {
       };
       localStorage.setItem('pbac_teacher_session', JSON.stringify(sessionPayload));
 
-      toast.success(`เข้าสู่ระบบในฐานะ${currentRole === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : 'อาจารย์'} สำเร็จ`);
+      toast.success('เข้าสู่ P-BAC Staff Portal สำเร็จ');
 
       window.location.href = withBase('/dashboard');
     } catch (err: any) {
@@ -229,7 +229,7 @@ const Login = () => {
           <div className="w-18 h-18 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
             <i className="fa-solid fa-chalkboard-user text-4xl block" />
           </div>
-          <h1 className="text-2xl font-bold mb-1.5 text-foreground">สำหรับอาจารย์และบุคลากร</h1>
+          <h1 className="text-2xl font-bold mb-1.5 text-foreground">P-BAC Staff Portal</h1>
           <p className="text-xs sm:text-sm text-muted-foreground">เข้าสู่ระบบเพื่อจัดการการเรียนการสอนและข้อมูลวิทยาลัย (รวมถึงผู้ดูแลระบบ)</p>
         </div>
 

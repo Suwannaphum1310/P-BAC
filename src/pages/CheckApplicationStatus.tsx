@@ -358,7 +358,7 @@ const CheckApplicationStatus = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3.5 px-6 bg-[#8b0000] hover:bg-[#8b0000]/90 text-slate-950 font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-base disabled:opacity-50"
+                className="w-full py-3.5 px-6 bg-[#8b0000] hover:bg-[#8b0000]/90 text-white font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-base disabled:opacity-50"
               >
                 {isLoading ? (
                   <>
@@ -390,7 +390,7 @@ const CheckApplicationStatus = () => {
                   <div className="flex flex-wrap justify-center gap-3">
                     <Link
                       to="/register"
-                      className="px-6 py-2.5 bg-[#8b0000] text-slate-950 text-sm font-medium rounded-lg hover:bg-[#8b0000]/90 transition-colors inline-flex items-center gap-1.5"
+                      className="px-6 py-2.5 bg-[#8b0000] text-white text-sm font-medium rounded-lg hover:bg-[#8b0000]/90 transition-colors inline-flex items-center gap-1.5"
                     >
                       <School size={16} />
                       กรอกใบสมัครเรียนออนไลน์
@@ -426,17 +426,17 @@ const CheckApplicationStatus = () => {
                       >
                         <div className="flex items-center gap-3">
                           {isApproved && (
-                            <div className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-emerald-700 text-white flex items-center justify-center shrink-0">
                               <CheckCircle2 className="w-6 h-6" />
                             </div>
                           )}
                           {isPending && (
-                            <div className="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
                               <Clock className="w-6 h-6" />
                             </div>
                           )}
                           {isRejected && (
-                            <div className="w-10 h-10 rounded-full bg-red-500 text-white flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-red-700 text-white flex items-center justify-center shrink-0">
                               <AlertCircle className="w-6 h-6" />
                             </div>
                           )}
@@ -467,7 +467,7 @@ const CheckApplicationStatus = () => {
                         <div className="grid grid-cols-3 gap-2 text-center text-xs">
                           {/* Step 1 */}
                           <div className="space-y-1">
-                            <div className="w-7 h-7 mx-auto rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs">
+                            <div className="w-7 h-7 mx-auto rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs">
                               ✓
                             </div>
                             <p className="font-semibold text-foreground">1. ส่งใบสมัคร</p>
@@ -480,10 +480,10 @@ const CheckApplicationStatus = () => {
                               className={cn(
                                 'w-7 h-7 mx-auto rounded-full flex items-center justify-center font-bold text-xs',
                                 isApproved
-                                  ? 'bg-emerald-500 text-white'
+                                  ? 'bg-emerald-700 text-white'
                                   : isPending
-                                  ? 'bg-amber-500 text-white animate-pulse'
-                                  : 'bg-red-500 text-white'
+                                  ? 'bg-amber-500 text-slate-950 animate-pulse'
+                                  : 'bg-red-700 text-white'
                               )}
                             >
                               {isApproved ? '✓' : isPending ? '2' : '✕'}
@@ -499,7 +499,7 @@ const CheckApplicationStatus = () => {
                             <div
                               className={cn(
                                 'w-7 h-7 mx-auto rounded-full flex items-center justify-center font-bold text-xs',
-                                isApproved ? 'bg-emerald-500 text-white' : 'bg-muted text-muted-foreground'
+                                isApproved ? 'bg-emerald-700 text-white' : 'bg-muted text-muted-foreground'
                               )}
                             >
                               {isApproved ? '✓' : '3'}
@@ -561,7 +561,7 @@ const CheckApplicationStatus = () => {
                                 const studentId = app.student_id || '';
                                 navigate(`/student-login?studentId=${encodeURIComponent(studentId)}`);
                               }}
-                              className="flex-1 min-w-[200px] py-3 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm"
+                              className="flex-1 min-w-[200px] py-3 px-6 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm"
                             >
                               <KeyRound size={16} />
                               เข้าสู่ระบบนักศึกษา

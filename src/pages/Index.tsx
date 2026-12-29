@@ -32,19 +32,18 @@ import {
   Sparkles,
   LayoutGrid
 } from 'lucide-react';
-import Header from '@/components/Header';
+import PortalPageBar from '@/components/PortalPageBar';
 import Footer from '@/components/Footer';
-import BackToTop from '@/components/BackToTop';
-import MessengerButton from '@/components/MessengerButton';
 import logo from '@/assets/logo.png';
 import automotiveImg from '@/assets/programs/automotive.jpg';
 import electronicsImg from '@/assets/programs/electronics.jpg';
 import digitalBusinessImg from '@/assets/programs/digital-business.jpg';
 import hospitalServiceImg from '@/assets/programs/hospital-service.jpg';
 import HeroCarousel from '@/components/HeroCarousel';
+import CampusMapFrame from '@/components/CampusMapFrame';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useVideoAutoplay } from '@/hooks/useVideoAutoplay';
-import { supabase } from '@/integrations/supabase/client';
+import { fetchPublishedNews } from '@/services/publicNewsService';
 import MediaDisplay from '@/components/MediaDisplay';
 import { parseNewsMedia, detectMediaType } from '@/utils/mediaUtils';
 import { parseNewsCategory, getCategoryDisplayMeta } from '@/utils/categoryUtils';
@@ -152,6 +151,8 @@ const GoldStardustCanvas = () => {
   return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none opacity-40 z-10" />;
 };
 
+const CAMPUS_MAP_URL = 'https://maps.app.goo.gl/cfBwohpAYjK9XQUn7';
+
 const Index = () => {
   const { lang } = useLanguage();
   const { autoPlay, toggleAutoPlay } = useVideoAutoplay();
@@ -163,6 +164,7 @@ const Index = () => {
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
   const [dbNews, setDbNews] = useState<any[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
+  const [newsUnavailable, setNewsUnavailable] = useState(false);
   const [selectedHomeNews, setSelectedHomeNews] = useState<any | null>(null);
   const [isMobileServicesOpen, setIsMobileServicesOpen] = useState(false);
 
@@ -209,17 +211,14 @@ const Index = () => {
   useEffect(() => {
     const fetchHomeNews = async () => {
       try {
-        const { data, error } = await supabase
-          .from('news')
-          .select('id, title, content, image_url, facebook_embed, source, category, facebook_post_url, created_at')
-          .eq('is_published', true)
-          .not('category', 'in', '("ปฏิทินการศึกษา","academic_calendar")')
-          .order('created_at', { ascending: false });
+        const { data, error } = await fetchPublishedNews();
         if (error) throw error;
         if (data) {
           setDbNews(data);
+          setNewsUnavailable(false);
         }
       } catch (e) {
+        setNewsUnavailable(true);
         console.error('Error fetching news for homepage:', e);
       } finally {
         setNewsLoading(false);
@@ -263,24 +262,26 @@ const Index = () => {
     { to: '/check-status', title: 'เช็คผลการสมัคร', sub: 'ตรวจสอบสถานะ', icon: ClipboardCheck, color: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20', isLive: true },
     { to: '/grades', title: 'ตรวจผลการเรียน', sub: 'เกรด & ทรานสคริปต์', icon: Award, color: 'text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/20' },
     { to: '/calendar', title: 'ปฏิทินการศึกษา', sub: 'กำหนดการปี 2569', icon: CalendarDays, color: 'text-[#F29F24] dark:text-[#FFD166] bg-[#F29F24]/10 border-[#F29F24]/30' },
+    { to: '/activities-calendar', title: 'ปฏิทินกิจกรรม', sub: 'กิจกรรมวิทยาลัย', icon: Calendar, color: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20' },
     { to: '/downloads', title: 'ดาวน์โหลดเอกสาร', sub: 'คู่มือ & แบบฟอร์ม', icon: FileDown, color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20' },
     { to: '/about', title: 'เกี่ยวกับวิทยาลัย', sub: 'วิสัยทัศน์ & พันธกิจ', icon: Building2, color: 'text-[#8b0000] dark:text-[#FFD166] bg-[#F29F24]/10 border-[#8b0000]/30' },
     { to: '/teachers', title: 'คณะกรรมการ/ครู', sub: 'ทำเนียบบุคลากร', icon: Users, color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
     { to: '/news', title: 'ข่าวสาร & กิจกรรม', sub: 'อัปเดตล่าสุด', icon: Newspaper, color: 'text-[#8b0000] dark:text-[#FFD166] bg-[#F29F24]/10 border-[#8b0000]/30' },
     { to: '/student-login', title: 'ระบบนักศึกษา', sub: 'พอร์ทัลนักศึกษา', icon: UserCheck, color: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20' },
-    { to: '/login', title: 'ระบบอาจารย์', sub: 'Teacher Portal', icon: ShieldCheck, color: 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/20' },
+    { to: '/login', title: 'ระบบอาจารย์', sub: 'P-BAC Staff Portal', icon: ShieldCheck, color: 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/20' },
   ] : [
     { to: '/courses', title: 'All Programs', sub: '4 Voc. Majors', icon: GraduationCap, color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
     { to: '/register', title: 'Apply Online', sub: 'Enrollment 2026', icon: FileText, color: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/30', badge: 'Open' },
     { to: '/check-status', title: 'Check Status', sub: 'Application Track', icon: ClipboardCheck, color: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20', isLive: true },
     { to: '/grades', title: 'Grade Check', sub: 'Transcripts & GPA', icon: Award, color: 'text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/20' },
     { to: '/calendar', title: 'Calendar', sub: 'Academic 2026', icon: CalendarDays, color: 'text-[#F29F24] dark:text-[#FFD166] bg-[#F29F24]/10 border-[#F29F24]/30' },
+    { to: '/activities-calendar', title: 'Activities', sub: 'College Events', icon: Calendar, color: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20' },
     { to: '/downloads', title: 'Downloads', sub: 'Handbook & Forms', icon: FileDown, color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20' },
     { to: '/about', title: 'About P-BAC', sub: 'Vision & Mission', icon: Building2, color: 'text-[#8b0000] dark:text-[#FFD166] bg-[#F29F24]/10 border-[#8b0000]/30' },
     { to: '/teachers', title: 'Faculty Board', sub: 'Staff Directory', icon: Users, color: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
     { to: '/news', title: 'News', sub: 'Latest Releases', icon: Newspaper, color: 'text-[#8b0000] dark:text-[#FFD166] bg-[#F29F24]/10 border-[#8b0000]/30' },
     { to: '/student-login', title: 'Student Portal', sub: 'Student Account', icon: UserCheck, color: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20' },
-    { to: '/login', title: 'Faculty Portal', sub: 'Staff & Teachers', icon: ShieldCheck, color: 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/20' },
+    { to: '/login', title: 'P-BAC Staff Portal', sub: 'Staff & Teachers', icon: ShieldCheck, color: 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/20' },
   ];
 
   // Format news lists strictly from live database records (never show fake/stock fallback news)
@@ -347,23 +348,23 @@ const Index = () => {
         key={news.id || news.title}
         onClick={() => setSelectedHomeNews(news)}
         className={`glass-surface-subtle hover:border-white/30 hover:shadow-md group relative cursor-pointer rounded-2xl overflow-hidden transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-1 text-left flex flex-col justify-between ${
-          isMobileCarousel ? 'w-[78vw] max-w-[290px] shrink-0 snap-center' : 'h-full'
+          isMobileCarousel ? 'w-[90%] max-w-[360px] [overflow-wrap:anywhere] shrink-0 snap-center' : 'h-full'
         }`}
       >
         {/* Media Header */}
         {hasMedia ? (
-          <div className="relative overflow-hidden">
+          <div className="relative overflow-hidden max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-y-3">
             <MediaDisplay
               src={parsed.coverUrl}
               alt={news.title}
               mode="card"
               gallery={parsed.gallery}
-              aspectRatioClass={isMobileCarousel ? 'h-36' : 'h-44'}
+              aspectRatioClass={isMobileCarousel ? 'aspect-[3/2] max-md:[&_img]:object-contain max-md:[&_img]:!scale-100' : 'h-44'}
               facebookEmbed={parsed.facebookEmbed}
             />
-            <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5 flex-wrap max-w-[85%]">
+            <div className="md:absolute max-md:mx-4 top-3 left-3 z-20 flex items-center gap-1.5 flex-wrap md:max-w-[85%]">
               {parsedCat.isPinned && (
-                <span className="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
+                <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
                   <Pin size={10} className="fill-current rotate-45" /> ปักหมุด
                 </span>
               )}
@@ -377,7 +378,7 @@ const Index = () => {
               )}
             </div>
             {news.source === 'facebook' && (
-              <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-[#1877F2] text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-md backdrop-blur-sm">
+              <div className="md:absolute max-md:ml-4 top-3 right-3 z-20 flex items-center gap-1 bg-[#1877F2] text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-md backdrop-blur-sm">
                 <Facebook size={11} className="fill-current" />
                 <span>Facebook</span>
               </div>
@@ -387,7 +388,7 @@ const Index = () => {
           <div className="px-4 pt-4 pb-0 flex items-center justify-between gap-1.5 flex-wrap relative z-10">
             <div className="flex items-center gap-1.5 flex-wrap">
               {parsedCat.isPinned && (
-                <span className="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
+                <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
                   <Pin size={10} className="fill-current rotate-45" /> ปักหมุด
                 </span>
               )}
@@ -412,7 +413,7 @@ const Index = () => {
         {/* Content details */}
         <div className="p-4 sm:p-5 flex flex-col flex-grow justify-between gap-2.5">
           <div className="space-y-1.5 text-left">
-            <span className="text-xs text-slate-400 dark:text-slate-500 font-mono block font-medium">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono block font-medium">
               {news.date}
             </span>
             <h3 className="font-extrabold text-sm sm:text-base text-slate-950 dark:text-white leading-snug line-clamp-2 group-hover:text-[#8b0000] dark:group-hover:text-[#FFD166] transition-colors">
@@ -422,7 +423,7 @@ const Index = () => {
               {news.excerpt}
             </p>
           </div>
-          <div className="text-xs font-bold text-[#8b0000] hover:text-[#8b0000] flex items-center gap-1 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="text-xs font-bold text-[#8b0000] hover:text-[#8b0000] dark:text-[#FFD166] flex items-center gap-1 pt-2 border-t border-slate-100 dark:border-slate-800">
             {lang === 'th' ? 'อ่านต่อเพิ่มเติม' : 'Read More'} <ChevronRight size={14} />
           </div>
         </div>
@@ -432,7 +433,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-transparent text-slate-800 dark:text-slate-100 transition-colors font-sans overflow-x-clip text-left">
-      <Header />
+      <PortalPageBar withChat />
 
       {/* BACKGROUND DECORATIONS (Original P-BAC deep navy blue tone — no floating particles) */}
       <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden" aria-hidden="true">
@@ -441,7 +442,7 @@ const Index = () => {
         <div className="absolute top-[35%] right-[6%] w-[500px] h-[500px] rounded-full bg-[radial-gradient(circle,rgba(15,23,42,0.18)_0%,transparent_70%)] pointer-events-none" />
       </div>
 
-      <main className="relative z-10 pt-4 pb-16">
+      <main className="relative z-10 pt-2 md:pt-4 pb-16">
         <div className="w-full max-w-[1512px] mx-auto px-4 md:px-6">
 
           {/* MAIN GRID LAYOUT - 2 COLUMNS ON DESKTOP */}
@@ -450,7 +451,7 @@ const Index = () => {
             {/* ========================================================================= */}
             {/* LEFT COLUMN: MAIN CONTENT (~65% width)                                    */}
             {/* ========================================================================= */}
-            <div className="lg:col-span-8 space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
+            <div className="min-w-0 lg:col-span-8 space-y-5 md:space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
 
               {/* 1. HERO BANNER CAROUSEL */}
               <HeroCarousel>
@@ -515,12 +516,12 @@ const Index = () => {
               </div>
 
               {/* 2B. MOBILE ALL-PAGES DIRECTORY & QUICK SERVICES HUB (เฉพาะมุมมองมือถือ พับ-เปิดได้) */}
-              <div className="block lg:hidden glass-surface rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 text-left transition-[border-color,background-color] duration-200">
+              <div className="block lg:hidden glass-surface rounded-2xl md:rounded-3xl p-3 md:p-5 max-md:!mt-1 max-md:bg-white max-md:dark:bg-slate-900 text-left transition-[border-color,background-color] duration-200">
                 {/* Header (Clickable Accordion Toggle) */}
                 <button
                   type="button"
                   onClick={() => setIsMobileServicesOpen((prev) => !prev)}
-                  className={`w-full flex items-center justify-between text-left transition-colors cursor-pointer select-none group ${
+                  className={`w-full min-h-11 flex items-center justify-between text-left transition-colors cursor-pointer select-none group ${
                     isMobileServicesOpen ? 'border-b border-slate-200/80 dark:border-slate-750 pb-2.5' : ''
                   }`}
                   aria-expanded={isMobileServicesOpen}
@@ -528,31 +529,35 @@ const Index = () => {
                   aria-label={
                     isMobileServicesOpen
                       ? (lang === 'th' ? 'ย่อเมนูด่วนและบริการ' : 'Collapse quick services')
-                      : (lang === 'th' ? 'เปิดดูเมนูด่วนและบริการทั้งหมด 12 บริการ' : 'Expand all 12 quick services')
+                      : (lang === 'th' ? `เปิดดูเมนูด่วนและบริการทั้งหมด ${mobileServicesHub.length} บริการ` : `Expand all ${mobileServicesHub.length} quick services`)
                   }
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-[#F29F24]/10 dark:bg-[#F29F24]/20 text-[#8b0000] dark:text-[#FFD166] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <div className="w-8 h-8 rounded-xl bg-[#F29F24]/10 dark:bg-[#F29F24]/20 text-[#8b0000] dark:text-[#FFD166] hidden md:flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                       <LayoutGrid size={16} />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white leading-tight truncate">
-                        {lang === 'th' ? 'เมนูด่วนและบริการทุกหน้า' : 'College Services & Pages'}
+                      <h3 className="font-extrabold text-lg md:text-base text-slate-900 dark:text-white leading-tight truncate">
+                        <span className="md:hidden">{lang === 'th' ? 'บริการด่วน' : 'Quick links'}</span>
+                        <span className="hidden md:inline">{lang === 'th' ? 'เมนูด่วนและบริการทุกหน้า' : 'College Services & Pages'}</span>
                       </h3>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      <p className="hidden md:block text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                         {lang === 'th'
                           ? (isMobileServicesOpen
                               ? 'เข้าถึงทุกข้อมูลและระบบสารสนเทศในสัมผัสเดียว'
-                              : 'แตะเพื่อเปิดดูบริการทั้งหมด (12 บริการ)')
+                              : `แตะเพื่อเปิดดูบริการทั้งหมด (${mobileServicesHub.length} บริการ)`)
                           : (isMobileServicesOpen
                               ? 'Quick 1-tap navigation to all services'
-                              : 'Tap to view all 12 services')}
+                              : `Tap to view all ${mobileServicesHub.length} services`)}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 ml-2">
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#8b0000]/15 text-[#8b0000] dark:text-[#FFD166] shrink-0">
-                      12 {lang === 'th' ? 'บริการ' : 'Services'}
+                    <span className="text-xs md:text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#8b0000]/15 text-[#8b0000] dark:text-[#FFD166] shrink-0">
+                      <span className="md:hidden">{isMobileServicesOpen
+                        ? (lang === 'th' ? 'ย่อเมนู' : 'Show less')
+                        : (lang === 'th' ? `ทั้งหมด (${mobileServicesHub.length})` : `All (${mobileServicesHub.length})`)}</span>
+                      <span className="hidden md:inline">{mobileServicesHub.length} {lang === 'th' ? 'บริการ' : 'Services'}</span>
                     </span>
                     <div
                       className={`w-6 h-6 rounded-full flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 transition-all duration-300 ${
@@ -566,9 +571,26 @@ const Index = () => {
                   </div>
                 </button>
 
-                {/* Collapsible Grid 12 items */}
+                {!isMobileServicesOpen && (
+                  <div className="grid grid-cols-4 gap-1 pt-1 md:hidden">
+                    {[
+                      { to: '/check-status', label: lang === 'th' ? 'ผลการสมัคร' : 'Status', icon: ClipboardCheck },
+                      { to: '/grades', label: lang === 'th' ? 'ผลการเรียน' : 'Grades', icon: Award },
+                      { to: '/calendar', label: lang === 'th' ? 'ปฏิทิน' : 'Calendar', icon: CalendarDays },
+                      { to: '/downloads', label: lang === 'th' ? 'เอกสาร' : 'Files', icon: FileDown },
+                    ].map(({ to, icon: Icon, label }) => (
+                      <Link key={to} to={to} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl py-1 text-center text-xs font-bold leading-snug active:bg-amber-500/10">
+                        <span className="grid size-11 place-items-center rounded-2xl bg-[#8b0000]/5 text-[#8b0000] dark:bg-[#F29F24]/10 dark:text-[#FFD166]">
+                          <Icon size={22} />
+                        </span>
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 <div
                   id="mobile-services-grid"
+                  aria-hidden={!isMobileServicesOpen}
                   className={`grid transition-all duration-300 ease-in-out ${
                     isMobileServicesOpen
                       ? 'grid-rows-[1fr] opacity-100 mt-3.5'
@@ -576,30 +598,31 @@ const Index = () => {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-0.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-0.5">
                       {mobileServicesHub.map((item, idx) => {
                         const IconComp = item.icon;
                         return (
                           <Link
                             key={idx}
                             to={item.to}
-                            className="group relative flex flex-col items-center justify-center p-2.5 rounded-2xl glass-surface-subtle hover:bg-white/15 active:scale-95 transition-all text-center min-h-[88px]"
+                            tabIndex={isMobileServicesOpen ? 0 : -1}
+                            className="group relative flex flex-col items-center justify-center px-3 py-3 rounded-2xl glass-surface-subtle hover:bg-white/15 active:scale-95 transition-all text-center min-h-[96px]"
                           >
                             {item.badge && (
-                              <span className="absolute -top-1.5 -right-1 bg-[#F29F24] text-slate-950 text-[8px] font-black px-1.5 py-0.2 rounded-full shadow-xs">
+                              <span className="absolute top-1 right-1 bg-[#F29F24] text-slate-950 text-[8px] font-black px-1.5 py-0.2 rounded-full shadow-xs">
                                 {item.badge}
                               </span>
                             )}
                             {item.isLive && (
                               <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             )}
-                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-1.5 border ${item.color} group-hover:scale-110 transition-transform`}>
+                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-2 border ${item.color} group-hover:scale-110 transition-transform`}>
                               <IconComp size={18} />
                             </div>
-                            <span className="text-[11px] font-extrabold text-slate-800 dark:text-slate-100 leading-tight line-clamp-1 w-full">
+                            <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-snug w-full">
                               {item.title}
                             </span>
-                            <span className="text-[9px] text-slate-400 dark:text-slate-500 truncate w-full mt-0.5 font-medium">
+                            <span className="text-[10px] text-slate-600 dark:text-slate-400 w-full mt-0.5 font-medium leading-tight">
                               {item.sub}
                             </span>
                           </Link>
@@ -611,30 +634,33 @@ const Index = () => {
               </div>
 
               {/* 3. NEWS & HIGHLIGHTS GRID (6 CARDS) */}
-              <section id="news" className="scroll-mt-32 space-y-6 relative text-left">
+              <section id="news" className="scroll-mt-32 space-y-3 md:space-y-6 relative text-left">
                 {/* Anchor for Life in College menu */}
                 <div id="life" className="absolute -top-32" />
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 dark:border-slate-800 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-1 md:gap-3 border-b border-slate-300 dark:border-slate-800 pb-1 md:pb-3">
                   <div className="flex items-center gap-3">
-                    <span className="w-3.5 h-6.5 bg-[#8b0000] dark:bg-[#EAB308] rounded-full" />
-                    <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white font-display">News & Highlights</h2>
+                    <span className="hidden md:block w-3.5 h-6.5 bg-[#8b0000] dark:bg-[#EAB308] rounded-full" />
+                    <h2 className="text-lg md:text-3xl font-extrabold text-slate-900 dark:text-white font-display">
+                      <span className="md:hidden">{lang === 'th' ? 'ข่าวสารล่าสุด' : 'Latest news'}</span>
+                      <span className="hidden md:inline">News & Highlights</span>
+                    </h2>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1 md:gap-3">
                     <button
                       type="button"
                       onClick={toggleAutoPlay}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all border cursor-pointer ${autoPlay
+                      className={`${currentNewsList.length ? 'inline-flex' : 'hidden md:inline-flex'} items-center gap-1.5 px-2 md:px-3 py-1 max-md:min-h-11 rounded-full text-xs font-bold transition-all border cursor-pointer ${autoPlay
                         ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 shadow-sm'
-                        : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-200'
+                        : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                         }`}
                       title={autoPlay ? 'เล่นวิดีโออัตโนมัติ: เปิดอยู่ (คลิกเพื่อปิด)' : 'เล่นวิดีโออัตโนมัติ: ปิดอยู่ (คลิกเพื่อเปิด)'}
                     >
                       <Film size={13} className={autoPlay ? 'text-emerald-500 animate-pulse' : 'text-slate-400'} />
-                      <span>เล่นวิดีโออัตโนมัติ:</span>
+                      <span className="sr-only md:not-sr-only">เล่นวิดีโออัตโนมัติ:</span>
                       <span className="font-extrabold">{autoPlay ? 'เปิด' : 'ปิด'}</span>
                     </button>
-                    <Link to="/news" className="text-sm font-extrabold text-[#8b0000] dark:text-[#FFD166] hover:underline flex items-center gap-1">
+                    <Link to="/news" className="max-md:mr-12 min-h-11 md:min-h-0 text-sm font-extrabold text-[#8b0000] dark:text-[#FFD166] hover:underline flex items-center gap-1">
                       {lang === 'th' ? 'ดูทั้งหมด' : 'View All'} <ArrowUpRight size={15} />
                     </Link>
                   </div>
@@ -645,7 +671,7 @@ const Index = () => {
                     {Array.from({ length: 6 }).map((_, idx) => (
                       <div
                         key={idx}
-                        className="rounded-2xl overflow-hidden glass-surface-subtle p-5 space-y-3 animate-pulse min-h-[240px] flex flex-col justify-between"
+                        className="rounded-2xl overflow-hidden glass-surface-subtle p-5 space-y-3 animate-pulse min-h-[160px] max-md:[&:not(:first-child)]:hidden md:min-h-[240px] flex flex-col justify-between"
                       >
                         <div className="space-y-3">
                           <div className="h-5 w-24 rounded-full bg-slate-200 dark:bg-slate-800" />
@@ -659,8 +685,10 @@ const Index = () => {
                     ))}
                   </div>
                 ) : currentNewsList.length === 0 ? (
-                  <div className="rounded-2xl glass-surface-subtle p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                    {lang === 'th' ? 'ยังไม่มีข่าวประกาศในขณะนี้' : 'No published news announcements yet.'}
+                  <div className="rounded-2xl glass-surface-subtle py-6 px-4 text-center text-sm text-slate-500 dark:text-slate-400">
+                    {newsUnavailable
+                      ? (lang === 'th' ? 'โหลดข่าวสารไม่ได้ในขณะนี้' : 'News is temporarily unavailable.')
+                      : (lang === 'th' ? 'ยังไม่มีข่าวประกาศในขณะนี้' : 'No published news announcements yet.')}
                   </div>
                 ) : (
                   <>
@@ -688,7 +716,7 @@ const Index = () => {
               </section>
 
               {/* 4. COURSE LIST SECTION */}
-              <section id="courses" className="scroll-mt-28 md:scroll-mt-32 space-y-4 md:space-y-6 pt-4 text-left">
+              <section id="courses" className="scroll-mt-28 md:scroll-mt-32 space-y-4 md:space-y-6 md:pt-4 text-left">
                 <div className="flex items-center justify-between gap-3 border-b border-slate-300 dark:border-white/10 pb-3">
                   <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white font-display leading-tight">
                     <span className="sm:hidden">{lang === 'th' ? 'หลักสูตรที่เปิดสอน' : 'Study Programs'}</span>
@@ -696,46 +724,48 @@ const Index = () => {
                   </h2>
                   <Link
                     to="/courses"
-                    className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#8b0000]/20 dark:border-[#FFD166]/30 bg-[#8b0000]/5 dark:bg-[#FFD166]/10 px-2.5 py-1.5 text-[11px] sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-sm font-extrabold text-[#8b0000] dark:text-[#FFD166] hover:underline"
+                    className="shrink-0 max-md:min-h-11 inline-flex items-center gap-1 rounded-full border border-[#8b0000]/20 dark:border-[#FFD166]/30 bg-[#8b0000]/5 dark:bg-[#FFD166]/10 px-2.5 py-1.5 text-[11px] sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-sm font-extrabold text-[#8b0000] dark:text-[#FFD166] hover:underline"
                   >
                     {lang === 'th' ? 'ดูทั้งหมด' : 'View All'} <ArrowUpRight size={13} className="sm:hidden" /><ArrowUpRight size={15} className="hidden sm:block" />
                   </Link>
                 </div>
 
                 {/* Editorial Image Cards (Full-bleed photography + gradient overlay) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
                   {coursesList.map((course, i) => (
                     <Link
                       key={i}
                       to={`/courses#${course.id}`}
-                      className="group relative block aspect-[16/10] sm:aspect-[16/11] w-full overflow-hidden rounded-2xl border border-white/10 shadow-lg text-left"
+                      className="group relative flex items-center gap-3 md:block md:aspect-[16/11] max-md:bg-white max-md:dark:bg-slate-900 max-md:p-2.5 w-full overflow-hidden rounded-2xl border border-white/10 shadow-lg text-left"
                     >
                       <img
                         src={course.image}
                         alt={course.title}
                         loading="lazy"
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                        className="size-20 shrink-0 rounded-xl md:absolute md:inset-0 md:size-full md:rounded-none object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                       />
                       {/* Bottom-to-top dark gradient overlay for crisp text legibility */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                      <div className="hidden md:block absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
 
                       {/* Top-left semi-transparent pill badge */}
-                      <span className="absolute top-3.5 left-3.5 z-10 inline-flex items-center rounded-full bg-black/50 backdrop-blur-sm border border-white/20 px-3 py-1 text-[11px] font-semibold text-white">
+                      <span className="absolute top-3.5 left-3.5 z-10 hidden md:inline-flex items-center rounded-full bg-black/50 backdrop-blur-sm border border-white/20 px-3 py-1 text-[11px] font-semibold text-white">
                         {course.level}
                       </span>
 
                       {/* Bottom editorial text + hover CTA */}
-                      <div className="absolute inset-x-0 bottom-0 z-10 p-4 sm:p-5 flex items-end justify-between gap-3">
+                      <div className="md:absolute inset-x-0 bottom-0 z-10 md:p-5 flex min-w-0 flex-1 items-center md:items-end justify-between gap-2 md:gap-3">
                         <div className="min-w-0 space-y-1">
-                          <h3 className="text-lg sm:text-xl font-extrabold text-white leading-snug font-display">
+                          <span className="text-xs font-bold text-[#8b0000] dark:text-[#FFD166] md:hidden">{course.level}</span>
+                          <h3 className="text-base md:text-xl font-extrabold md:text-white leading-snug font-display">
                             {course.title}
                           </h3>
-                          <p className="text-xs sm:text-[13px] text-slate-200/90 leading-relaxed line-clamp-2 max-w-[92%]">
+                          <p className="max-md:hidden text-[13px] text-slate-200/90 leading-relaxed line-clamp-2 max-w-[92%]">
                             {course.desc}
                           </p>
                         </div>
 
-                        <span className="shrink-0 whitespace-nowrap text-xs font-bold text-amber-300 opacity-90 sm:opacity-0 sm:translate-x-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0">
+                        <ChevronRight size={18} className="shrink-0 text-slate-500 md:hidden" />
+                        <span className="hidden md:inline shrink-0 whitespace-nowrap text-xs font-bold text-amber-300 opacity-90 sm:opacity-0 sm:translate-x-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0">
                           {lang === 'th' ? 'ดูหลักสูตร →' : 'View →'}
                         </span>
                       </div>
@@ -801,7 +831,7 @@ const Index = () => {
                         <div className={`${hasMedia ? 'absolute bottom-0 left-0 p-4' : ''} w-full text-left z-20 pointer-events-none`}>
                           <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
                             {parsedCat.isPinned && (
-                              <span className="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded shadow-sm flex items-center gap-0.5">
+                              <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded shadow-sm flex items-center gap-0.5">
                                 <Pin size={9} className="fill-current rotate-45" /> ปักหมุด
                               </span>
                             )}
@@ -916,7 +946,7 @@ const Index = () => {
                     onMouseMove={handleMouseMove}
                     className="glass-surface-subtle border-[#8b0000]/40 dark:border-amber-500/20 rounded-xl p-4 flex items-center gap-3.5 hover:bg-white/10 dark:hover:bg-amber-950/15 transition-colors duration-300 block spotlight-card text-left"
                   >
-                    <div className="w-11 h-11 rounded-full bg-[#8b0000]/10 text-[#8b0000] flex items-center justify-center text-xl flex-shrink-0 relative z-10">
+                    <div className="w-11 h-11 rounded-full bg-[#8b0000]/10 text-primary flex items-center justify-center text-xl flex-shrink-0 relative z-10">
                       <i className="fa-solid fa-bullhorn" />
                     </div>
                     <div className="space-y-0.5 text-left relative z-10">
@@ -1007,13 +1037,13 @@ const Index = () => {
                   </div>
                   <div>
                     <h4 className="font-extrabold text-base text-white">Contact info</h4>
-                    <span className="text-xs text-white/55 block leading-none mt-1.5 font-bold">Phuwiang Bundit</span>
+                    <span className="text-xs text-white/90 block leading-none mt-1.5 font-bold">Phuwiang Bundit</span>
                   </div>
                 </div>
 
                 <div className="space-y-3 text-xs sm:text-sm text-white/85 font-semibold">
                   <div className="flex items-start gap-2.5 leading-relaxed">
-                    <MapPin size={15} className="mt-0.5 text-white/50 flex-shrink-0" />
+                    <MapPin size={15} className="mt-0.5 text-white/85 flex-shrink-0" />
                     <span>
                       {lang === 'th'
                         ? 'บ้านหนองหญ้าปล้อง อำเภอ ภูเวียง จังหวัดขอนแก่น 40150'
@@ -1021,11 +1051,11 @@ const Index = () => {
                     </span>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <Phone size={15} className="text-white/50 flex-shrink-0" />
+                    <Phone size={15} className="text-white/85 flex-shrink-0" />
                     <a href="tel:0895526658" className="hover:underline">089-552-6658</a>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <Mail size={15} className="text-white/50 flex-shrink-0" />
+                    <Mail size={15} className="text-white/85 flex-shrink-0" />
                     <a href="mailto:pbac.college@gmail.com" className="hover:underline">pbac.college@gmail.com</a>
                   </div>
                 </div>
@@ -1065,11 +1095,11 @@ const Index = () => {
                   </div>
 
                   <a
-                    href="https://maps.app.goo.gl/cfBwohpAYjK9XQUn7"
+                    href={CAMPUS_MAP_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     title={lang === 'th' ? 'เปิดดูใน Google Maps' : 'Open in Google Maps'}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#8b0000] dark:text-[#FFD166] bg-[#F29F24]/10 dark:bg-[#F29F24]/10 hover:bg-[#8b0000] hover:text-slate-950 dark:hover:bg-[#EAB308] transition-all duration-200 shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#8b0000] dark:text-[#FFD166] bg-[#F29F24]/10 dark:bg-[#F29F24]/10 hover:bg-[#8b0000] hover:text-white dark:hover:text-slate-950 dark:hover:bg-[#EAB308] transition-all duration-200 shrink-0"
                   >
                     <span>{lang === 'th' ? 'เปิดแผนที่' : 'Open'}</span>
                     <ExternalLink size={12} />
@@ -1077,21 +1107,23 @@ const Index = () => {
                 </div>
 
                 {/* Interactive Map Iframe */}
-                <div className="relative w-full h-52 sm:h-64 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900 shadow-inner group">
-                  <iframe
+                <div className="w-full h-[260px] md:h-[320px] relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-900 shadow-inner group">
+                  <CampusMapFrame
+                    href={CAMPUS_MAP_URL}
                     title="แผนที่ตั้งวิทยาลัยเทคโนโลยีภูเวียงบัณฑิต"
                     src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3822.428481476901!2d102.3703182!3d16.6730915!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3122392b743deb45%3A0x61c90650408cbb3f!2z4Lin4Li04LiX4Lii4Liy4Lil4Lix4Lii4LmA4LiX4LiE4LmC4LiZ4LmC4Lil4Lii4Lig4Li54LmA4Lin4Li14Lii4LiH4Lia4Lix4LiT4LiR4Li04LiV!5e0!3m2!1sth!2sth!4v1731128000000!5m2!1sth!2sth"
-                    className="w-full h-full border-0 filter contrast-[1.02]"
+                    className="w-full h-full border-0"
+                    style={{ width: '100%', height: '100%', minHeight: '260px', border: 0, display: 'block' }}
                     loading="lazy"
                     allowFullScreen
                     referrerPolicy="no-referrer-when-downgrade"
                   />
                   {/* Floating GPS button on map */}
                   <a
-                    href="https://maps.app.goo.gl/cfBwohpAYjK9XQUn7"
+                    href={CAMPUS_MAP_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="absolute bottom-2.5 right-2.5 bg-white/95 dark:bg-slate-900/95  px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-800 dark:text-slate-100 shadow-md border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 hover:bg-[#8b0000] hover:text-slate-950 dark:hover:bg-[#EAB308] transition-all"
+                    className="absolute bottom-6 md:bottom-2.5 right-2.5 bg-white/95 dark:bg-slate-900/95 px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-800 dark:text-slate-100 shadow-md border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 hover:bg-[#8b0000] hover:text-white dark:hover:text-slate-950 dark:hover:bg-[#EAB308] transition-all"
                   >
                     <MapPin size={12} className="text-[#8b0000] dark:text-[#FFD166] group-hover:text-white" />
                     <span>{lang === 'th' ? 'นำทางด้วย GPS' : 'Navigate GPS'}</span>
@@ -1108,7 +1140,7 @@ const Index = () => {
                     </span>
                   </div>
                   <a
-                    href="https://maps.app.goo.gl/cfBwohpAYjK9XQUn7"
+                    href={CAMPUS_MAP_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[#8b0000] dark:text-[#FFD166] hover:underline font-bold inline-flex items-center gap-1 text-[11px] shrink-0"
@@ -1199,7 +1231,7 @@ const Index = () => {
               <Link
                 to="/calendar"
                 onClick={() => setIsCalendarOpen(false)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#8b0000] text-slate-950 font-bold text-xs sm:text-sm shadow-md hover:bg-[#8b0000]/90 transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#8b0000] text-white font-bold text-xs sm:text-sm shadow-md hover:bg-[#8b0000]/90 transition-all"
               >
                 <span>{lang === 'th' ? 'เปิดดูปฏิทินการศึกษาฉบับเต็ม / สั่งพิมพ์' : 'View Full Calendar / Print'}</span>
                 <ArrowUpRight size={14} />
@@ -1257,7 +1289,7 @@ const Index = () => {
                             toast.error(res.error || 'ไม่สามารถดาวน์โหลดไฟล์ได้');
                           }
                         }}
-                        className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
+                        className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
                       >
                         <Download size={13} />
                         <span>{lang === 'th' ? 'ดาวน์โหลดไฟล์' : 'Download'}</span>
@@ -1283,7 +1315,7 @@ const Index = () => {
                             printOrSavePdf(doc.id, doc);
                             toast.success(lang === 'th' ? `กำลังเปิดพิมพ์ / บันทึก PDF: ${doc.titleTh}` : `Opening PDF: ${doc.titleEn}`);
                           }}
-                          className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 shadow-sm cursor-pointer"
+                          className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 shadow-sm cursor-pointer"
                         >
                           <Printer size={12} />
                           <span>PDF</span>
@@ -1309,9 +1341,9 @@ const Index = () => {
 
       {/* NEWS DETAILS DIALOG */}
       <Dialog open={selectedHomeNews !== null} onOpenChange={(open) => !open && setSelectedHomeNews(null)}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto font-sans">
+        <DialogContent className="max-md:z-[80] max-md:bg-card max-md:rounded-2xl max-md:w-[94vw] sm:max-w-3xl max-h-[90dvh] max-md:p-4 [overflow-wrap:anywhere] [&_iframe]:max-w-full overflow-y-auto font-sans">
           <DialogHeader>
-            <DialogTitle className="text-xl font-extrabold text-slate-900 dark:text-white font-display text-left">
+            <DialogTitle className="max-md:pr-6 text-lg md:text-xl font-extrabold text-slate-900 dark:text-white font-display text-left">
               {selectedHomeNews?.title}
             </DialogTitle>
           </DialogHeader>
@@ -1330,14 +1362,14 @@ const Index = () => {
               );
             })()}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 font-medium">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
                 {selectedHomeNews && (() => {
                   const parsedCat = parseNewsCategory(selectedHomeNews.category, selectedHomeNews.title, selectedHomeNews.excerpt || selectedHomeNews.desc);
                   const catMeta = getCategoryDisplayMeta(parsedCat.mainCategory);
                   return (
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {parsedCat.isPinned && (
-                        <span className="bg-amber-500 text-white font-extrabold px-2 py-0.5 rounded text-[11px] flex items-center gap-1 shadow-sm">
+                        <span className="bg-amber-500 text-slate-950 font-extrabold px-2 py-0.5 rounded text-[11px] flex items-center gap-1 shadow-sm">
                           <Pin size={10} className="fill-current rotate-45" /> ปักหมุด
                         </span>
                       )}
@@ -1360,7 +1392,7 @@ const Index = () => {
                   href={selectedHomeNews.facebook_post_url || 'https://www.facebook.com/profile.php?id=61552255512101'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#1877F2] hover:bg-[#166fe5] px-3 py-1.5 rounded-full transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#1664cf] hover:bg-[#1254ae] px-3 py-1.5 rounded-full transition-colors shadow-sm"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <Facebook size={13} className="fill-current" />
@@ -1385,8 +1417,6 @@ const Index = () => {
       </Dialog>
 
       <Footer />
-      <BackToTop />
-      <MessengerButton />
     </div>
   );
 };

@@ -73,7 +73,7 @@ const searchData = {
     { type: 'Portal', title: 'Apply Online', url: '/register' },
     { type: 'Portal', title: 'Check Application Status', url: '/check-status' },
     { type: 'Portal', title: 'Student Portal', url: '/student-login' },
-    { type: 'Portal', title: 'Teacher Portal', url: '/login' },
+    { type: 'Portal', title: 'P-BAC Staff Portal', url: '/login' },
   ]
 };
 
@@ -114,7 +114,7 @@ const LiveDateTime = ({ lang }: { lang: 'th' | 'en' }) => {
 
   return (
     <div className="flex items-center gap-1.5 text-slate-300 font-medium">
-      <Calendar size={13} className="text-[#8b0000] shrink-0" />
+      <Calendar size={13} className="text-gold-300 shrink-0" />
       <span className="text-xs text-slate-200">{formatDate(currentDateTime, lang)}</span>
       <span className="text-slate-600 mx-0.5">•</span>
       <Clock size={12} className="text-emerald-400 shrink-0" />
@@ -261,7 +261,7 @@ const Header = () => {
       items: [
         { href: '/grades', label: 'Check Grades', icon: ClipboardCheck, desc: 'View student grades' },
         { href: '/student-login', label: 'Student Portal', icon: UserCheck, desc: 'Portal for current students' },
-        { href: '/login', label: 'Teacher & Staff Portal', icon: ShieldCheck, desc: 'Faculty management system' },
+        { href: '/login', label: 'P-BAC Staff Portal', icon: ShieldCheck, desc: 'Faculty management system' },
       ]
     }
   ];
@@ -297,7 +297,7 @@ const Header = () => {
     <>
       <header className="sticky top-0 z-50 w-full font-sans">
         {/* 1. TOP BAR (แถบสีเทาเข้มบนสุด แสดงเฉพาะจอ Desktop เพื่อไม่ให้ดัน Navbar บนมือถือ) */}
-        <div className="hidden lg:block glass-surface border-x-0 border-t-0 text-white text-xs sm:text-sm w-full">
+        <div className="hidden lg:block bg-slate-900/95 border-x-0 border-t-0 text-white text-xs sm:text-sm w-full">
           <div className="w-full max-w-[1512px] mx-auto px-3 sm:px-4 md:px-6 h-9 sm:h-11 flex items-center justify-between gap-2">
             {/* Left: Live Real-Time Date & Clock / Quick Links */}
             <div className="flex items-center gap-2 sm:gap-4 font-semibold text-slate-350 min-w-0">
@@ -326,7 +326,7 @@ const Header = () => {
                   type="text"
                   placeholder={lang === 'th' ? "ค้นหาข้อมูลในเว็บ..." : "Search..."}
                   readOnly
-                  className="glass-surface-subtle text-white placeholder-slate-300 text-xs px-3 py-1.5 pr-8 rounded-full focus:outline-none w-44 lg:w-52 transition-all"
+                  className="bg-white/10 text-white placeholder-slate-300 text-xs px-3 py-1.5 pr-8 rounded-full focus:outline-none w-44 lg:w-52 transition-all"
                 />
                 <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-300" />
               </div>
@@ -334,14 +334,14 @@ const Header = () => {
               {/* Language Switcher Button */}
               <button 
                 onClick={toggleLanguage}
-                className="flex items-center gap-1.5 font-bold cursor-pointer transition-all bg-gold-400/80 hover:bg-gold-300/90 backdrop-blur-sm text-[#2A1A00] ring-1 ring-gold-500/30 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md text-xs sm:text-sm"
+                className="flex items-center gap-1.5 font-bold cursor-pointer transition-all bg-gold-400 hover:bg-gold-300 backdrop-blur-sm text-[#2A1A00] ring-1 ring-gold-500/30 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md text-xs sm:text-sm"
                 title="สลับภาษา / Toggle Language"
               >
                 <Globe size={14} />
                 <span className="flex items-center gap-1">
-                  <span className={lang === 'th' ? 'font-black' : 'opacity-50'}>TH</span>
+                  <span className={lang === 'th' ? 'font-black' : 'opacity-90'}>TH</span>
                   <span className="opacity-35">/</span>
-                  <span className={lang === 'en' ? 'font-black' : 'opacity-50'}>EN</span>
+                  <span className={lang === 'en' ? 'font-black' : 'opacity-90'}>EN</span>
                 </span>
               </button>
               
@@ -365,7 +365,7 @@ const Header = () => {
                   otherwise nested backdrop-filter cancels their blur. */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-2xl md:rounded-3xl glass-surface"
+                className="pointer-events-none absolute inset-0 rounded-2xl md:rounded-3xl bg-white dark:bg-[#0b132b] border border-slate-200/70 dark:border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.22)] lg:bg-white/95 lg:dark:bg-[#0b132b]/95 lg:backdrop-blur-md"
               />
               <div className="relative px-3 sm:px-4 lg:px-3.5 xl:px-6 2xl:px-8 py-2 sm:py-2.5 lg:py-3 flex items-center justify-between gap-1.5 xl:gap-3">
               {/* Logo area */}
@@ -377,7 +377,7 @@ const Header = () => {
                   onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = withBase('/logo.png'); }}
                 />
                 <div className="flex flex-col leading-tight text-left min-w-0">
-                  <span className="font-extrabold text-base sm:text-xl lg:text-xl xl:text-2xl text-gold-500 dark:text-gold-400 tracking-tight font-display">
+                  <span className="font-extrabold text-base sm:text-xl lg:text-xl xl:text-2xl text-[#854c08] dark:text-gold-400 tracking-tight font-display">
                     P-BAC
                   </span>
                   <span className="text-[10px] sm:text-[11px] lg:text-[11px] xl:text-xs font-bold text-slate-550 dark:text-slate-400 tracking-wide mt-0.5 truncate max-w-[170px] xs:max-w-[220px] sm:max-w-none">
@@ -395,8 +395,8 @@ const Header = () => {
                   const active = isActive(link.href) || subItems.some(sub => location.pathname === sub.href);
                   const cls = `text-[13px] xl:text-[14px] 2xl:text-base font-extrabold transition-all relative py-1.5 px-1 xl:px-1.5 whitespace-nowrap flex-shrink-0 ${
                     active
-                      ? 'text-gold-500 dark:text-gold-400'
-                      : 'text-slate-750 dark:text-slate-200 hover:text-gold-500 dark:hover:text-gold-400'
+                      ? 'text-[#854c08] dark:text-gold-400'
+                      : 'text-slate-750 dark:text-slate-200 hover:text-[#854c08] dark:hover:text-gold-400'
                   }`;
 
                   const labelContent = link.label;
@@ -427,7 +427,7 @@ const Header = () => {
                             className="absolute left-1/2 -translate-x-1/2 top-full pt-2 z-50"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <div className="w-72 rounded-2xl p-2 flex flex-col gap-1 text-left glass-surface animate-in fade-in slide-in-from-top-4 duration-200">
+                            <div className="w-72 rounded-2xl p-2 flex flex-col gap-1 text-left glass-surface glass-readable animate-in fade-in slide-in-from-top-4 duration-200">
                               {subItems.map((sub: any) => {
                                 const isSubActive = location.pathname === sub.href;
                                 const SubIcon = sub.icon || Newspaper;
@@ -458,7 +458,7 @@ const Header = () => {
                                           </span>
                                         )}
                                       </div>
-                                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5 truncate">
+                                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug mt-0.5 truncate">
                                         {sub.desc}
                                       </p>
                                     </div>
@@ -495,14 +495,14 @@ const Header = () => {
                 <div className="relative hidden sm:block">
                   <button
                     onClick={(e) => { e.stopPropagation(); setIsPortalOpen(!isPortalOpen); }}
-                    className="flex items-center gap-1 text-xs xl:text-sm font-extrabold text-slate-750 dark:text-slate-200 hover:text-gold-500 px-2.5 xl:px-3.5 py-2 xl:py-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                    className="flex items-center gap-1 text-xs xl:text-sm font-extrabold text-slate-750 dark:text-slate-200 hover:text-[#854c08] dark:hover:text-gold-400 px-2.5 xl:px-3.5 py-2 xl:py-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                   >
                     {lang === 'th' ? 'เข้าสู่ระบบ' : 'Login Portal'}
                     <ChevronDown size={14} className={`transition-transform duration-300 ${isPortalOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {isPortalOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-52 rounded-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-left flex flex-col gap-1 glass-surface">
+                    <div className="absolute right-0 top-full mt-2 w-52 rounded-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200 text-left flex flex-col gap-1 glass-surface glass-readable">
                       <Link to="/student-login" className="block px-4 py-2.5 text-sm font-bold leading-normal rounded-lg text-slate-700 dark:text-slate-200 hover:bg-white/15 transition-colors" onClick={() => setIsPortalOpen(false)}>
                         {lang === 'th' ? 'เข้าสู่ระบบนักศึกษา' : 'Student Login'}
                       </Link>
@@ -513,20 +513,22 @@ const Header = () => {
                   )}
                 </div>
 
-                {/* Online Registration Button */}
+                {/* Online Registration Button — hidden on mobile (< md) since Bottom Bar already has it */}
                 <Link
                   to="/register"
-                  className="bg-[#8b0000] hover:bg-[#6b0000] text-white font-extrabold text-xs sm:text-sm lg:text-xs xl:text-sm 2xl:text-base px-3 sm:px-4 lg:px-3.5 xl:px-4 2xl:px-6 py-2 sm:py-2.5 lg:py-2 xl:py-2.5 2xl:py-3 rounded-full shadow-md shadow-[#8b0000]/20 hover:shadow-[#8b0000]/30 transition-all duration-300 hover:scale-102 active:scale-98 whitespace-nowrap shrink-0 flex items-center justify-center"
+                  className="hidden md:inline-flex bg-[#8b0000] hover:bg-[#6b0000] text-white font-extrabold text-xs sm:text-sm lg:text-xs xl:text-sm 2xl:text-base px-3 sm:px-4 lg:px-3.5 xl:px-4 2xl:px-6 py-2 sm:py-2.5 lg:py-2 xl:py-2.5 2xl:py-3 rounded-full shadow-md shadow-[#8b0000]/20 hover:shadow-[#8b0000]/30 transition-all duration-300 hover:scale-102 active:scale-98 whitespace-nowrap shrink-0 items-center justify-center"
                 >
                   <span className="hidden 2xl:inline">{lang === 'th' ? 'สมัครเรียนออนไลน์' : 'Apply Online'}</span>
                   <span className="2xl:hidden">{lang === 'th' ? 'สมัครเรียน' : 'Apply'}</span>
                 </Link>
 
-                {/* Mobile hamburger menu button */}
+                {/* Mobile and tablet menu */}
                 <button
-                  className="lg:hidden p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0 flex items-center justify-center border border-slate-200 dark:border-slate-700"
+                  className="flex max-md:size-11 lg:hidden p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0 items-center justify-center border border-slate-200 dark:border-slate-700"
                   onClick={() => setIsMobileMenuOpen(true)}
-                  aria-label="Open mobile menu"
+                  aria-label={lang === 'th' ? 'เปิดเมนูหลัก' : 'Open mobile menu'}
+                  aria-haspopup="dialog"
+                  aria-expanded={isMobileMenuOpen}
                 >
                   <Menu size={22} />
                 </button>
@@ -553,7 +555,7 @@ const Header = () => {
             role="dialog"
             aria-modal="true"
             aria-label={lang === 'th' ? 'เมนูหลัก' : 'Main menu'}
-            className={`fixed inset-y-0 right-0 z-[101] w-[92vw] max-w-[400px] h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden glass-surface border-y-0 border-r-0 transition-transform duration-300 ease-out lg:hidden ${
+            className={`fixed inset-y-0 right-0 z-[101] w-[92vw] max-w-[400px] h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden glass-surface glass-readable border-y-0 border-r-0 transition-transform duration-300 ease-out lg:hidden ${
               isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
             }`}
             style={{ touchAction: 'pan-y' }}
@@ -610,11 +612,11 @@ const Header = () => {
                 onClick={() => { setIsMobileMenuOpen(false); setIsSearchOpen(true); }}
                 className="relative mt-4 flex w-full items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-left shadow-sm ring-1 ring-black/5 transition-transform active:scale-[0.99] dark:bg-white/10 dark:ring-white/10"
               >
-                <Search size={15} className="shrink-0 text-slate-400 dark:text-white/60" />
-                <span className="flex-1 truncate text-xs font-medium text-slate-400 dark:text-white/60">
+                <Search size={15} className="shrink-0 text-slate-600 dark:text-white/90" />
+                <span className="flex-1 truncate text-xs font-medium text-slate-600 dark:text-white/90">
                   {lang === 'th' ? 'ค้นหาข้อมูล เมนู หรือหลักสูตร...' : 'Search menu or programs...'}
                 </span>
-                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-white/60">
+                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-white">
                   {lang === 'th' ? 'ค้นหา' : 'Search'}
                 </span>
               </button>
@@ -662,7 +664,7 @@ const Header = () => {
                   <span className="mt-2 block text-xs font-extrabold leading-tight">
                     {lang === 'th' ? 'เช็คสถานะสมัคร' : 'Check Status'}
                   </span>
-                  <span className="mt-0.5 block text-[10px] font-medium text-emerald-700/70 dark:text-emerald-200/70">
+                  <span className="mt-0.5 block text-[10px] font-medium text-emerald-800 dark:text-emerald-200">
                     {lang === 'th' ? 'ตรวจสอบและพิมพ์ใบสมัคร' : 'Track and print form'}
                   </span>
                 </Link>
@@ -678,7 +680,7 @@ const Header = () => {
                   <span className="mt-2 block text-xs font-extrabold leading-tight">
                     {lang === 'th' ? 'ตรวจผลการเรียน' : 'Check Grades'}
                   </span>
-                  <span className="mt-0.5 block text-[10px] font-medium text-sky-700/70 dark:text-sky-200/70">
+                  <span className="mt-0.5 block text-[10px] font-medium text-sky-800 dark:text-sky-200">
                     {lang === 'th' ? 'ผลการเรียนของนักศึกษา' : 'Student grade results'}
                   </span>
                 </Link>
@@ -693,7 +695,7 @@ const Header = () => {
                   <span className="mt-2 block text-xs font-extrabold leading-tight">
                     {lang === 'th' ? 'ติดต่อวิทยาลัย' : 'Contact Us'}
                   </span>
-                  <span className="mt-0.5 block text-[10px] font-medium text-amber-700/70 dark:text-amber-200/70">
+                  <span className="mt-0.5 block text-[10px] font-medium text-amber-800 dark:text-amber-200">
                     089-552-6658
                   </span>
                 </a>
@@ -705,7 +707,7 @@ const Header = () => {
                   <div key={groupIdx} className="space-y-1.5">
                     <div className="flex items-center gap-2 px-1">
                       <span className="h-3 w-1 rounded-full bg-[#8b0000] dark:bg-gold-400" />
-                      <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 tracking-wide">
+                      <span className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 tracking-wide">
                         {group.title}
                       </span>
                     </div>
@@ -735,11 +737,11 @@ const Header = () => {
                               <p className={`text-[13px] leading-snug truncate ${active ? 'font-extrabold text-[#8b0000] dark:text-gold-300' : 'font-semibold text-slate-800 dark:text-slate-100'}`}>
                                 {item.label}
                               </p>
-                              <p className="text-[10px] text-slate-400 dark:text-slate-400 truncate mt-0.5">
+                              <p className="text-[10px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
                                 {item.desc}
                               </p>
                             </div>
-                            <ArrowRight size={14} className={`shrink-0 transition-transform group-hover:translate-x-0.5 ${active ? 'text-[#8b0000] dark:text-gold-400' : 'text-slate-300 dark:text-slate-600'}`} />
+                            <ArrowRight size={14} className={`shrink-0 transition-transform group-hover:translate-x-0.5 ${active ? 'text-[#8b0000] dark:text-gold-400' : 'text-slate-500 dark:text-slate-400'}`} />
                           </Link>
                         );
                       })}
@@ -750,7 +752,7 @@ const Header = () => {
 
               {/* Quick Contact Information */}
               <div className="rounded-2xl glass-surface-subtle p-3.5">
-                <span className="mb-2 block text-[11px] font-extrabold tracking-wide text-slate-500 dark:text-slate-400">
+                <span className="mb-2 block text-[11px] font-extrabold tracking-wide text-slate-600 dark:text-slate-300">
                   {lang === 'th' ? 'ติดต่อวิทยาลัย' : 'Contact Us'}
                 </span>
                 <div className="grid gap-1.5 text-xs">
@@ -786,14 +788,14 @@ const Header = () => {
             className="lg:hidden fixed bottom-0 left-0 right-0 z-[60] select-none px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
             aria-label="Mobile Navigation Dock"
           >
-            <div className="mx-auto flex max-w-md items-center justify-around gap-1 rounded-2xl glass-surface px-1.5 py-1.5">
+            <div className="mx-auto flex max-w-md items-center justify-around gap-1 rounded-2xl glass-surface glass-readable px-1.5 py-1.5">
               {/* Tab 1: Home */}
               <Link 
                 to="/"
                 className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors ${
                   location.pathname === '/' 
                     ? 'bg-[#8b0000]/10 text-[#8b0000] dark:bg-gold-400/10 dark:text-gold-400' 
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-slate-200'
                 }`}
               >
                 <Home size={20} className={location.pathname === '/' ? 'stroke-[2.4]' : ''} />
@@ -806,7 +808,7 @@ const Header = () => {
                 className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors ${
                   location.pathname.startsWith('/courses') 
                     ? 'bg-[#8b0000]/10 text-[#8b0000] dark:bg-gold-400/10 dark:text-gold-400' 
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-slate-200'
                 }`}
               >
                 <GraduationCap size={20} className={location.pathname.startsWith('/courses') ? 'stroke-[2.4]' : ''} />
@@ -819,7 +821,7 @@ const Header = () => {
                 className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors ${
                   location.pathname.startsWith('/register') 
                     ? 'bg-[#8b0000]/10 text-[#8b0000] dark:bg-gold-400/10 dark:text-gold-400' 
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-slate-200'
                 }`}
                 title={lang === 'th' ? 'สมัครเรียนออนไลน์' : 'Apply Online'}
               >
@@ -833,20 +835,20 @@ const Header = () => {
                 className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors ${
                   location.pathname.startsWith('/news') 
                     ? 'bg-[#8b0000]/10 text-[#8b0000] dark:bg-gold-400/10 dark:text-gold-400' 
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-slate-200'
                 }`}
               >
                 <Newspaper size={20} className={location.pathname.startsWith('/news') ? 'stroke-[2.4]' : ''} />
                 <span className="text-[10px] leading-none font-bold tracking-tight">{lang === 'th' ? 'ข่าวสาร' : 'News'}</span>
               </Link>
 
-              {/* Tab 5: All Menu Trigger */}
+              {/* Tablet shortcut */}
               <button 
                 onClick={() => setIsMobileMenuOpen(true)}
-                className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors ${
+                className={`relative hidden md:flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 transition-colors ${
                   isMobileMenuOpen 
                     ? 'bg-[#8b0000]/10 text-[#8b0000] dark:bg-gold-400/10 dark:text-gold-400' 
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-slate-200'
                 }`}
                 aria-label="Open full site menu"
               >
@@ -864,7 +866,7 @@ const Header = () => {
         <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto font-sans">
           <DialogHeader>
             <DialogTitle className="text-lg font-extrabold flex items-center gap-2 text-slate-900 dark:text-white">
-              <Search size={18} className="text-gold-500 dark:text-gold-400" />
+              <Search size={18} className="text-[#854c08] dark:text-gold-400" />
               {lang === 'th' ? 'ค้นหาเมนูและข้อมูลในระบบ' : 'Search P-BAC Info'}
             </DialogTitle>
           </DialogHeader>
@@ -881,7 +883,7 @@ const Header = () => {
               {searchQuery && (
                 <button 
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground hover:text-foreground"
                 >
                   {lang === 'th' ? 'ล้าง' : 'Clear'}
                 </button>
@@ -889,7 +891,7 @@ const Header = () => {
             </div>
 
             <div className="space-y-1.5 max-h-[45vh] overflow-y-auto pr-1">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 block mb-1 px-1.5">
+              <span className="text-[10px] font-bold text-muted-foreground block mb-1 px-1.5">
                 {searchQuery.trim() === '' 
                   ? (lang === 'th' ? 'รายการแนะนำ / เมนูด่วน' : 'Suggested / Quick Links') 
                   : (lang === 'th' ? `ผลลัพธ์การค้นหา (${filteredResults.length})` : `Search Results (${filteredResults.length})`)}
@@ -907,8 +909,8 @@ const Header = () => {
                       className="flex justify-between items-center p-3 rounded-xl hover:bg-[#8b0000]/5 dark:hover:bg-[#8b0000]/10 hover:border-slate-200 dark:hover:border-slate-700 border border-transparent transition-all text-left group"
                     >
                       <div>
-                        <p className="text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-gold-500 dark:group-hover:text-gold-400">{item.title}</p>
-                        <span className="text-[10px] text-[#8b0000] font-extrabold uppercase bg-[#8b0000]/10 px-1.5 py-0.5 rounded">{item.type}</span>
+                        <p className="text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-[#854c08] dark:group-hover:text-gold-400">{item.title}</p>
+                        <span className="text-[10px] text-primary font-extrabold uppercase bg-[#8b0000]/10 px-1.5 py-0.5 rounded">{item.type}</span>
                       </div>
                       <Globe size={15} className="text-slate-400 group-hover:text-[#8b0000] transition-colors" />
                     </a>
@@ -930,15 +932,15 @@ const Header = () => {
                       className="flex justify-between items-center p-3 rounded-xl hover:bg-[#8b0000]/5 dark:hover:bg-[#8b0000]/10 hover:border-slate-200 dark:hover:border-slate-700 border border-transparent transition-all text-left group"
                     >
                       <div>
-                        <p className="text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-gold-500 dark:group-hover:text-gold-400">{item.title}</p>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-extrabold uppercase bg-slate-100 dark:bg-slate-750 px-1.5 py-0.5 rounded">{item.type}</span>
+                        <p className="text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-[#854c08] dark:group-hover:text-gold-400">{item.title}</p>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-extrabold uppercase bg-slate-100 dark:bg-slate-750 px-1.5 py-0.5 rounded">{item.type}</span>
                       </div>
                       <ChevronDown size={15} className="-rotate-90 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                     </Link>
                   );
                 })
               ) : (
-                <div className="text-center py-8 text-sm text-slate-400 dark:text-slate-500 font-medium">
+                <div className="text-center py-8 text-sm text-muted-foreground font-medium">
                   {lang === 'th' ? 'ไม่พบข้อมูลที่ตรงกับคำค้นหาของคุณ' : 'No results matching your query'}
                 </div>
               )}

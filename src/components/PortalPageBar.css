@@ -1,0 +1,83 @@
+.portal-page-bar,
+.portal-actions,
+.portal-chat {
+  display: contents;
+}
+
+@media (max-width: 767px) {
+  .portal-page-bar {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  /* Both controls sit above the dock, independently of each other's visibility. */
+  .portal-actions {
+    position: fixed;
+    z-index: 51;
+    inset: auto 0.75rem calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  .portal-actions > button {
+    grid-area: 1 / 1;
+  }
+
+  .portal-actions > button,
+  .portal-chat > a {
+    position: static;
+    width: clamp(2.5rem, 12.5vw, 2.75rem);
+    height: clamp(2.5rem, 12.5vw, 2.75rem);
+    pointer-events: auto;
+  }
+
+  .portal-actions > button.opacity-0 {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .portal-chat {
+    grid-area: 1 / 1;
+    justify-self: end;
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .portal-chat i {
+    display: none;
+  }
+
+  /* The dock and menu sheet are portaled to body, outside the page header. */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media not (prefers-reduced-transparency: reduce) {
+      body:has(.portal-page-bar) {
+        --portal-menu-opacity: 0.92;
+        --portal-menu-filter: blur(14px) saturate(125%);
+      }
+    }
+  }
+
+  .portal-page-bar header [aria-hidden="true"].inset-0,
+  body:has(.portal-page-bar) > nav[aria-label="Mobile Navigation Dock"] > .glass-surface,
+  body:has(.portal-page-bar) > .glass-surface[role="dialog"]:has(+ nav[aria-label="Mobile Navigation Dock"]),
+  .portal-page-bar ~ main .glass-surface:has(> button[aria-controls="mobile-services-grid"]) {
+    background-color: hsl(var(--card) / var(--portal-menu-opacity, 1));
+    border-color: hsl(var(--foreground) / 0.13);
+    box-shadow: 0 4px 20px rgb(15 23 42 / 14%);
+    /* The shared mobile stylesheet disables Tailwind backdrop utilities. */
+    -webkit-backdrop-filter: var(--portal-menu-filter, none) !important;
+    backdrop-filter: var(--portal-menu-filter, none) !important;
+  }
+
+  body:has(.portal-page-bar) > nav[aria-label="Mobile Navigation Dock"] > div > .text-slate-500 {
+    color: hsl(var(--foreground) / 0.76);
+  }
+
+  body:has(.portal-page-bar) > nav[aria-label="Mobile Navigation Dock"][aria-hidden="true"] {
+    visibility: hidden;
+  }
+}

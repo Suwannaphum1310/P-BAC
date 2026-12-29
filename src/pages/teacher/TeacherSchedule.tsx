@@ -281,7 +281,7 @@ const TeacherSchedule = () => {
                   type="button"
                   onClick={() => setViewMode('my_schedule')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${viewMode === 'my_schedule'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-emerald-700 text-white shadow-xs'
                     : 'text-slate-600 dark:text-white/70 hover:bg-white/60 dark:hover:bg-white/10'
                     }`}
                 >
@@ -291,7 +291,7 @@ const TeacherSchedule = () => {
                   type="button"
                   onClick={() => setViewMode('by_department')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${viewMode === 'by_department'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-emerald-700 text-white shadow-xs'
                     : 'text-slate-600 dark:text-white/70 hover:bg-white/60 dark:hover:bg-white/10'
                     }`}
                 >
@@ -353,7 +353,7 @@ const TeacherSchedule = () => {
                         onClick={() => setSelectedYear(yr)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                           activeYear === yr
-                            ? 'bg-emerald-600 text-white shadow-xs'
+                            ? 'bg-emerald-700 text-white shadow-xs'
                             : 'text-muted-foreground hover:text-foreground'
                         }`}
                       >
@@ -371,7 +371,7 @@ const TeacherSchedule = () => {
             <Button
               type="button"
               onClick={() => handleOpenAddModal()}
-              className="gap-1.5 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-md cursor-pointer"
+              className="gap-1.5 text-xs font-semibold rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white shadow-md cursor-pointer"
             >
               <Plus size={15} />
               เพิ่มตารางเรียน/สอน

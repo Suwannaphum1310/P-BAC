@@ -17,6 +17,12 @@ export default {
         sans: ['Sarabun', 'Inter', 'system-ui', 'sans-serif'],
         display: ['Inter', 'Sarabun', 'sans-serif'],
       },
+      // Brand fills and text on a page surface need different contrast in dark mode.
+      textColor: {
+        primary: { DEFAULT: "hsl(var(--primary-text))" },
+        secondary: { DEFAULT: "hsl(var(--secondary-text))" },
+        destructive: { DEFAULT: "hsl(var(--destructive-text))" },
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

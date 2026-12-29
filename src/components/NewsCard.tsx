@@ -34,25 +34,25 @@ const NewsCard = ({ image, date, title, excerpt, category, facebook_embed, sourc
     <>
       <article
         onClick={() => setIsOpen(true)}
-        className="group relative cursor-pointer rounded-2xl overflow-hidden transition-[transform,box-shadow,border-color] duration-200 lg:hover:-translate-y-1.5 text-left flex flex-col h-full glass-surface-subtle hover:border-white/30 hover:shadow-md"
+        className="min-w-0 max-md:[overflow-wrap:anywhere] max-md:bg-white max-md:dark:bg-slate-900 group relative cursor-pointer rounded-2xl overflow-hidden transition-[transform,box-shadow,border-color] duration-200 lg:hover:-translate-y-1.5 text-left flex flex-col h-full glass-surface-subtle hover:border-white/30 hover:shadow-md"
       >
         {hasMedia ? (
-          <div className="relative overflow-hidden">
+          <div className="relative overflow-hidden max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-y-3">
             <MediaDisplay
               src={parsedMedia.coverUrl}
               alt={title}
               mode="card"
               gallery={parsedMedia.gallery}
               facebookEmbed={parsedMedia.facebookEmbed}
-              aspectRatioClass="h-44 sm:h-52"
+              aspectRatioClass="aspect-[3/2] max-md:max-h-[320px] max-md:[&_img]:object-contain max-md:[&_img]:!scale-100 md:aspect-auto md:h-52"
             />
             {category && (() => {
               const parsedCat = parseNewsCategory(category, title, excerpt);
               const catMeta = getCategoryDisplayMeta(parsedCat.mainCategory);
               return (
-                <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 flex items-center gap-1 sm:gap-1.5 flex-wrap max-w-[88%]">
+                <div className="md:absolute max-md:mx-3.5 top-2.5 left-2.5 sm:top-3 sm:left-3 z-20 flex items-center gap-1 sm:gap-1.5 flex-wrap md:max-w-[88%]">
                   {parsedCat.isPinned && (
-                    <span className="bg-amber-500 text-white text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded shadow-sm flex items-center gap-1 shrink-0">
+                    <span className="bg-amber-500 text-slate-950 text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded shadow-sm flex items-center gap-1 shrink-0">
                       <Pin size={10} className="fill-current rotate-45" /> ปักหมุด
                     </span>
                   )}
@@ -69,7 +69,7 @@ const NewsCard = ({ image, date, title, excerpt, category, facebook_embed, sourc
               );
             })()}
             {isFromFacebook && (
-              <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20 flex items-center gap-1 bg-[#1877F2] text-white text-[10px] sm:text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md shrink-0">
+              <div className="md:absolute max-md:ml-3.5 top-2.5 right-2.5 sm:top-3 sm:right-3 z-20 flex items-center gap-1 bg-[#1877F2] text-white text-[10px] sm:text-[11px] font-bold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md shrink-0">
                 <Facebook size={11} className="fill-current sm:w-3 sm:h-3" />
                 <span className="hidden sm:inline">Facebook</span>
               </div>
@@ -83,7 +83,7 @@ const NewsCard = ({ image, date, title, excerpt, category, facebook_embed, sourc
               return (
                 <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
                   {parsedCat.isPinned && (
-                    <span className="bg-amber-500 text-white text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
+                    <span className="bg-amber-500 text-slate-950 text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
                       <Pin size={10} className="fill-current rotate-45" /> ปักหมุด
                     </span>
                   )}
@@ -109,26 +109,26 @@ const NewsCard = ({ image, date, title, excerpt, category, facebook_embed, sourc
         )}
         <div className="p-3.5 sm:p-5 flex flex-col flex-1 justify-between gap-2.5 sm:gap-3 relative z-10">
           <div>
-            <time className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono block">{date}</time>
-            <h4 className="text-sm sm:text-base font-bold mt-1 mb-1.5 line-clamp-2 text-slate-950 dark:text-white group-hover:text-[#8b0000] dark:group-hover:text-[#FFD166] transition-colors leading-snug">
+            <time className="text-xs text-slate-500 dark:text-slate-400 font-mono block">{date}</time>
+            <h4 className="text-base font-bold mt-1 mb-1.5 line-clamp-2 text-slate-950 dark:text-white group-hover:text-[#8b0000] dark:group-hover:text-[#FFD166] transition-colors leading-snug">
               {title || '(ไม่มีหัวข้อข่าว)'}
             </h4>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2 sm:line-clamp-3 leading-relaxed whitespace-pre-line">
+            <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-2 sm:line-clamp-3 leading-relaxed whitespace-pre-line">
               {excerpt || ''}
             </p>
           </div>
 
           <div className="pt-2 sm:pt-2.5 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between text-xs font-bold text-[#8b0000] dark:text-[#FFD166]">
-            <span>อ่านต่อเพิ่มเติม</span>
+            <button type="button" className="max-md:min-h-11" aria-label={`อ่านต่อ ${title || 'ข่าวสาร'}`}>อ่านต่อเพิ่มเติม</button>
             <ArrowUpRight size={14} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
         </div>
       </article>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="w-[94vw] max-w-[94vw] sm:max-w-2xl md:max-w-3xl max-h-[90dvh] overflow-y-auto text-left font-sans p-4 sm:p-6 rounded-2xl">
+        <DialogContent className="max-md:z-[80] max-md:bg-card w-[94vw] max-w-[94vw] sm:max-w-2xl md:max-w-3xl max-h-[90dvh] min-w-0 [overflow-wrap:anywhere] [&_iframe]:max-w-full overflow-y-auto text-left font-sans p-4 sm:p-6 rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold leading-snug">{title || '(ไม่มีหัวข้อข่าว)'}</DialogTitle>
+            <DialogTitle className="max-md:pr-6 text-lg md:text-xl font-bold leading-snug">{title || '(ไม่มีหัวข้อข่าว)'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             {hasMedia && (
@@ -142,7 +142,7 @@ const NewsCard = ({ image, date, title, excerpt, category, facebook_embed, sourc
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 {category && (() => {
                   const parsedCat = parseNewsCategory(category, title, excerpt);
                   const catMeta = getCategoryDisplayMeta(parsedCat.mainCategory);
@@ -167,7 +167,7 @@ const NewsCard = ({ image, date, title, excerpt, category, facebook_embed, sourc
                   href={effectiveFbUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#1877F2] hover:bg-[#166fe5] px-3 py-1.5 rounded-full transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#1664cf] hover:bg-[#1254ae] px-3 py-1.5 rounded-full transition-colors shadow-sm"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <Facebook size={13} className="fill-current" />
@@ -178,7 +178,7 @@ const NewsCard = ({ image, date, title, excerpt, category, facebook_embed, sourc
             </div>
 
             <div className="prose prose-sm dark:prose-invert max-w-none">
-              <p className="whitespace-pre-line text-foreground/90 leading-relaxed text-sm sm:text-base">
+              <p className="whitespace-pre-line text-foreground/90 leading-relaxed text-base">
                 {excerpt}
               </p>
             </div>

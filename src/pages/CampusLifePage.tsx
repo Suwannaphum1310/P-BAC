@@ -155,7 +155,7 @@ export const CampusLifePage: React.FC = () => {
                 onClick={() => setActiveTab('activities')}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                   activeTab === 'activities'
-                    ? 'bg-[#8b0000] text-slate-950 shadow-md'
+                    ? 'bg-[#8b0000] text-white shadow-md'
                     : 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-md text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
                 }`}
               >
@@ -166,7 +166,7 @@ export const CampusLifePage: React.FC = () => {
                 onClick={() => setActiveTab('facilities')}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                   activeTab === 'facilities'
-                    ? 'bg-[#8b0000] text-slate-950 shadow-md'
+                    ? 'bg-[#8b0000] text-white shadow-md'
                     : 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-md text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
                 }`}
               >
@@ -177,7 +177,7 @@ export const CampusLifePage: React.FC = () => {
                 onClick={() => setActiveTab('welfare')}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                   activeTab === 'welfare'
-                    ? 'bg-[#8b0000] text-slate-950 shadow-md'
+                    ? 'bg-[#8b0000] text-white shadow-md'
                     : 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-md text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
                 }`}
               >
@@ -186,7 +186,7 @@ export const CampusLifePage: React.FC = () => {
               <Link to="/downloads">
                 <button
                   type="button"
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#8b0000] text-slate-950 hover:bg-[#EAB308] transition-all shadow-sm flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#8b0000] text-white hover:text-slate-950 hover:bg-[#EAB308] transition-all shadow-sm flex items-center gap-1.5"
                 >
                   <FileText size={15} />
                   <span>{lang === 'th' ? 'คู่มือนักศึกษา / ดาวน์โหลด' : 'Student Handbook'}</span>
@@ -402,7 +402,7 @@ export const CampusLifePage: React.FC = () => {
             </div>
 
             <Link to="/downloads" className="shrink-0 w-full sm:w-auto">
-              <Button className="w-full sm:w-auto bg-[#8b0000] hover:bg-[#EAB308] text-slate-950 font-bold px-6 py-3 rounded-xl shadow-lg flex items-center justify-center gap-2 text-base">
+              <Button className="w-full sm:w-auto bg-[#8b0000] hover:bg-[#EAB308] text-white hover:text-slate-950 font-bold px-6 py-3 rounded-xl shadow-lg flex items-center justify-center gap-2 text-base">
                 <Download size={18} />
                 <span>{lang === 'th' ? 'ไปที่ศูนย์ดาวน์โหลดเอกสาร' : 'Go to Downloads'}</span>
               </Button>
@@ -426,7 +426,7 @@ export const CampusLifePage: React.FC = () => {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                   <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white">
-                    <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#8b0000] text-slate-950">
+                    <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#8b0000] text-white">
                       {selectedActivity.tag}
                     </span>
                     {selectedActivity.date && (
@@ -499,7 +499,7 @@ export const CampusLifePage: React.FC = () => {
                   )}
                   <Button
                     onClick={() => setSelectedActivity(null)}
-                    className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 font-bold rounded-xl px-5"
+                    className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 font-bold rounded-xl px-5"
                   >
                     {lang === 'th' ? 'ปิดหน้าต่าง' : 'Close'}
                   </Button>

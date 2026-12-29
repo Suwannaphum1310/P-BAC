@@ -44,8 +44,8 @@ export const getAdmissionFormHtml = (): string => {
         </div>
         <div style="border: 1px dashed #666; width: 105px; height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 8.5pt; color: #555; background: #fafafa; padding: 4px;">
           <span>ติดรูปถ่ายผู้สมัคร</span>
-          <span style="font-size: 7.5pt; color: #888; margin-top: 4px;">ขนาด 1 - 1.5 นิ้ว</span>
-          <span style="font-size: 7pt; color: #999;">(ถ่ายไม่เกิน 6 เดือน)</span>
+          <span style="font-size: 7.5pt; color: #555; margin-top: 4px;">ขนาด 1 - 1.5 นิ้ว</span>
+          <span style="font-size: 7pt; color: #555;">(ถ่ายไม่เกิน 6 เดือน)</span>
         </div>
       </div>
 

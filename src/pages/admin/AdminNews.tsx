@@ -676,7 +676,7 @@ const AdminNews = () => {
                                             ลำดับ #{idx + 1}
                                         </span>
                                         {isPinned && (
-                                            <span className="flex items-center gap-1 text-[10px] bg-amber-500 text-white font-extrabold px-1.5 py-0.5 rounded shadow-sm">
+                                            <span className="flex items-center gap-1 text-[10px] bg-amber-500 text-slate-950 font-extrabold px-1.5 py-0.5 rounded shadow-sm">
                                                 <Pin size={10} className="fill-current rotate-45" /> ปักหมุด
                                             </span>
                                         )}
@@ -871,7 +871,7 @@ const AdminNews = () => {
                                 <div className="flex items-center gap-1.5 text-[11px] flex-wrap">
                                     <span className="text-muted-foreground font-medium">พรีวิวแท็ก:</span>
                                     {isPinned && (
-                                        <span className="bg-amber-500 text-white font-bold px-1.5 py-0.5 rounded text-[10px] flex items-center gap-0.5 shadow-xs">
+                                        <span className="bg-amber-500 text-slate-950 font-bold px-1.5 py-0.5 rounded text-[10px] flex items-center gap-0.5 shadow-xs">
                                             <Pin size={9} className="fill-current rotate-45" /> ปักหมุด
                                         </span>
                                     )}
@@ -1426,7 +1426,7 @@ const AdminNews = () => {
                             type="button"
                             onClick={executeSave}
                             disabled={saving}
-                            className="bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+                            className="bg-amber-700 hover:bg-amber-800 text-white font-semibold"
                         >
                             {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                             แน่ใจ, บันทึกเลย

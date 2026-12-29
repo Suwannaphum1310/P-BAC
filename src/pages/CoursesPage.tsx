@@ -1,18 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import Header from '@/components/Header';
+import PortalPageBar from '@/components/PortalPageBar';
 import Footer from '@/components/Footer';
-import BackToTop from '@/components/BackToTop';
-import MessengerButton from '@/components/MessengerButton';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useSEO } from '@/hooks/useSEO';
 import { 
   GraduationCap, BookOpen, Wrench, Cpu, Laptop, HeartPulse, 
   CheckCircle2, ArrowRight, Download, Sparkles, 
-  Briefcase, Award, ChevronRight, Loader2
+  Briefcase, Award, ChevronRight, ChevronDown, Loader2
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { listPrograms, type ProgramRecord } from '@/services/programService';
+import automotive from '@/assets/programs/automotive.jpg';
+import electronics from '@/assets/programs/electronics.jpg';
+import digitalBusiness from '@/assets/programs/digital-business.jpg';
+import hospitalService from '@/assets/programs/hospital-service.jpg';
+
+const programImages: Record<string, string> = {
+  automotive, electronics, 'digital-business': digitalBusiness, 'hospital-service': hospitalService,
+};
 
 interface CourseDetail {
   id: string;
@@ -69,7 +75,7 @@ const COURSES_DATA: CourseDetail[] = [
       'Mechanical & Tuning System Specialist',
       'Automotive Repair Workshop & Car Care Business Owner'
     ],
-    badgeColor: 'bg-[#8b0000] text-slate-950 dark:bg-[#EAB308]',
+    badgeColor: 'bg-[#8b0000] text-white dark:text-slate-950 dark:bg-[#EAB308]',
     accentBg: 'from-[#F29F24]/10 to-[#8b0000]/5'
   },
   {
@@ -147,7 +153,7 @@ const COURSES_DATA: CourseDetail[] = [
       'E-Commerce & Digital Storefront Administrator',
       'E-Business Entrepreneur & Freelance Digital Creator'
     ],
-    badgeColor: 'bg-emerald-700 text-white dark:bg-emerald-600',
+    badgeColor: 'bg-emerald-700 text-white',
     accentBg: 'from-emerald-600/10 to-teal-600/5'
   },
   {
@@ -202,7 +208,7 @@ const PROGRAM_ICON_MAP: Record<string, CourseDetail['icon']> = {
 
 const PROGRAM_THEME_MAP: Record<string, Pick<CourseDetail, 'badgeColor' | 'accentBg'>> = {
   gold: {
-    badgeColor: 'bg-[#8b0000] text-slate-950 dark:bg-[#EAB308]',
+    badgeColor: 'bg-[#8b0000] text-white dark:text-slate-950 dark:bg-[#EAB308]',
     accentBg: 'from-[#F29F24]/10 to-[#8b0000]/5',
   },
   blue: {
@@ -210,7 +216,7 @@ const PROGRAM_THEME_MAP: Record<string, Pick<CourseDetail, 'badgeColor' | 'accen
     accentBg: 'from-blue-600/10 to-indigo-600/5',
   },
   emerald: {
-    badgeColor: 'bg-emerald-700 text-white dark:bg-emerald-600',
+    badgeColor: 'bg-emerald-700 text-white',
     accentBg: 'from-emerald-600/10 to-teal-600/5',
   },
   purple: {
@@ -244,6 +250,10 @@ export const CoursesPage: React.FC = () => {
   const { lang } = useLanguage();
   const location = useLocation();
   const [selectedLevel, setSelectedLevel] = useState<'all' | 'ปวช.' | 'ปวส.'>('all');
+  const [showLevels, setShowLevels] = useState(false);
+  const [expandedCourseIds, setExpandedCourseIds] = useState<Record<string, boolean>>({});
+  const toggleCourseDetails = (id: string) =>
+    setExpandedCourseIds((prev) => ({ ...prev, [id]: !prev[id] }));
   const [selectedCourseId] = useState<string>('all');
   const [courses, setCourses] = useState<CourseDetail[]>([]);
   const [coursesLoading, setCoursesLoading] = useState(true);
@@ -269,8 +279,11 @@ export const CoursesPage: React.FC = () => {
   // When arriving from a course card on the home page (e.g. /courses#automotive),
   // scroll the matching program into view below the fixed header.
   useEffect(() => {
-    if (!location.hash) return;
+    if (!location.hash || coursesLoading) return;
     const id = decodeURIComponent(location.hash.slice(1));
+    if (window.matchMedia('(max-width: 767px)').matches && courses.some(course => course.id === id)) {
+      setExpandedCourseIds((prev) => ({ ...prev, [id]: true }));
+    }
     const timer = window.setTimeout(() => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -281,7 +294,7 @@ export const CoursesPage: React.FC = () => {
       });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [location.hash]);
+  }, [location.hash, coursesLoading, courses]);
 
   useSEO({
     title: lang === 'th' ? 'หลักสูตรที่เปิดสอน (ปวช./ปวส.) | วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)' : 'Programs of Study (Vocational Cert. & Diploma) | P-BAC',
@@ -298,11 +311,11 @@ export const CoursesPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-300">
-      <Header />
+      <PortalPageBar withChat />
 
-      <main className="flex-grow pt-0 pb-16 relative z-10">
+      <main className="flex-grow min-w-0 max-md:[overflow-wrap:anywhere] pt-0 pb-16 relative z-10">
         {/* HERO SECTION */}
-        <div className="relative overflow-hidden -mt-[72px] lg:-mt-[132px] bg-gradient-to-b from-[#F29F24]/10 via-transparent to-transparent dark:from-[#F29F24]/10 border-b border-slate-200 dark:border-slate-800">
+        <div className="hidden md:block relative overflow-hidden -mt-[72px] lg:-mt-[132px] bg-gradient-to-b from-[#F29F24]/10 via-transparent to-transparent dark:from-[#F29F24]/10 border-b border-slate-200 dark:border-slate-800">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-[96px] sm:pt-[104px] lg:pt-[172px] pb-12 md:pb-16 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F29F24]/10 dark:bg-[#F29F24]/10 text-[#8b0000] dark:text-[#FFD166] text-xs sm:text-sm font-bold mb-4 border border-[#8b0000]/30">
               <Sparkles size={16} />
@@ -321,7 +334,7 @@ export const CoursesPage: React.FC = () => {
             {/* Quick action buttons */}
             <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-8">
               <Link to="/register">
-                <Button className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-[#F29F24]/10 flex items-center gap-2 text-sm sm:text-base">
+                <Button className="bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-red-900/25 flex items-center gap-2 text-sm sm:text-base">
                   <GraduationCap size={18} />
                   <span>{lang === 'th' ? 'สมัครเรียนออนไลน์รอบโควตา 2569' : 'Apply Online 2026'}</span>
                 </Button>
@@ -337,18 +350,37 @@ export const CoursesPage: React.FC = () => {
         </div>
 
         {/* DEGREE LEVEL OVERVIEW PILLS */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 rounded-3xl bg-gradient-to-b from-[#F29F24]/[0.06] via-[#F29F24]/[0.03] to-transparent">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 pt-3 pb-6 md:py-8 rounded-3xl bg-gradient-to-b from-[#F29F24]/[0.06] via-[#F29F24]/[0.03] to-transparent">
+          <div className="md:hidden">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#8b0000] dark:text-[#FFD166]">
+              <GraduationCap size={19} /> {lang === 'th' ? 'ปวช. และ ปวส.' : 'Certificate & Diploma'}
+            </div>
+            <h1 className="mt-1 text-2xl font-extrabold leading-snug">{lang === 'th' ? 'หลักสูตรที่เปิดสอน' : 'Study programs'}</h1>
+            <div className="mt-4 grid grid-cols-2 gap-2 text-sm font-bold">
+              <Link to="/register" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#8b0000] px-2 py-2 text-center text-white">
+                {lang === 'th' ? 'สมัครเรียน' : 'Apply online'} <ArrowRight size={16} />
+              </Link>
+              <Link to="/downloads" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-2 py-2 text-center dark:border-white/15 dark:bg-slate-900">
+                <Download size={16} /> {lang === 'th' ? 'เล่มหลักสูตร' : 'Guide'}
+              </Link>
+            </div>
+            <button type="button" onClick={() => setShowLevels(!showLevels)} aria-expanded={showLevels} aria-controls="course-levels"
+              className="my-2 flex min-h-11 w-full items-center justify-between gap-2 text-left text-sm font-bold text-slate-700 dark:text-slate-200">
+              {lang === 'th' ? 'เปรียบเทียบ ปวช. กับ ปวส.' : 'Compare study levels'}
+              <ChevronDown size={18} className={showLevels ? 'rotate-180' : ''} />
+            </button>
+          </div>
+          <div id="course-levels" className={`${showLevels ? 'grid' : 'hidden'} md:grid md:grid-cols-2 gap-3 md:gap-6 mb-5 md:mb-12`}>
             {/* Level 1: ปวช. */}
-            <div className="bg-white/75 dark:bg-slate-900/70 backdrop-blur-[8px]  border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden text-left">
+            <div className="bg-white/75 dark:bg-slate-900/70 backdrop-blur-[8px]  border border-slate-200 dark:border-slate-800 rounded-2xl p-4 pl-5 md:p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden text-left">
               <div className="w-2 h-full absolute left-0 top-0 bg-[#8b0000]" />
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-wrap items-center gap-1 justify-between mb-3">
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#F29F24]/10 dark:bg-[#F29F24]/10 text-[#8b0000] dark:text-[#FFD166]">
                   {lang === 'th' ? 'ระดับประกาศนียบัตรวิชาชีพ' : 'Vocational Certificate'}
                 </span>
-                <span className="text-xs font-mono font-bold text-slate-400">หลักสูตร 3 ปี</span>
+                <span className="text-xs font-mono font-bold text-slate-600 dark:text-slate-300">หลักสูตร 3 ปี</span>
               </div>
-              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white mb-2">
+              <h3 className="text-base md:text-xl font-extrabold text-slate-900 dark:text-white mb-2">
                 {lang === 'th' ? 'ระดับ ปวช. (รับผู้จบ ม.3 หรือเทียบเท่า)' : 'Vocational Certificate (After Grade 9)'}
               </h3>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
@@ -356,7 +388,7 @@ export const CoursesPage: React.FC = () => {
                   ? 'ปูพื้นฐานวิชาชีพภาคทฤษฎีและปฏิบัติอย่างเข้มข้น มีช็อปฝึกงานจริง เน้นฝึกทักษะเฉพาะทางควบคู่ระเบียบวินัย พร้อมก้าวสู่การทำงานหรือศึกษาต่อ ปวส. และระดับปริญญาตรี'
                   : 'Rigorous foundational vocational training with hands-on workshop practice, building industry readiness or pathway to higher diploma and bachelor degrees.'}
               </p>
-              <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
                 <span className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md">
                   <CheckCircle2 size={13} className="text-green-600" /> กู้ กยศ. ตามระเบียบ
                 </span>
@@ -370,15 +402,15 @@ export const CoursesPage: React.FC = () => {
             </div>
 
             {/* Level 2: ปวส. */}
-            <div className="bg-white/75 dark:bg-slate-900/70 backdrop-blur-[8px]  border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden text-left">
+            <div className="bg-white/75 dark:bg-slate-900/70 backdrop-blur-[8px]  border border-slate-200 dark:border-slate-800 rounded-2xl p-4 pl-5 md:p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden text-left">
               <div className="w-2 h-full absolute left-0 top-0 bg-[#8b0000]" />
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/50 text-[#EAB308] dark:text-amber-400">
+              <div className="flex flex-wrap items-center gap-1 justify-between mb-3">
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-400">
                   {lang === 'th' ? 'ระดับประกาศนียบัตรวิชาชีพชั้นสูง' : 'High Vocational Diploma'}
                 </span>
-                <span className="text-xs font-mono font-bold text-slate-400">หลักสูตร 2 ปี</span>
+                <span className="text-xs font-mono font-bold text-slate-600 dark:text-slate-300">หลักสูตร 2 ปี</span>
               </div>
-              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white mb-2">
+              <h3 className="text-base md:text-xl font-extrabold text-slate-900 dark:text-white mb-2">
                 {lang === 'th' ? 'ระดับ ปวส. (รับผู้จบ ปวช. / ม.6 หรือเทียบเท่า)' : 'High Diploma (After Voc. Cert. or Grade 12)'}
               </h3>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
@@ -386,7 +418,7 @@ export const CoursesPage: React.FC = () => {
                   ? 'ยกระดับทักษะช่างเทคนิคและผู้จัดการระดับปฏิบัติการ มีโครงการทวิภาคีร่วมกับองค์กรธุรกิจชั้นนำ ฝึกงานมีเบี้ยเลี้ยง จบแล้วสามารถเทียบโอนเข้าศึกษาต่อปริญญาตรีได้ต่อเนื่อง'
                   : 'Advanced technical competencies and supervisory management with paid dual vocational education apprenticeships, with direct transfer options to Bachelor programs.'}
               </p>
-              <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
                 <span className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md">
                   <CheckCircle2 size={13} className="text-green-600" /> มีรายได้ระหว่างเรียน
                 </span>
@@ -401,62 +433,68 @@ export const CoursesPage: React.FC = () => {
           </div>
 
           {/* FILTER CONTROLS */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5 mb-8">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 md:gap-4 md:border-b border-slate-200 dark:border-slate-800 md:pb-5 mb-3 md:mb-8">
+            <div className="hidden md:flex items-center gap-2">
               <BookOpen size={20} className="text-[#8b0000] dark:text-[#FFD166]" />
               <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
                 {lang === 'th' ? 'สาขาวิชาที่เปิดรับสมัคร' : 'Available Departments'}
               </h2>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 w-full gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-white/5 md:flex md:w-auto md:flex-wrap md:gap-2 md:bg-transparent md:p-0 md:dark:bg-transparent">
               <button
                 type="button"
+                aria-pressed={selectedLevel === 'all'}
                 onClick={() => setSelectedLevel('all')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                className={`min-h-11 px-1 md:min-h-0 md:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
                   selectedLevel === 'all'
-                    ? 'bg-[#8b0000] text-slate-950 shadow-sm'
-                    : 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-md text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-[#8b0000]'
+                    ? 'bg-[#8b0000] md:bg-red-600 text-white shadow-sm'
+                    : 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-md text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-red-500'
                 }`}
               >
-                {lang === 'th' ? 'ทุกระดับชั้น' : 'All Levels'}
+                <span className="md:hidden">{lang === 'th' ? 'ทั้งหมด' : 'All'}</span>
+                <span className="hidden md:inline">{lang === 'th' ? 'ทุกระดับชั้น' : 'All Levels'}</span>
               </button>
               <button
                 type="button"
+                aria-pressed={selectedLevel === 'ปวช.'}
                 onClick={() => setSelectedLevel('ปวช.')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                className={`min-h-11 px-1 md:min-h-0 md:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
                   selectedLevel === 'ปวช.'
-                    ? 'bg-[#8b0000] text-slate-950 shadow-sm'
-                    : 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-md text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-[#8b0000]'
+                    ? 'bg-[#8b0000] md:bg-red-600 text-white shadow-sm'
+                    : 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-md text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-red-500'
                 }`}
               >
-                {lang === 'th' ? 'ระดับ ปวช.' : 'Vocational (ปวช.)'}
+                <span className="md:hidden">{lang === 'th' ? 'ปวช.' : 'Certificate'}</span>
+                <span className="hidden md:inline">{lang === 'th' ? 'ระดับ ปวช.' : 'Vocational (ปวช.)'}</span>
               </button>
               <button
                 type="button"
+                aria-pressed={selectedLevel === 'ปวส.'}
                 onClick={() => setSelectedLevel('ปวส.')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                className={`min-h-11 px-1 md:min-h-0 md:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all ${
                   selectedLevel === 'ปวส.'
-                    ? 'bg-[#8b0000] text-slate-950 shadow-sm'
-                    : 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-md text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-[#8b0000]'
+                    ? 'bg-[#8b0000] md:bg-red-600 text-white shadow-sm'
+                    : 'bg-white/80 dark:bg-slate-900/75 backdrop-blur-md text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-red-500'
                 }`}
               >
-                {lang === 'th' ? 'ระดับ ปวส.' : 'Diploma (ปวส.)'}
+                <span className="md:hidden">{lang === 'th' ? 'ปวส.' : 'Diploma'}</span>
+                <span className="hidden md:inline">{lang === 'th' ? 'ระดับ ปวส.' : 'Diploma (ปวส.)'}</span>
               </button>
             </div>
           </div>
 
           {/* COURSE CARDS LIST */}
-          <div className="space-y-8">
+          <div className="space-y-3 md:space-y-8">
             {coursesLoading ? (
-              <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/50 py-16 text-slate-500 dark:text-slate-400">
+              <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/50 py-16 text-slate-600 dark:text-slate-400">
                 <Loader2 className="h-8 w-8 animate-spin text-[#8b0000] dark:text-[#FFD166]" />
                 <p className="text-sm font-semibold">
                   {lang === 'th' ? 'กำลังโหลดหลักสูตร...' : 'Loading programs...'}
                 </p>
               </div>
             ) : filteredCourses.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/50 py-16 text-center text-slate-500 dark:text-slate-400">
+              <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/50 py-16 text-center text-slate-600 dark:text-slate-400">
                 <BookOpen className="mx-auto mb-3 h-10 w-10 opacity-40" />
                 <p className="text-sm font-semibold">
                   {lang === 'th' ? 'ยังไม่มีหลักสูตรที่เผยแพร่ในขณะนี้' : 'No published programs yet.'}
@@ -470,14 +508,32 @@ export const CoursesPage: React.FC = () => {
             ) : (
               filteredCourses.map((course) => {
                 const IconComp = course.icon;
+                const expanded = Boolean(expandedCourseIds[course.id]);
+                const image = programImages[course.id];
+                const title = lang === 'th' ? course.nameTh : course.nameEn;
                 return (
                 <div
                   key={course.id}
                   id={course.id}
-                  className="bg-white/75 dark:bg-slate-900/70 backdrop-blur-[8px]  rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden text-left"
+                  className="bg-white/75 dark:bg-slate-900/70 backdrop-blur-[8px]  rounded-2xl md:rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden text-left"
                 >
-                  {/* Top Bar Header */}
-                  <div className={`p-6 sm:p-8 bg-gradient-to-r ${course.accentBg} border-b border-slate-100 dark:border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-4`}>
+                  <h3 className="md:hidden">
+                    <button type="button" aria-expanded={expanded} aria-controls={`details-${course.id}`}
+                      onClick={() => toggleCourseDetails(course.id)}
+                      className="flex w-full items-center gap-3 p-3 text-left active:bg-slate-500/10">
+                      {image ? (
+                        <img src={image} alt="" loading="lazy" className="size-[clamp(4rem,20vw,6rem)] shrink-0 rounded-xl object-cover" />
+                      ) : (
+                        <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-[#8b0000] dark:text-amber-300"><IconComp size={28} /></span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="mb-1 block text-xs font-bold text-[#8b0000] dark:text-[#FFD166]">{course.levels.join('  /  ')}</span>
+                        <span className="block text-base font-bold leading-snug">{title}</span>
+                      </span>
+                      <ChevronDown size={19} className={`shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                    </button>
+                  </h3>
+                  <div className={`hidden md:flex md:p-8 bg-gradient-to-r ${course.accentBg} border-b border-slate-100 dark:border-slate-800/80 flex-col md:flex-row md:items-center justify-between gap-4`}>
                     <div className="flex items-start gap-4">
                       <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white dark:bg-slate-800 shadow-md flex items-center justify-center text-[#8b0000] dark:text-[#FFD166] shrink-0">
                         <IconComp size={32} />
@@ -500,7 +556,7 @@ export const CoursesPage: React.FC = () => {
                     </div>
 
                     <Link to="/register" className="shrink-0">
-                      <Button className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 font-bold rounded-xl px-5 py-2 text-sm shadow-md flex items-center gap-1.5 w-full sm:w-auto">
+                      <Button className="bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl px-5 py-2 text-sm shadow-md flex items-center gap-1.5 w-full sm:w-auto">
                         <span>{lang === 'th' ? 'สมัครสาขานี้' : 'Apply Now'}</span>
                         <ArrowRight size={15} />
                       </Button>
@@ -508,7 +564,13 @@ export const CoursesPage: React.FC = () => {
                   </div>
 
                   {/* Body Content */}
-                  <div className="p-6 sm:p-8 space-y-6">
+                  <div id={`details-${course.id}`} className={`${expanded ? 'block' : 'hidden'} md:block px-4 pb-4 md:p-8 space-y-4`}>
+                    <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-700 md:hidden">
+                      <p className="text-sm font-semibold text-[#8b0000] dark:text-[#FFD166]">{lang === 'th' ? course.taglineTh : course.taglineEn}</p>
+                      <Link to="/register" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#8b0000] text-sm font-bold text-white">
+                        {lang === 'th' ? 'สมัครสาขานี้' : 'Apply now'} <ArrowRight size={16} />
+                      </Link>
+                    </div>
                     <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
                       {lang === 'th' ? course.descTh : course.descEn}
                     </p>
@@ -517,7 +579,7 @@ export const CoursesPage: React.FC = () => {
                       {/* Highlight Skills */}
                       <div className="space-y-3">
                         <div className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-                          <Award size={18} className="text-[#8b0000]" />
+                          <Award size={18} className="text-[#8b0000] dark:text-[#FFD166]" />
                           <span>{lang === 'th' ? 'ทักษะเด่นที่คุณจะได้รับ' : 'Core Skills Acquired'}</span>
                         </div>
                         <ul className="space-y-2">
@@ -539,7 +601,7 @@ export const CoursesPage: React.FC = () => {
                         <ul className="space-y-2">
                           {(lang === 'th' ? course.careersTh : course.careersEn).map((career, idx) => (
                             <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                              <ChevronRight size={15} className="text-[#8b0000] shrink-0 mt-0.5" />
+                              <ChevronRight size={15} className="text-primary shrink-0 mt-0.5" />
                               <span>{career}</span>
                             </li>
                           ))}
@@ -554,27 +616,27 @@ export const CoursesPage: React.FC = () => {
           </div>
 
           {/* APPLICATION REQUIREMENTS BANNER */}
-          <div className="mt-14 bg-gradient-to-br from-slate-900 to-slate-950  text-slate-900 dark:text-white rounded-3xl p-6 sm:p-10 border border-slate-800 shadow-xl relative overflow-hidden text-left">
+          <div className="mt-6 md:mt-14 bg-gradient-to-br from-slate-900 to-slate-950 text-white rounded-3xl p-4 md:p-10 border border-slate-800 shadow-xl relative overflow-hidden text-left">
             <div className="max-w-3xl space-y-4 relative z-10">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#8b0000]">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
                 {lang === 'th' ? 'คุณสมบัติและการรับสมัคร' : 'Admissions Criteria'}
               </span>
-              <h3 className="text-2xl sm:text-3xl font-black leading-snug">
+              <h3 className="text-xl md:text-3xl font-black leading-snug text-white">
                 {lang === 'th' ? 'เปิดรับสมัครนักเรียนใหม่ ระดับ ปวช. และ ปวส.' : 'Open admission for Cert. and Diploma programs'}
               </h3>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
                 {lang === 'th'
                   ? 'รับสมัครทุกแผนกวิชา ทั้งรอบโควตาและรอบปกติ สามารถกู้ยืมเงินกองทุน กยศ. ค่าเล่าเรียนได้ตามระเบียบของกองทุน และมีหอพักให้บริการ'
                   : 'Admission is open for all programs in quota and regular rounds. Student loans (กยศ.) are available under the fund regulations, and dormitory accommodation is provided.'}
               </p>
-              <div className="pt-2 flex flex-wrap gap-4">
+              <div className="pt-2 flex flex-wrap gap-2 md:gap-4 max-md:[&_a]:w-full max-md:[&_button]:w-full max-md:[&_button]:min-h-11 max-md:[&_button]:h-auto max-md:[&_button]:whitespace-normal max-md:[&_button]:px-2">
                 <Link to="/register">
-                  <Button className="bg-[#8b0000] hover:bg-[#EAB308] text-slate-950 font-bold px-6 py-2.5 rounded-xl shadow-lg">
+                  <Button className="bg-[#8b0000] md:bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg">
                     {lang === 'th' ? 'กรอกใบสมัครเรียนออนไลน์' : 'Fill Online Application'}
                   </Button>
                 </Link>
                 <Link to="/downloads">
-                  <Button variant="outline" className="border-slate-300 dark:border-white/20 text-slate-900 dark:text-white hover:bg-white/10 font-bold px-5 py-2.5 rounded-xl">
+                  <Button variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20 font-bold px-5 py-2.5 rounded-xl">
                     {lang === 'th' ? 'ดาวน์โหลดเอกสารระเบียบการ' : 'Download Prospectus'}
                   </Button>
                 </Link>
@@ -585,8 +647,6 @@ export const CoursesPage: React.FC = () => {
       </main>
 
       <Footer />
-      <BackToTop />
-      <MessengerButton />
     </div>
   );
 };

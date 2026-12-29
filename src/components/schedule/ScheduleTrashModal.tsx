@@ -219,7 +219,7 @@ export function ScheduleTrashModal({ open, onOpenChange, onRestored }: ScheduleT
                       size="sm"
                       disabled={isRestoring}
                       onClick={() => handleRestore(item)}
-                      className="h-9 px-4 text-xs rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5 shadow-sm"
+                      className="h-9 px-4 text-xs rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold gap-1.5 shadow-sm"
                     >
                       <RotateCcw size={13} /> กู้คืนตารางนี้
                     </Button>

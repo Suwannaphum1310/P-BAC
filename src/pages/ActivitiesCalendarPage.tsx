@@ -314,7 +314,7 @@ const ActivitiesCalendarPage = () => {
       <main className="pt-4 sm:pt-6 pb-20 px-3 sm:px-4 md:px-6 max-w-[1512px] mx-auto">
         {/* Breadcrumb & Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
             <Link to="/" className="hover:text-[#8b0000] dark:text-[#FFD166] transition-colors">หน้าแรก</Link>
             <span>/</span>
             <Link to="/news" className="hover:text-[#8b0000] dark:text-[#FFD166] transition-colors">ข่าวสาร</Link>
@@ -517,7 +517,7 @@ const ActivitiesCalendarPage = () => {
                     className={`min-h-[90px] sm:min-h-[120px] md:min-h-[135px] p-1.5 sm:p-2 flex flex-col justify-between transition-colors relative group ${
                       cell.isCurrentMonth
                         ? 'bg-transparent hover:bg-slate-50/60 dark:hover:bg-slate-800/40'
-                        : 'bg-slate-50/40 dark:bg-slate-900/40 opacity-45'
+                        : 'bg-slate-100 dark:bg-slate-900/40'
                     } ${hasEvents ? 'cursor-pointer' : ''}`}
                   >
                     {/* Top Row: Date Number */}
@@ -528,7 +528,7 @@ const ActivitiesCalendarPage = () => {
                             ? 'w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-blue-600 text-white font-black shadow-sm ring-2 ring-blue-400/30'
                             : cell.isCurrentMonth
                             ? 'text-slate-700 dark:text-slate-200'
-                            : 'text-slate-400 dark:text-slate-600'
+                            : 'text-slate-550 dark:text-slate-400'
                         }`}
                       >
                         {cell.dateNumber}
@@ -559,7 +559,7 @@ const ActivitiesCalendarPage = () => {
                               style={{ backgroundColor: ev.color || meta.dot.replace('bg-', '') }}
                             />
                             {ev.time && (
-                              <span className="text-[9px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                              <span className="text-[9px] font-mono text-slate-600 dark:text-slate-400 shrink-0">
                                 {ev.time}
                               </span>
                             )}
@@ -580,7 +580,7 @@ const ActivitiesCalendarPage = () => {
             </div>
 
             {/* Bottom Footer Note (Matching Google Calendar Image) */}
-            <div className="p-4 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-200 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-4 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-200 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
               <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
                 <span className="font-bold text-slate-750 dark:text-slate-300">วิทยาลัยเทคโนโลยีภูเวียงบัณฑิต (P-BAC)</span>
                 <span>เขตเวลา: (GMT+07:00) Indochina Time - Bangkok</span>
@@ -611,7 +611,7 @@ const ActivitiesCalendarPage = () => {
               <div className="bg-white/80 dark:bg-slate-850/80 backdrop-blur-xl rounded-2xl border border-slate-200 dark:border-white/10 p-12 text-center">
                 <CalendarDays className="mx-auto text-slate-400 mb-3" size={44} />
                 <h3 className="text-base font-bold text-slate-800 dark:text-white">ไม่พบกิจกรรมที่ค้นหา</h3>
-                <p className="text-xs text-slate-500 mt-1">ลองเปลี่ยนคำค้นหา หรือเลือกหมวดหมู่อื่น</p>
+                <p className="text-xs text-muted-foreground mt-1">ลองเปลี่ยนคำค้นหา หรือเลือกหมวดหมู่อื่น</p>
               </div>
             ) : (
               filteredEvents.map((ev) => {
@@ -641,7 +641,7 @@ const ActivitiesCalendarPage = () => {
                           <span className={`px-2 py-0.5 rounded text-[11px] font-extrabold border ${meta.bg} ${meta.color}`}>
                             {lang === 'th' ? meta.labelTh : meta.labelEn}
                           </span>
-                          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                             {ev.semester} / ปีการศึกษา {ev.academic_year}
                           </span>
                         </div>
@@ -652,12 +652,12 @@ const ActivitiesCalendarPage = () => {
 
                         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
                           <div className="flex items-center gap-1.5">
-                            <Clock size={13} className="text-[#8b0000]" />
+                            <Clock size={13} className="text-primary" />
                             <span>{ev.date_display}</span>
                             {ev.time && <span className="font-bold text-[#8b0000] dark:text-[#FFD166]">({ev.time})</span>}
                           </div>
                           {ev.location && (
-                            <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                            <div className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
                               <MapPin size={13} className="text-[#F29F24]" />
                               <span>{ev.location}</span>
                             </div>
@@ -772,7 +772,7 @@ const ActivitiesCalendarPage = () => {
                     {/* Time & Location Box */}
                     <div className="bg-slate-50 dark:bg-slate-800/80 rounded-2xl p-4 border  border-slate-200 dark:border-slate-700 space-y-2.5">
                       <div className="flex items-center gap-2 text-sm text-foreground">
-                        <Clock size={16} className="text-[#8b0000] shrink-0" />
+                        <Clock size={16} className="text-primary shrink-0" />
                         <div>
                           <p className="font-bold">{selectedEvent.date_display}</p>
                           {selectedEvent.time && (
@@ -807,7 +807,7 @@ const ActivitiesCalendarPage = () => {
                       <Button
                         type="button"
                         onClick={() => window.open(getGoogleCalendarUrl(selectedEvent), '_blank')}
-                        className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 text-xs gap-1.5 font-bold shadow-sm"
+                        className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 text-xs gap-1.5 font-bold shadow-sm"
                       >
                         <ExternalLink size={13} />
                         <span>Google Cal</span>

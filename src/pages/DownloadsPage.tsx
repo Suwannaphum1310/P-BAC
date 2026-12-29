@@ -167,19 +167,19 @@ export const DownloadsPage: React.FC = () => {
             {/* SEARCH BAR */}
             <div className="max-w-2xl mx-auto mt-8 relative">
               <div className="relative flex items-center">
-                <Search className="absolute left-4 text-slate-400" size={18} />
+                <Search className="absolute left-4 text-muted-foreground" size={18} />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={lang === 'th' ? 'ค้นหาชื่อเอกสาร เช่น ใบสมัครเรียน, คู่มือนักศึกษา, ปฏิทิน, คำร้อง...' : 'Search documents by title...'}
-                  className="w-full pl-11 pr-4 py-3.5 bg-white/75 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-300 dark:border-slate-700 rounded-2xl shadow-sm text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F29F24]/40 transition-all "
+                  className="w-full pl-11 pr-4 py-3.5 bg-white/75 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-300 dark:border-slate-700 rounded-2xl shadow-sm text-sm text-slate-800 dark:text-slate-100 placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#F29F24]/40 transition-all "
                 />
                 {searchTerm && (
                   <button
                     type="button"
                     onClick={() => setSearchTerm('')}
-                    className="absolute right-3 text-xs text-slate-400 hover:text-slate-600 px-2 py-1 rounded-md"
+                    className="absolute right-3 text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded-md"
                   >
                     ล้าง
                   </button>
@@ -199,7 +199,7 @@ export const DownloadsPage: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${selectedCategory === cat.id
-                    ? 'bg-[#8b0000] text-slate-950 shadow-md'
+                    ? 'bg-[#8b0000] text-white shadow-md'
                     : 'bg-white/75 dark:bg-slate-900/75 backdrop-blur-md text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-[#8b0000]'
                   }`}
               >
@@ -211,11 +211,11 @@ export const DownloadsPage: React.FC = () => {
           {/* DOCUMENT CARDS GRID */}
           {filteredDocs.length === 0 ? (
             <div className="bg-white/75 dark:bg-slate-900/70 backdrop-blur-[8px]  border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center max-w-md mx-auto space-y-3">
-              <AlertCircle size={36} className="mx-auto text-slate-400" />
+              <AlertCircle size={36} className="mx-auto text-muted-foreground" />
               <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
                 {lang === 'th' ? 'ไม่พบเอกสารที่ค้นหา' : 'No documents found'}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 {lang === 'th' ? 'กรุณาลองเปลี่ยนคำค้นหา หรือเลือกหมวดหมู่อื่น' : 'Try adjusting your search query or category filters.'}
               </p>
             </div>
@@ -234,7 +234,7 @@ export const DownloadsPage: React.FC = () => {
                           {doc.format}
                         </span>
                       </div>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-muted-foreground">
                         {lang === 'th' ? `อัปเดต: ${doc.updatedDate}` : `Updated: ${doc.updatedDate}`}
                       </span>
                     </div>
@@ -252,7 +252,7 @@ export const DownloadsPage: React.FC = () => {
                     {/* Content preview highlights */}
                     {doc.contentTh && doc.contentTh.length > 0 && (
                       <div className="pt-2 pb-1 space-y-1">
-                        <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                           {lang === 'th' ? 'สารบัญสำคัญในฉบับ:' : 'Key Content Sections:'}
                         </div>
                         <div className="space-y-1">
@@ -289,7 +289,7 @@ export const DownloadsPage: React.FC = () => {
                           type="button"
                           onClick={() => handleDownloadFile(doc)}
                           title="ดาวน์โหลดไฟล์เอกสารที่อาจารย์อัปโหลดไว้"
-                          className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 h-8.5 cursor-pointer"
+                          className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 h-8.5 cursor-pointer"
                         >
                           <Download size={14} />
                           <span>{lang === 'th' ? `ดาวน์โหลด (${doc.size || 'ไฟล์'})` : `Download (${doc.size || 'File'})`}</span>
@@ -313,7 +313,7 @@ export const DownloadsPage: React.FC = () => {
                             type="button"
                             onClick={() => handlePrintPdf(doc)}
                             title="สั่งพิมพ์ลงกระดาษ A4 หรือบันทึกเป็นไฟล์ PDF"
-                            className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 h-8.5 cursor-pointer"
+                            className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 h-8.5 cursor-pointer"
                           >
                             <Printer size={14} />
                             <span>{lang === 'th' ? 'พิมพ์ / บันทึก PDF' : 'Print / PDF'}</span>
@@ -330,7 +330,7 @@ export const DownloadsPage: React.FC = () => {
           {/* ONLINE ADMISSION NOTICE CALLOUT */}
           <div className="mt-12 bg-white/75 dark:bg-slate-900/70 backdrop-blur-[8px]  border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-md text-left flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-2">
-              <span className="text-xs font-bold text-[#8b0000] uppercase tracking-wider flex items-center gap-1.5">
+              <span className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles size={14} />
                 <span>{lang === 'th' ? 'ช่องทางสมัครเรียนออนไลน์ สะดวก รวดเร็ว' : 'Admissions & Enrollment Notice'}</span>
               </span>
@@ -345,7 +345,7 @@ export const DownloadsPage: React.FC = () => {
             </div>
 
             <Link to="/register" className="shrink-0 w-full sm:w-auto">
-              <Button className="w-full sm:w-auto bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 font-bold px-6 py-2.5 rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer">
+              <Button className="w-full sm:w-auto bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 font-bold px-6 py-2.5 rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer">
                 <span>{lang === 'th' ? 'สมัครเรียนออนไลน์ทันที' : 'Online Admission Form'}</span>
                 <ArrowRight size={16} />
               </Button>
@@ -367,9 +367,9 @@ export const DownloadsPage: React.FC = () => {
                       {previewDoc.format}
                     </span>
                     <span>•</span>
-                    <span className="text-slate-500">{previewDoc.size}</span>
+                    <span className="text-muted-foreground">{previewDoc.size}</span>
                     <span>•</span>
-                    <span className="text-slate-500">{previewDoc.updatedDate}</span>
+                    <span className="text-muted-foreground">{previewDoc.updatedDate}</span>
                   </div>
 
                   {/* Header Fast Actions */}
@@ -379,7 +379,7 @@ export const DownloadsPage: React.FC = () => {
                         type="button"
                         size="sm"
                         onClick={() => handleDownloadFile(previewDoc)}
-                        className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 text-xs font-bold gap-1.5 h-8 cursor-pointer shadow-xs"
+                        className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 text-xs font-bold gap-1.5 h-8 cursor-pointer shadow-xs"
                       >
                         <Download size={13} />
                         <span>{lang === 'th' ? 'ดาวน์โหลดไฟล์' : 'Download File'}</span>
@@ -401,7 +401,7 @@ export const DownloadsPage: React.FC = () => {
                           type="button"
                           size="sm"
                           onClick={() => handlePrintPdf(previewDoc)}
-                          className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 text-xs font-bold gap-1.5 h-8 cursor-pointer"
+                          className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 text-xs font-bold gap-1.5 h-8 cursor-pointer"
                         >
                           <Printer size={13} />
                           <span>{lang === 'th' ? 'สั่งพิมพ์ / บันทึก PDF' : 'Print / PDF'}</span>
@@ -422,7 +422,7 @@ export const DownloadsPage: React.FC = () => {
                     onClick={() => setPreviewTab('document')}
                     className={`pb-2 px-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${previewTab === 'document'
                         ? 'border-[#8b0000] text-[#8b0000] dark:text-[#FFD166]'
-                        : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                        : 'border-transparent text-muted-foreground hover:text-slate-800 dark:hover:text-slate-200'
                       }`}
                   >
                     {lang === 'th' ? 'ตัวอย่างเอกสารทางการ (A4 Standard)' : 'Official A4 Document View'}
@@ -432,7 +432,7 @@ export const DownloadsPage: React.FC = () => {
                     onClick={() => setPreviewTab('toc')}
                     className={`pb-2 px-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer ${previewTab === 'toc'
                         ? 'border-[#8b0000] text-[#8b0000] dark:text-[#FFD166]'
-                        : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                        : 'border-transparent text-muted-foreground hover:text-slate-800 dark:hover:text-slate-200'
                       }`}
                   >
                     {lang === 'th' ? 'สารบัญและหัวข้อสำคัญ' : 'Table of Contents'}
@@ -473,13 +473,13 @@ export const DownloadsPage: React.FC = () => {
                           </div>
                           <div>
                             <h3 className="font-bold text-base text-slate-900 dark:text-white">{previewDoc.fileName || previewDoc.titleTh}</h3>
-                            <p className="text-xs text-slate-500 font-mono mt-1">{previewDoc.format} • {previewDoc.size}</p>
+                            <p className="text-xs text-muted-foreground font-mono mt-1">{previewDoc.format} • {previewDoc.size}</p>
                           </div>
                           <p className="text-xs text-slate-600 dark:text-slate-400">{previewDoc.descTh}</p>
                           <Button
                             type="button"
                             onClick={() => handleDownloadFile(previewDoc)}
-                            className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 font-bold text-xs px-6 py-2.5 rounded-xl shadow-md cursor-pointer"
+                            className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 font-bold text-xs px-6 py-2.5 rounded-xl shadow-md cursor-pointer"
                           >
                             <Download size={14} className="mr-1.5" />
                             <span>{lang === 'th' ? 'ดาวน์โหลดไฟล์เอกสารนี้' : 'Download Document File'}</span>
@@ -501,7 +501,7 @@ export const DownloadsPage: React.FC = () => {
                   /* TOC / Summary View */
                   <div className="space-y-4 text-left max-w-2xl mx-auto">
                     <div className="p-4 rounded-xl bg-white/75 dark:bg-slate-900/70 backdrop-blur-[8px]  border border-slate-200 dark:border-slate-800 space-y-2">
-                      <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                      <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                         {lang === 'th' ? 'คำอธิบายเอกสาร' : 'Document Overview'}
                       </div>
                       <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -511,7 +511,7 @@ export const DownloadsPage: React.FC = () => {
 
                     {previewDoc.contentTh && (
                       <div className="space-y-2.5">
-                        <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                        <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                           {lang === 'th' ? 'สารบัญหัวข้อเนื้อหาภายในเอกสาร' : 'Table of Contents & Key Sections'}
                         </div>
                         <div className="space-y-2">
@@ -533,7 +533,7 @@ export const DownloadsPage: React.FC = () => {
 
               {/* Modal Bottom Footer Bar */}
               <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-slate-500">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <button
                     type="button"
                     onClick={() => handleDownloadTxt(previewDoc)}
@@ -566,7 +566,7 @@ export const DownloadsPage: React.FC = () => {
                   <Button
                     type="button"
                     onClick={() => handlePrintPdf(previewDoc)}
-                    className="bg-[#8b0000] hover:bg-[#F29F24] text-slate-950 text-xs font-bold gap-1.5 shadow-xs cursor-pointer"
+                    className="bg-[#8b0000] hover:bg-[#F29F24] text-white hover:text-slate-950 text-xs font-bold gap-1.5 shadow-xs cursor-pointer"
                   >
                     <Printer size={14} />
                     <span>{lang === 'th' ? 'สั่งพิมพ์ / บันทึก PDF (A4)' : 'Print / Save as PDF'}</span>

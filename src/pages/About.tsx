@@ -948,7 +948,7 @@ const AboutPage = () => {
             </p>
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
             {lang === 'th'
               ? 'หมายเหตุ: เอกสารหน้า 6–7 กล่าวถึงประวัติความเป็นมาโดยไม่ปรากฏวันที่ออกใบอนุญาตจัดตั้ง จึงไม่ระบุวันที่ดังกล่าว'
               : 'Note: The history on pages 6–7 does not state the date the establishment licence was issued, so no such date is given.'}
@@ -1004,7 +1004,7 @@ const AboutPage = () => {
             ))}
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
             {lang === 'th'
               ? 'ข้อมูลสภาพสังคม สภาพเศรษฐกิจ และข้อมูลของผู้ปกครอง จากเอกสารข้อมูลพื้นฐาน หน้า 7 (หัวข้อ 2.2)'
               : 'Social, economic, and guardian information from the Basic Information Document, page 7 (section 2.2).'}
@@ -1054,7 +1054,7 @@ const AboutPage = () => {
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                       {lang === 'th' ? 'สีแดงเลือดหมู (Crimson)' : 'Crimson Red'}
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       {lang === 'th' ? 'ความเสียสละ ความเข้มแข็ง และความมุ่งมั่นในสายวิชาชีพ' : 'Symbolizes sacrifice, courage, and professional determination.'}
                     </p>
                   </div>
@@ -1066,7 +1066,7 @@ const AboutPage = () => {
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                       {lang === 'th' ? 'สีทอง (Gold)' : 'Golden Yellow'}
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       {lang === 'th' ? 'ความเจริญรุ่งเรือง ปัญญาอันล้ำค่า และความสำเร็จอันทรงเกียรติ' : 'Represents prosperity, valuable intellect, and dignified achievement.'}
                     </p>
                   </div>
@@ -1075,7 +1075,7 @@ const AboutPage = () => {
             </div>
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
             {lang === 'th'
               ? 'หมายเหตุ: รายละเอียดตราสัญลักษณ์และสีประจำวิทยาลัยเป็นข้อมูลเดิมของเว็บไซต์ ยังไม่พบข้อความยืนยันในเอกสารข้อมูลพื้นฐานหน้า 5–11 ที่ได้รับในครั้งนี้ จึงคงข้อความเดิมไว้และรอการยืนยันจากวิทยาลัย'
               : 'Note: The seal and official color descriptions are existing website content. No confirming text appears in the supplied Basic Information Document pages 5–11, so they are retained pending confirmation from the college.'}
@@ -1312,7 +1312,7 @@ const AboutPage = () => {
               </table>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
               {lang === 'th'
                 ? 'หมายเหตุ: เมื่อรวมตัวเลขในตาราง 3.4 ทั้ง 4 สาขาวิชาได้ 10 คน ขณะที่ตาราง 3.3 ระบุครู 11 คน โดยเอกสารไม่แสดงคำอธิบายส่วนต่างดังกล่าว และแผนภูมิหน้า 8 ปรากฏตำแหน่งหัวหน้าสาขาคอมพิวเตอร์และหัวหน้าสาขาวิชาการบัญชี แต่ไม่มีข้อมูลจำนวนครูหรือแผนรับนักเรียนของทั้งสองสาขาในตาราง 3.4–3.5 ที่ได้รับ'
                 : 'Note: The four programs in Table 3.4 total 10 teachers as printed, while Table 3.3 lists 11 teachers; the supplied pages give no explanation for the difference. The page 8 chart also lists heads of the Computer and Accounting departments, but no teacher counts or enrollment plans for those units appear in the supplied Tables 3.4–3.5.'}
@@ -1358,7 +1358,7 @@ const AboutPage = () => {
               </table>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-4">
               {lang === 'th'
                 ? 'ส่วนที่ยังไม่ครบถ้วน: เอกสารหน้า 11 ปรากฏหัวข้อ 3.6 “จำนวนผู้เรียนจำแนกตามหลักสูตร ประเภทวิชา/สาขาวิชา/สาขางาน และชั้นปี (ตามตารางสำรวจ ข้อมูล อน.2 ณ วันที่ 10 มิถุนายน 2568 ด้านล่าง)” แต่ตารางจำนวนผู้เรียนไม่ได้อยู่ในภาพถ่ายที่ได้รับ จึงยังไม่นำเสนอตัวเลขในส่วนนี้'
                 : 'Still incomplete: page 11 shows the heading 3.6 “Number of learners by curriculum, vocational category/program/field and year level (per survey form อน.2 as of 10 June B.E. 2568 below),” but the learner-count table is not included in the supplied photos, so no figures for this section are presented.'}
@@ -1453,7 +1453,7 @@ const AboutPage = () => {
                   <span>เวลาทำการ: จันทร์ - ศุกร์ 08:30 - 16:30 น. (เว้นวันหยุดราชการ)</span>
                 </div>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-3">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed border-l-2 border-amber-400/70 pl-3">
                 {lang === 'th'
                   ? 'หมายเหตุ: ที่อยู่ ช่องทางติดต่อ และเวลาทำการข้างต้นเป็นข้อมูลเดิมของเว็บไซต์ ยังอยู่ระหว่างการยืนยันจากวิทยาลัย และไม่ได้ใช้ข้อมูลติดต่อส่วนบุคคลจากเอกสารหน้า 9'
                   : 'Note: The address, contact channels, and office hours above are existing website information still pending confirmation from the college; personal contact details on page 9 are not used.'}

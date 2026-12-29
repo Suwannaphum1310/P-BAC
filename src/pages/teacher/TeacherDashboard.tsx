@@ -332,7 +332,7 @@ const TeacherDashboard = () => {
                       </span>
                     )}
                     {isNext && (
-                      <span className="text-xs bg-amber-500 text-white px-2 py-1 rounded-full">
+                      <span className="text-xs bg-amber-500 text-slate-950 px-2 py-1 rounded-full">
                         ถัดไป
                       </span>
                     )}

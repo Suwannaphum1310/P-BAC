@@ -1307,7 +1307,7 @@ const AdminApplications = () => {
                                             </button>
                                             <button
                                                 onClick={() => handleOpenApprovalDialog(selectedApp)}
-                                                className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium shadow-sm"
+                                                className="flex items-center gap-2 px-4 py-2 bg-emerald-700 text-white rounded-lg hover:bg-emerald-800 transition-colors font-medium shadow-sm"
                                             >
                                                 <Check size={18} />
                                                 อนุมัติ & กำหนดรหัสนักศึกษา
@@ -1319,7 +1319,7 @@ const AdminApplications = () => {
                                             <button
                                                 onClick={() => handleOpenApprovalDialog(selectedApp)}
                                                 disabled={approvalDialog.isSubmitting}
-                                                className="flex items-center gap-2 px-4 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 transition-colors disabled:opacity-50 font-medium"
+                                                className="flex items-center gap-2 px-4 py-2 bg-sky-700 text-white rounded-lg hover:bg-sky-800 transition-colors disabled:opacity-50 font-medium"
                                             >
                                                 <UserPlus size={18} />
                                                 กำหนดรหัส & สร้างบัญชีนักศึกษา
@@ -1448,7 +1448,7 @@ const AdminApplications = () => {
                                     type="button"
                                     onClick={handleConfirmApproval}
                                     disabled={approvalDialog.isSubmitting}
-                                    className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2"
+                                    className="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2"
                                 >
                                     {approvalDialog.isSubmitting ? 'กำลังบันทึก...' : 'ยืนยันอนุมัติและสร้างบัญชี'}
                                 </button>
@@ -1497,7 +1497,7 @@ const AdminApplications = () => {
                                         navigator.clipboard.writeText(textToCopy);
                                         toast.success('คัดลอกข้อมูลเข้าสู่ระบบไปยังคลิปบอร์ดแล้ว');
                                     }}
-                                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors"
+                                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-medium rounded-lg transition-colors"
                                 >
                                     <Copy size={16} />
                                     คัดลอกข้อมูลส่งให้นักศึกษา
