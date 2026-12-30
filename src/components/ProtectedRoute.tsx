@@ -23,13 +23,14 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     );
   }
 
+  const loginPath = requiredRole === 'student' ? '/student-login' : '/login';
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={loginPath} replace />;
   }
 
   // Suspended accounts are rejected by AuthContext; never allow protected pages to render.
   if (profile?.status === 'inactive') {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={loginPath} replace />;
   }
 
   // Temporary passwords must be changed before using any other portal page.

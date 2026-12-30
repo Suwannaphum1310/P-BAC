@@ -335,6 +335,16 @@ export const studentAuthService = {
       if (!saved) return null;
       const parsed = JSON.parse(saved) as StudentSession;
       if (parsed?.student) {
+        // Older sessions may lack both timestamps. Establish one stable cache
+        // identity before profile refresh updates the last activity timestamp.
+        if (parsed.token && parsed.startedAt == null && parsed.timestamp == null) {
+          parsed.timestamp = Date.now();
+          try {
+            localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(parsed));
+          } catch {
+            // Keep the readable session usable even when storage is full.
+          }
+        }
         parsed.student = this.mergeStudentProfile(parsed.student);
       }
       return parsed;
