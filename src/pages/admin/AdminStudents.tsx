@@ -1,3 +1,4 @@
+import { loadPages } from '@/services/loadAcademicPages';
 import { AcademicArchive, ArchiveImpact, changeArchive } from '@/components/admin/AcademicArchive';
 import { useStaff } from '@/components/StaffBoundary';
 import { hasDuty } from '@/utils/staffAccess';
@@ -204,7 +205,9 @@ const AdminStudents = () => {
           .from('applications')
           .select('id, first_name, last_name, education_level, birth_date, photo_url, status, created_at')
           .order('created_at', { ascending: false }),
-        allGrades ? supabase.from('grades').select('student_id, grade_letter, grade_point, credits') : null,
+        allGrades ? loadPages((start, end) => supabase.from('grades')
+          .select('id, student_id, grade_letter, grade_point, credits', { count: 'exact' })
+          .order('id').range(start, end)).catch(() => null) : null,
       ]);
 
       if (studentsRes.error) throw studentsRes.error;
@@ -217,7 +220,7 @@ const AdminStudents = () => {
 
       // A registrar without academic access must not derive GPA from a partial grade list.
       const gradesByStudent = new Map<string, { grade_letter: string | null; grade_point: number | null; credits: number | null }[]>();
-      (gradesRes?.data || []).forEach((row) => {
+      (gradesRes ?? []).forEach((row) => {
         const list = gradesByStudent.get(row.student_id) || [];
         list.push({ grade_letter: row.grade_letter, grade_point: row.grade_point, credits: row.credits });
         gradesByStudent.set(row.student_id, list);
@@ -227,7 +230,7 @@ const AdminStudents = () => {
       const enrichedStudents = (studentsRes.data || []).map(s => {
         let updatedStudent: Student = {
           ...s,
-          gpa: allGrades && !gradesRes?.error ? computeGpa(gradesByStudent.get(s.id) || []) ?? 0 : s.gpa,
+          gpa: allGrades && gradesRes !== null ? computeGpa(gradesByStudent.get(s.id) || []) ?? 0 : s.gpa,
         };
 
         if (!s.department_id && s.student_id) {
@@ -1283,7 +1286,7 @@ const AdminStudents = () => {
                             setSwitchingStudent(false);
                           }
                         }}
-                        className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-md shadow-emerald-600/20 py-2.5 text-sm"
+                        className="w-full gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-medium shadow-md shadow-emerald-600/20 py-2.5 text-sm"
                       >
                         {switchingStudent ? (
                           <Loader2 className="w-4 h-4 animate-spin" />

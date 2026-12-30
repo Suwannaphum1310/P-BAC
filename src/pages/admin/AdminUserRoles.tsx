@@ -1143,7 +1143,7 @@ const AdminUserRoles = () => {
                       createdResult.password
                     )
                   }
-                  className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="w-full gap-2 bg-emerald-700 hover:bg-emerald-800 text-white"
                 >
                   <Copy className="h-4 w-4" />
                   คัดลอกข้อมูลส่งให้อาจารย์

@@ -122,7 +122,7 @@ const StudentDocuments = () => {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="ค้นหาชื่อเอกสารหรือชื่อไฟล์..."
-                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-2xl bg-white/90 dark:bg-white/[0.06] border border-slate-300/80 dark:border-white/[0.1] text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-primary/40 "
+                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-2xl bg-white/90 dark:bg-white/[0.06] border border-slate-300/80 dark:border-white/[0.1] text-slate-800 dark:text-white placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 "
               />
             </div>
           </div>

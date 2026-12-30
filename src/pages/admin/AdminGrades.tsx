@@ -1,3 +1,4 @@
+import { loadPages } from '@/services/loadAcademicPages';
 import { normalizeScheduleEntry } from '@/services/scheduleService';
 import { useStaff } from '@/components/StaffBoundary';
 import { hasDuty } from '@/utils/staffAccess';
@@ -34,7 +35,7 @@ import {
   SUBJECT_CATEGORY_ORDER,
   type SubjectCategory,
 } from '@/utils/gradeUtils';
-import { openPab6Report, type Pab6SubjectRow } from '@/utils/pab6Report';
+import { openPab6Report, openPab6BatchReport, type Pab6CumulativeSummary, type Pab6ReportData, type Pab6SubjectRow } from '@/utils/pab6Report';
 
 interface Department {
   id: string;
@@ -164,6 +165,15 @@ const gradeBadgeClass = (letter: string): string => {
   return 'bg-muted text-muted-foreground border-border';
 };
 
+const loadGrades = (studentId?: string) => loadPages<GradeRecord>((start, end) => {
+  const query = supabase.from('grades').select(
+    'id,student_id,subject_id,semester,academic_year,grade_letter,grade_point,score,max_score,credits,conduct,analysis',
+    { count: 'exact' }
+  );
+  if (studentId) query.eq('student_id', studentId);
+  return query.order('id').range(start, end);
+});
+
 const AdminGrades = () => {
   const access = useStaff();
   const scoped = !hasDuty(access, 'academic');
@@ -174,9 +184,10 @@ const AdminGrades = () => {
   const [classes, setClasses] = useState<{department_id: string; subject_id: string | null; year: number}[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [gradeRows, setGradeRows] = useState<GradeRow[]>([]);
+  const [gradesByStudent, setGradesByStudent] = useState(new Map<string, GradeRow[]>());
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDepartment, setFilterDepartment] = useState('');
@@ -196,27 +207,29 @@ const AdminGrades = () => {
   const subjectById = useMemo(() => new Map(subjects.map((subject) => [subject.id, subject])), [subjects]);
 
   const fetchData = async () => {
+    setLoading(true);
+    setLoadFailed(false);
     try {
-      const [deptRes, studentRes, subjectRes, gradeRes, classRes] = await Promise.all([
+      const [deptRes, roster, subjectRows, grades, classRes] = await Promise.all([
         supabase.from('departments').select('id, name, code').order('name'),
-        (access.legacy
-          ? supabase.from('students').select('id, student_id, first_name, last_name, department_id, year, status, gpa')
-          : supabase.rpc('staff_class_roster'))
-          .order('student_id'),
-        supabase.from('subjects').select('*').order('code'),
-        supabase.from('grades').select('*'),
+        loadPages((start, end) => (access.legacy
+          ? supabase.from('students').select('id, student_id, first_name, last_name, department_id, year, status, gpa', { count: 'exact' })
+          : supabase.rpc('staff_class_roster', {}, { count: 'exact' }))
+          .order('student_id').order('id').range(start, end)),
+        loadPages((start, end) => supabase.from('subjects').select('*', { count: 'exact' })
+          .order('code').order('id').range(start, end)),
+        loadGrades(),
         (access.legacy ? supabase.from('schedule_entries').select('*') : supabase.rpc('staff_schedule')),
       ]);
 
-      if (studentRes.error) throw studentRes.error;
-      if (classRes.error || gradeRes.error || subjectRes.error) throw new Error('Unable to load teaching data');
+      if (deptRes.error || classRes.error) throw new Error('Unable to load teaching data');
       setClasses(classRes.data.map(normalizeScheduleEntry));
 
       const deptList = (deptRes.data || []) as Department[];
       setDepartments(deptList);
       const deptById = new Map(deptList.map((dept) => [dept.id, dept]));
 
-      const normalizedSubjects: Subject[] = ((subjectRes.data || []) as unknown as SubjectRow[]).map((subject) => ({
+      const normalizedSubjects: Subject[] = (subjectRows as SubjectRow[]).map((subject) => ({
         id: subject.id,
         code: subject.code,
         name: subject.name,
@@ -232,7 +245,7 @@ const AdminGrades = () => {
       setSubjects(normalizedSubjects);
       const subjectCreditMap = new Map(normalizedSubjects.map((subject) => [subject.id, subject.credits]));
 
-      const normalizedGrades: GradeRow[] = ((gradeRes.data || []) as unknown as GradeRecord[]).map((grade) => ({
+      const normalizedGrades: GradeRow[] = grades.map((grade) => ({
         id: grade.id,
         student_id: grade.student_id,
         subject_id: grade.subject_id,
@@ -249,16 +262,21 @@ const AdminGrades = () => {
         conduct: grade.conduct ?? null,
         analysis: grade.analysis ?? null,
       }));
-      setGradeRows(normalizedGrades);
+      const indexed = new Map<string, GradeRow[]>();
+      for (const grade of normalizedGrades) {
+        const rows = indexed.get(grade.student_id) ?? [];
+        rows.push(grade);
+        indexed.set(grade.student_id, rows);
+      }
+      setGradesByStudent(indexed);
 
-      const mappedStudents: Student[] = ((studentRes.data || []) as unknown as StudentRecord[]).map((student) => {
+      const mappedStudents: Student[] = (roster as unknown as StudentRecord[]).map((student) => {
         const dept = student.department_id ? deptById.get(student.department_id) : undefined;
         const level = resolveLevel(dept);
         const year = Number(student.year || 1);
         const gpa = scoped ? Number(student.gpa ?? 0) :
           computeGpa(
-            normalizedGrades
-              .filter((grade) => grade.student_id === student.id)
+            (indexed.get(student.id) ?? [])
               .map((grade) => ({
                 grade_letter: grade.grade_letter,
                 grade_point: grade.grade_point,
@@ -281,6 +299,9 @@ const AdminGrades = () => {
       });
       setStudents(mappedStudents);
     } catch (error) {
+      setLoadFailed(true);
+      setStudents([]);
+      setGradesByStudent(new Map());
       console.error('Error fetching grade data:', error);
       toast({
         title: 'เกิดข้อผิดพลาด',
@@ -318,15 +339,18 @@ const AdminGrades = () => {
     return matchesLevel && matchesSearch && matchesDepartment;
   });
 
+  const termGrades = useMemo(() => {
+    const selected = new Map<string, GradeRow[]>();
+    for (const [id, rows] of gradesByStudent) {
+      const matches = rows.filter(g => g.academic_year === selectedYear && g.semester === selectedSemester);
+      if (matches.length) selected.set(id, matches);
+    }
+    return selected;
+  }, [gradesByStudent, selectedYear, selectedSemester]);
+
   const handleGiveGrade = (student: Student) => {
     setSelectedStudent(student);
-
-    const existing = gradeRows.filter(
-      (grade) =>
-        grade.student_id === student.id &&
-        grade.semester === selectedSemester &&
-        grade.academic_year === selectedYear
-    );
+    const existing = termGrades.get(student.id) ?? [];
 
     let candidates = subjects.filter((subject) => subject.department_id === student.department_id);
     if (candidates.length === 0) candidates = [...subjects];
@@ -492,9 +516,7 @@ const AdminGrades = () => {
 
       // The new schema refreshes GPA in a trigger. Older databases need the full student history.
       if (access.legacy) {
-        const { data, error } = await supabase.from('grades')
-          .select('subject_id, grade_letter, grade_point, credits').eq('student_id', selectedStudent.id);
-        if (error) throw error;
+        const data = await loadGrades(selectedStudent.id);
         const gpa = computeGpa(data.map(row => ({
           ...row, credits: row.credits ?? subjectById.get(row.subject_id)?.credits ?? 3,
         }))) ?? 0;
@@ -524,70 +546,74 @@ const AdminGrades = () => {
     }
   };
 
-  const termGpaFor = (studentId: string): number | null => {
-    const rows = gradeRows
-      .filter(
-        (grade) =>
-          grade.student_id === studentId &&
-          grade.semester === selectedSemester &&
-          grade.academic_year === selectedYear
-      )
-      .map((grade) => ({
-        grade_letter: grade.grade_letter,
-        grade_point: grade.grade_point,
-        credits: grade.credits ?? subjectById.get(grade.subject_id)?.credits ?? 3,
-      }));
-    return computeGpa(rows);
-  };
+  const termGpaFor = (studentId: string) => computeGpa(termGrades.get(studentId) ?? []);
 
-  const handlePrintPab6 = (student: Student) => {
-    const termRows = gradeRows.filter(
-      (grade) =>
-        grade.student_id === student.id &&
-        grade.semester === selectedSemester &&
-        grade.academic_year === selectedYear
-    );
+  const buildPab6DataForStudent = (student: Student): Pab6ReportData | null => {
+    const termRows = termGrades.get(student.id) ?? [];
+    if (termRows.length === 0) return null;
 
-    if (termRows.length === 0) {
-      toast({
-        title: 'ยังไม่มีผลการเรียน',
-        description: 'กรุณาบันทึกคะแนนก่อนพิมพ์รายงาน ปพ.6',
-        variant: 'destructive',
-      });
-      return;
-    }
+    const toPab6SubjectRow = (grade: GradeRow): Pab6SubjectRow => {
+      const subject = subjectById.get(grade.subject_id);
+      const credits = Number(grade.credits ?? subject?.credits ?? 3);
+      const score = grade.score ?? null;
+      const maxScore = Number(grade.max_score ?? 100);
+      const derived = isActivityCategory(subject?.category)
+        ? { letter: grade.grade_letter || scoreToActivityResult(score, maxScore) || '-', point: null as number | null }
+        : {
+            letter: grade.grade_letter || scoreToGrade(score, maxScore)?.letter || '-',
+            point: grade.grade_point ?? scoreToGrade(score, maxScore)?.point ?? null,
+          };
+      return {
+        code: subject?.code || '-',
+        name: subject?.name || '-',
+        credits,
+        category: (subject?.category as SubjectCategory) || 'basic',
+        teacherName: subject?.teacher_name || null,
+        score,
+        maxScore,
+        gradeLetter: derived.letter,
+        gradePoint: derived.point,
+        conduct: grade.conduct,
+        analysis: grade.analysis,
+      };
+    };
 
-    const reportSubjects: Pab6SubjectRow[] = termRows
-      .map((grade) => {
-        const subject = subjectById.get(grade.subject_id);
-        const credits = Number(grade.credits ?? subject?.credits ?? 3);
-        const score = grade.score ?? null;
-        const maxScore = Number(grade.max_score ?? 100);
-        const derived = isActivityCategory(subject?.category)
-          ? { letter: grade.grade_letter || scoreToActivityResult(score, maxScore) || '-', point: null as number | null }
-          : {
-              letter: grade.grade_letter || scoreToGrade(score, maxScore)?.letter || '-',
-              point: grade.grade_point ?? scoreToGrade(score, maxScore)?.point ?? null,
-            };
-        return {
-          code: subject?.code || '-',
-          name: subject?.name || '-',
-          credits,
-          category: (subject?.category as SubjectCategory) || 'basic',
-          teacherName: subject?.teacher_name || null,
-          score,
-          maxScore,
-          gradeLetter: derived.letter,
-          gradePoint: derived.point,
-          conduct: grade.conduct,
-          analysis: grade.analysis,
-        };
-      })
+    const reportSubjects = termRows
+      .map(toPab6SubjectRow)
       .sort((a, b) => {
         const categoryDiff =
           SUBJECT_CATEGORY_ORDER.indexOf(a.category) - SUBJECT_CATEGORY_ORDER.indexOf(b.category);
         return categoryDiff !== 0 ? categoryDiff : a.code.localeCompare(b.code);
       });
+
+    // Cumulative credits & GPAX across all recorded terms up to the selected term
+    const allStudentRows = (gradesByStudent.get(student.id) ?? [])
+      .filter(g => g.academic_year < selectedYear ||
+        (g.academic_year === selectedYear && g.semester <= selectedSemester))
+      .map(toPab6SubjectRow);
+    const basicAll = allStudentRows.filter((row) => row.category === 'basic');
+    const addAll = allStudentRows.filter((row) => row.category === 'additional');
+    const sumReg = (rows: Pab6SubjectRow[]) => rows.reduce((sum, r) => sum + (Number(r.credits) || 0), 0);
+    const sumEarn = (rows: Pab6SubjectRow[]) =>
+      rows.reduce((sum, r) => sum + (isPassingGrade(r.gradeLetter, r.gradePoint) ? Number(r.credits) || 0 : 0), 0);
+    const basicRegistered = sumReg(basicAll);
+    const basicEarned = sumEarn(basicAll);
+    const additionalRegistered = sumReg(addAll);
+    const additionalEarned = sumEarn(addAll);
+    const gpax = computeGpa(
+      allStudentRows
+        .filter((row) => !isActivityCategory(row.category))
+        .map((row) => ({ grade_letter: row.gradeLetter, grade_point: row.gradePoint, credits: row.credits }))
+    );
+    const cumulative: Pab6CumulativeSummary = {
+      basicRegistered,
+      basicEarned,
+      additionalRegistered,
+      additionalEarned,
+      totalRegistered: basicRegistered + additionalRegistered,
+      totalEarned: basicEarned + additionalEarned,
+      gpax,
+    };
 
     const classPeers = students
       .filter((peer) => peer.department_id === student.department_id && peer.year === student.year)
@@ -610,7 +636,13 @@ const AdminGrades = () => {
       .sort((a, b) => a.student_id.localeCompare(b.student_id));
     const seatNo = Math.max(1, seatList.findIndex((peer) => peer.id === student.id) + 1);
 
-    openPab6Report({
+    const issueDate = new Date().toLocaleDateString('th-TH', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+
+    return {
       student: {
         studentId: student.student_id,
         firstName: student.first_name,
@@ -622,8 +654,60 @@ const AdminGrades = () => {
       semester: selectedSemester,
       academicYear: selectedYear,
       subjects: reportSubjects,
+      cumulative,
       classRank,
       levelRank,
+      issueDate,
+    };
+  };
+
+  const handlePrintPab6 = (student: Student) => {
+    const reportData = buildPab6DataForStudent(student);
+    if (!reportData) {
+      toast({
+        title: 'ยังไม่มีผลการเรียน',
+        description: 'กรุณาบันทึกคะแนนก่อนพิมพ์รายงาน ปพ.6',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    openPab6Report({
+      ...reportData,
+      onPopupBlocked: () =>
+        toast({
+          title: 'ไม่สามารถเปิดหน้าต่างพิมพ์ได้',
+          description: 'กรุณาอนุญาต Pop-up สำหรับรายงาน ปพ.6',
+          variant: 'destructive',
+        }),
+    });
+  };
+
+  const roomSelected = !!filterDepartment && selectedLevel !== 'all' && !searchQuery.trim();
+  const handlePrintBatchPab6 = () => {
+    if (scoped || !roomSelected || !filteredStudents.length) return;
+    const reports = filteredStudents
+      .map((student) => buildPab6DataForStudent(student))
+      .filter((report): report is Pab6ReportData => report !== null);
+
+    if (reports.length === 0) {
+      toast({
+        title: 'ยังไม่มีผลการเรียนในกลุ่มที่เลือก',
+        description: 'กรุณาบันทึกคะแนนก่อนพิมพ์รายงาน ปพ.6 รวม',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const room = selectedLevel + ' · ' + filteredStudents[0].department_name;
+    const skipped = filteredStudents.length - reports.length;
+    if (!window.confirm(
+      'พิมพ์ ปพ.6 ' + room + ' ภาคเรียน ' + selectedSemester + '/' + selectedYear +
+      '\nพิมพ์ ' + reports.length + ' จาก ' + filteredStudents.length + ' คน' +
+      (skipped ? '\nข้าม ' + skipped + ' คนที่ยังไม่มีผลการเรียนในภาคนี้' : '') + '\nยืนยันการพิมพ์หรือไม่?'
+    )) return;
+    openPab6BatchReport(reports, {
+      title: `ปพ.6 ${room} รวม ${reports.length} คน - ภาคเรียนที่ ${selectedSemester}/${selectedYear}`,
       onPopupBlocked: () =>
         toast({
           title: 'ไม่สามารถเปิดหน้าต่างพิมพ์ได้',
@@ -661,6 +745,17 @@ const AdminGrades = () => {
     { header: 'GPA', key: 'gpa' },
   ];
 
+  if (loadFailed && !loading) {
+    return (
+      <AdminLayout>
+        <div role="alert" className="p-6 text-center space-y-3">
+          <p>โหลดข้อมูลผลการเรียนไม่ครบ กรุณาลองใหม่ก่อนบันทึกหรือพิมพ์</p>
+          <Button onClick={fetchData}>โหลดใหม่</Button>
+        </div>
+      </AdminLayout>
+    );
+  }
+
   if (loading) {
     return (
       <AdminLayout>
@@ -687,6 +782,16 @@ const AdminGrades = () => {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={scoped || !roomSelected || filteredStudents.length === 0}
+            onClick={handlePrintBatchPab6}
+            className="gap-2"
+          >
+            <Printer size={18} />
+            พิมพ์ ปพ.6 ทั้งห้อง
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -827,6 +932,12 @@ const AdminGrades = () => {
         </select>
       </div>
 
+      {!scoped && !roomSelected && (
+        <p className="mb-3 text-sm text-muted-foreground">
+          พิมพ์ ปพ.6 ทั้งห้องได้เมื่อเลือกชั้นปีและสาขา แล้วล้างช่องค้นหา
+        </p>
+      )}
+
       {/* Table */}
       <div className="bg-white/85 dark:bg-slate-900/70 backdrop-blur-xl rounded-xl border border-slate-200/80 dark:border-white/10 shadow-sm overflow-hidden ">
         <div className="overflow-x-auto">
@@ -850,12 +961,7 @@ const AdminGrades = () => {
                 </tr>
               ) : (
                 filteredStudents.map((student) => {
-                  const hasTermGrades = gradeRows.some(
-                    (grade) =>
-                      grade.student_id === student.id &&
-                      grade.semester === selectedSemester &&
-                      grade.academic_year === selectedYear
-                  );
+                  const hasTermGrades = termGrades.has(student.id);
                   return (
                     <tr key={student.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors">
                       <td className="px-4 py-3.5 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{student.student_id}</td>

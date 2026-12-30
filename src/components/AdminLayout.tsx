@@ -215,7 +215,7 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
 
       {/* ═══════════ SIDEBAR — Glassmorphic Frosted Glass Theme ═══════════ */}
       <aside
-        className={`text-slate-800 dark:text-white flex flex-col fixed top-0 bottom-0 left-0 z-40 select-none
+        className={`bg-card border-r border-border text-slate-800 dark:text-white flex flex-col fixed top-0 bottom-0 left-0 z-40 select-none
           ${isMobile
             ? `w-[82vw] max-w-[320px] h-[100dvh] max-h-[100dvh] overflow-hidden transition-transform duration-300 ease-out ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`
             : `${sidebarOpen ? 'w-64' : 'w-[72px]'} transition-[width] duration-300 ease-out`
@@ -260,7 +260,7 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
                   <div
                     className={`px-3 mb-1.5 flex items-center gap-2 ${isFirstEntrance ? 'animate-in fade-in duration-300' : ''}`}
                   >
-                    <span className="text-[11px] sm:text-[10px] font-bold text-slate-400 dark:text-slate-400/80 tracking-wider uppercase whitespace-nowrap">
+                    <span className="text-[11px] sm:text-[10px] font-bold text-slate-600 dark:text-slate-300 tracking-wider uppercase whitespace-nowrap">
                       {group.label}
                     </span>
                     <span className="h-px flex-1 bg-slate-200/70 dark:bg-white/[0.06]" />
@@ -286,7 +286,7 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
                           className={`group relative flex items-center gap-3 px-3 py-2.5 sm:py-2 min-h-[44px] rounded-xl border transition-all duration-200 ease-out select-none
                             ${active
                               ? 'bg-primary/15 dark:bg-primary/25 backdrop-blur-md text-primary dark:text-white font-semibold border-primary/30 dark:border-primary/40 shadow-sm shadow-primary/15'
-                              : 'border-transparent text-slate-600 dark:text-white/60 hover:bg-white/60 dark:hover:bg-white/[0.07] hover:text-slate-900 dark:hover:text-white hover:translate-x-0.5'
+                              : 'border-transparent text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-white/[0.07] hover:text-slate-900 dark:hover:text-white hover:translate-x-0.5'
                             }`}
                         >
                           {/* Active indicator bar */}
@@ -300,7 +300,7 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
                           <div
                             className={`w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 ${active
                               ? 'bg-primary text-white shadow-sm shadow-primary/25 ring-1 ring-white/10 scale-105'
-                              : 'text-slate-400 dark:text-white/40 group-hover:text-primary dark:group-hover:text-white group-hover:scale-105'
+                              : 'text-slate-600 dark:text-slate-300 group-hover:text-primary dark:group-hover:text-white group-hover:scale-105'
                               }`}
                           >
                             <item.icon size={19} />
@@ -325,7 +325,7 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
         <div className="relative z-10 px-3 py-3 border-t border-slate-200/70 dark:border-white/10 space-y-1 shrink-0">
           <Link
             to="/"
-            className={`group flex items-center gap-3 px-3 py-2.5 sm:py-2 min-h-[44px] rounded-xl border border-transparent text-slate-500 dark:text-white/50 hover:bg-white/60 dark:hover:bg-white/[0.07] hover:text-slate-800 dark:hover:text-white/90 hover:translate-x-0.5 transition-all duration-200 ease-out w-full ${isFirstEntrance ? 'animate-in fade-in duration-300 delay-300 fill-mode-both' : ''}`}
+            className={`group flex items-center gap-3 px-3 py-2.5 sm:py-2 min-h-[44px] rounded-xl border border-transparent text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-white/[0.07] hover:text-slate-800 dark:hover:text-white/90 hover:translate-x-0.5 transition-all duration-200 ease-out w-full ${isFirstEntrance ? 'animate-in fade-in duration-300 delay-300 fill-mode-both' : ''}`}
           >
             <div className="flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg shrink-0 transition-transform duration-200 group-hover:scale-105">
               <IconMenuHome size={19} />
@@ -334,7 +334,7 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
           </Link>
           <button
             onClick={handleLogout}
-            className={`group flex items-center gap-3 px-3 py-2.5 sm:py-2 min-h-[44px] rounded-xl border border-transparent text-red-500/80 dark:text-red-400/70 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 hover:translate-x-0.5 transition-all duration-200 ease-out w-full text-left ${isFirstEntrance ? 'animate-in fade-in duration-300 delay-300 fill-mode-both' : ''}`}
+            className={`group flex items-center gap-3 px-3 py-2.5 sm:py-2 min-h-[44px] rounded-xl border border-transparent text-red-700 dark:text-red-300 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 hover:translate-x-0.5 transition-all duration-200 ease-out w-full text-left ${isFirstEntrance ? 'animate-in fade-in duration-300 delay-300 fill-mode-both' : ''}`}
           >
             <div className="flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg shrink-0 transition-transform duration-200 group-hover:scale-105">
               <IconMenuLogout size={19} />

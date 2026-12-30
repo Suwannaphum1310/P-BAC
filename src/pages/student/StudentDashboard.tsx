@@ -591,12 +591,12 @@ const StudentDashboard = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       {isCurrent && (
-                        <span className="text-xs bg-emerald-500 text-white px-2 py-1 rounded-full animate-pulse">
+                        <span className="text-xs bg-emerald-700 text-white px-2 py-1 rounded-full animate-pulse">
                           กำลังเรียน
                         </span>
                       )}
                       {isNext && (
-                        <span className="text-xs bg-amber-500 text-white px-2 py-1 rounded-full">
+                        <span className="text-xs bg-amber-500 text-slate-950 px-2 py-1 rounded-full">
                           ถัดไป
                         </span>
                       )}
