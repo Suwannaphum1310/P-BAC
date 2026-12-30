@@ -19,6 +19,7 @@ import {
 import { toast } from 'sonner';
 
 interface ScheduleEntryModalProps {
+  termKey?: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   entry?: Partial<ScheduleEntry> | null;
@@ -29,6 +30,7 @@ interface ScheduleEntryModalProps {
 }
 
 export function ScheduleEntryModal({
+  termKey,
   open,
   onOpenChange,
   entry,
@@ -156,11 +158,20 @@ export function ScheduleEntryModal({
       return;
     }
 
+    if (!formData.subject_id || !formData.teacher_id || (formData.room_name.trim() && !formData.room_id)) {
+      toast.error('เลือกวิชา อาจารย์ และห้องที่ระบุจากรายการแนะนำก่อนบันทึก');
+      return;
+    }
+    if (formData.period_start + formData.period_span > 10) {
+      toast.error('ช่วงเวลาเกินคาบ 9');
+      return;
+    }
     setSaving(true);
     try {
       const selectedDept = departments.find(d => d.id === formData.department_id);
       const validYear = clampYearForDepartment(formData.year, selectedDept);
       const payload = {
+        ...(termKey === undefined ? {} : { term_key: termKey }),
         department_id: formData.department_id,
         ...(await supportsScheduleYear()
           ? { day_of_week: parseScheduleDay(formData.day_of_week).day, year: validYear }
@@ -180,7 +191,7 @@ export function ScheduleEntryModal({
         const { error } = await supabase
           .from('schedule_entries')
           .update(payload)
-          .eq('id', formData.id);
+          .eq('id', formData.id).select('id').single();
 
         if (error) throw error;
         toast.success(`อัปเดตวิชา "${payload.subject_name}" เรียบร้อยแล้ว`);
@@ -198,7 +209,11 @@ export function ScheduleEntryModal({
       onOpenChange(false);
     } catch (err: any) {
       console.error('Error saving schedule entry:', err);
-      toast.error(err.message || 'ไม่สามารถบันทึกข้อมูลตารางเรียนได้');
+      const conflict = err.code === '23P01' || err.code === '23505';
+      const resource = err.message?.includes('slot_teacher') ? 'อาจารย์' :
+        err.message?.includes('slot_room') ? 'ห้อง' : 'ชั้นเรียน';
+      toast.error(conflict ? `${resource}มีคาบเรียนซ้อนกัน กรุณาเลือกช่วงเวลาอื่น`
+        : err.code === 'P0001' ? err.message : 'บันทึกไม่ได้ กรุณาโหลดตารางล่าสุด');
     } finally {
       setSaving(false);
     }
@@ -215,7 +230,7 @@ export function ScheduleEntryModal({
       const { error } = await supabase
         .from('schedule_entries')
         .delete()
-        .eq('id', formData.id);
+        .eq('id', formData.id).select('id').single();
 
       if (error) throw error;
       toast.success('ลบรายวิชาออกจากตารางเรียนเรียบร้อยแล้ว');
@@ -223,7 +238,7 @@ export function ScheduleEntryModal({
       onOpenChange(false);
     } catch (err: any) {
       console.error('Error deleting schedule entry:', err);
-      toast.error(err.message || 'ไม่สามารถลบข้อมูลได้');
+      toast.error(err.code === '23503' ? 'ลบไม่ได้ คาบนี้มีประวัติเช็กชื่อแล้ว' : 'ลบไม่ได้ กรุณาโหลดตารางล่าสุด');
     } finally {
       setDeleting(false);
     }

@@ -548,17 +548,19 @@ export async function moveScheduleToTrash(
     localStorage.setItem(STORAGE_KEY_TRASH, JSON.stringify(nextTrash));
     window.dispatchEvent(new CustomEvent(EVENT_TRASH_CHANGED, { detail: nextTrash }));
   } catch (e) {
-    console.error('Error writing to trash storage:', e);
+    throw new Error('พื้นที่สำรองตารางไม่เพียงพอ');
   }
 
   // Delete from Supabase schedule_entries
   try {
-    await supabase
-      .from('schedule_entries')
-      .delete()
-      .eq('department_id', dept.id);
+    const { error, count } = await supabase.from('schedule_entries').delete({ count: 'exact' })
+      .eq('department_id', dept.id).in('id', entries.map(e => e.id));
+    if (error) throw error;
+    if (!count) throw new Error('ไม่พบตารางในภาคเรียนนี้');
   } catch (err) {
-    console.error('Error deleting schedule entries from Supabase:', err);
+    localStorage.setItem(STORAGE_KEY_TRASH, JSON.stringify(trash));
+    window.dispatchEvent(new CustomEvent(EVENT_TRASH_CHANGED, { detail: trash }));
+    throw err;
   }
 
   return trashItem;

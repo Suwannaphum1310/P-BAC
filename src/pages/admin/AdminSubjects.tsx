@@ -1,6 +1,7 @@
+import { AcademicArchive, ArchiveImpact, changeArchive } from '@/components/admin/AcademicArchive';
 import { useState, useEffect } from 'react';
 import AdminLayout from '@/components/AdminLayout';
-import { BookOpen, Plus, Search, Edit, Trash2, Loader2, FileDown } from 'lucide-react';
+import { BookOpen, Plus, Search, Edit, Archive, Loader2, FileDown } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -167,15 +168,14 @@ const AdminSubjects = () => {
     if (!selectedSubject) return;
     setSaving(true);
     try {
-      const { error } = await supabase.from('subjects').delete().eq('id', selectedSubject.id);
-      if (error) throw error;
-      toast({ title: "ลบสำเร็จ", description: "ลบข้อมูลวิชาเรียบร้อยแล้ว" });
+      await changeArchive('subjects', selectedSubject.id);
+      toast({ title: "เก็บถาวรแล้ว", description: "เก็บถาวรข้อมูลวิชาเรียบร้อยแล้ว" });
       setIsDeleteDialogOpen(false);
       setSelectedSubject(null);
       fetchData();
     } catch (error) {
       console.error('Error deleting subject:', error);
-      toast({ title: "เกิดข้อผิดพลาด", description: "ไม่สามารถลบข้อมูลได้", variant: "destructive" });
+      toast({ title: "เกิดข้อผิดพลาด", description: "เก็บถาวรไม่ได้ กรุณาตรวจสอบสิทธิ์และตารางเรียน", variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -208,6 +208,7 @@ const AdminSubjects = () => {
 
   return (
     <AdminLayout>
+      <AcademicArchive kind="subjects" reload={fetchData} />
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
           <BookOpen className="text-primary" size={28} />
@@ -343,8 +344,8 @@ const AdminSubjects = () => {
                         <Button variant="ghost" size="sm" onClick={() => handleOpenModal(subject)} className="text-blue-600 hover:text-blue-700 hover:bg-blue-50">
                           <Edit size={16} />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(subject)} className="text-red-600 hover:text-red-700 hover:bg-red-50">
-                          <Trash2 size={16} />
+                        <Button variant="ghost" size="sm" title="เก็บถาวร" onClick={() => openDeleteDialog(subject)} className="text-red-600 hover:text-red-700 hover:bg-red-50">
+                          <Archive size={16} />
                         </Button>
                       </div>
                     </td>
@@ -458,14 +459,15 @@ const AdminSubjects = () => {
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>ยืนยันการลบ</DialogTitle>
+            <DialogTitle>ยืนยันการเก็บถาวร</DialogTitle>
           </DialogHeader>
-          <p className="text-muted-foreground">คุณต้องการลบวิชา "{selectedSubject?.name}" ใช่หรือไม่?</p>
+          <p className="text-muted-foreground">คุณต้องการเก็บถาวรวิชา "{selectedSubject?.name}" ใช่หรือไม่?</p>
+          {selectedSubject && <ArchiveImpact kind="subjects" id={selectedSubject.id} />}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>ยกเลิก</Button>
             <Button variant="destructive" onClick={handleDelete} disabled={saving}>
               {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              ลบ
+              เก็บถาวร
             </Button>
           </DialogFooter>
         </DialogContent>

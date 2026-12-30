@@ -6,7 +6,7 @@ import { studentAuthService } from './studentAuthService';
 type Tables = Database['public']['Tables'];
 type Results = {
   grades: (Tables['grades']['Row'] & {subjects: {id: string; code: string; name: string} | null})[];
-  attendance: Tables['attendance']['Row'][];
+  attendance: (Tables['attendance']['Row'] & { subject_name?: string | null })[];
 };
 
 export async function studentResults(studentId: string): Promise<Results> {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import {
   Calendar,
@@ -58,6 +58,28 @@ const AdminSchedule = () => {
 
   const [departments, setDepartments] = useState<Department[]>([]);
   const [selectedDeptId, setSelectedDeptId] = useState<string>('');
+  const [activeTerm, setActiveTerm] = useState<number>();
+  const [academicYear, setAcademicYear] = useState(new Date().getFullYear() + 543);
+  const [semester, setSemester] = useState(1);
+  useEffect(() => {
+    void supabase.rpc('active_schedule_term').then(({ data, error }) => {
+      if (!error && data !== null) {
+        setActiveTerm(data);
+        if (data) {
+          setAcademicYear(Math.floor(data / 10));
+          setSemester(data % 10);
+        }
+      }
+    });
+  }, []);
+  const termLabel = (term: number) => term ? `${term % 10}/${Math.floor(term / 10)}` : 'ตารางเดิม';
+  async function switchTerm(target: number) {
+    if (activeTerm === undefined || target === activeTerm ||
+      !window.confirm(`เปลี่ยนตารางที่ใช้ทั้งวิทยาลัยเป็น ${termLabel(target)} หรือไม่? ตารางเก่าจะยังคงอยู่ แต่การเข้าถึงชั้นเรียนของครูจะเปลี่ยนตามตารางใหม่`)) return;
+    const { error } = await supabase.rpc('switch_schedule_term', { expected: activeTerm, target });
+    if (error) toast.error('เปลี่ยนภาคเรียนไม่ได้ กรุณาโหลดใหม่');
+    else window.location.reload();
+  }
   const [selectedYear, setSelectedYear] = useState<number>(1);
   const [scheduleEntries, setScheduleEntries] = useState<ScheduleEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -149,7 +171,10 @@ const AdminSchedule = () => {
     }
   };
 
+  const scheduleRequest = useRef(0);
   const fetchSchedule = async (deptId: string) => {
+    const request = ++scheduleRequest.current;
+    setScheduleEntries([]);
     try {
       const { data, error } = await supabase
         .from('schedule_entries')
@@ -158,6 +183,7 @@ const AdminSchedule = () => {
         .order('period_start');
 
       if (error) throw error;
+      if (request !== scheduleRequest.current) return;
       setScheduleEntries(((data as ScheduleEntry[]) || []).map(normalizeScheduleEntry));
     } catch (error) {
       console.error('Error fetching schedule entries:', error);
@@ -242,6 +268,18 @@ const AdminSchedule = () => {
 
   return (
     <AdminLayout>
+      {activeTerm !== undefined && <section className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-sm">
+        <strong>ตารางที่ใช้ทั้งวิทยาลัย · {termLabel(activeTerm)}</strong>
+        <label>ปีการศึกษา พ.ศ. <input className="w-24 rounded-lg border bg-background p-2" type="number"
+          value={academicYear} min={2500} max={2999} onChange={e => setAcademicYear(Number(e.target.value))} /></label>
+        <label>ภาคเรียน <select className="rounded-lg border bg-background p-2" value={semester}
+          onChange={e => setSemester(Number(e.target.value))}>
+          <option value={1}>1</option><option value={2}>2</option><option value={3}>ฤดูร้อน</option>
+        </select></label>
+        <Button disabled={!Number.isInteger(academicYear) || academicYear < 2500 || academicYear > 2999 || activeTerm === academicYear * 10 + semester}
+          onClick={() => switchTerm(academicYear * 10 + semester)}>เปลี่ยนภาคเรียน</Button>
+        {activeTerm !== 0 && <Button variant="outline" onClick={() => switchTerm(0)}>ใช้ตารางเดิม</Button>}
+      </section>}
       {/* ═══════════ TOP HEADER & CONTROLS ═══════════ */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
@@ -678,6 +716,7 @@ const AdminSchedule = () => {
       {/* ═══════════ MODALS ═══════════ */}
       {/* Schedule Entry Add/Edit Modal */}
       <ScheduleEntryModal
+        termKey={activeTerm}
         open={entryModalOpen}
         onOpenChange={setEntryModalOpen}
         entry={activeEntry}

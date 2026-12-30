@@ -20,7 +20,7 @@ const StudentAttendance = () => {
   const results = useStudentResults(user?.id ?? '');
   const rows = results.data?.attendance ?? [];
   const ids = useMemo(() => [...new Set(rows.flatMap(row =>
-    row.schedule_entry_id ? [row.schedule_entry_id] : []))].sort(), [rows]);
+    !row.subject_name && row.schedule_entry_id ? [row.schedule_entry_id] : []))].sort(), [rows]);
   const schedule = useQuery({
     queryKey: ['attendance-subjects', user?.id, ids],
     enabled: ids.length > 0,
@@ -37,7 +37,7 @@ const StudentAttendance = () => {
     },
   });
   const attendance = rows.map(row => ({
-    ...row, subject_name: row.schedule_entry_id ? schedule.data?.get(row.schedule_entry_id) : null,
+    ...row, subject_name: row.subject_name ?? (row.schedule_entry_id ? schedule.data?.get(row.schedule_entry_id) : null),
   }));
   const stats = {
     present: rows.filter(a => a.status === 'present').length,

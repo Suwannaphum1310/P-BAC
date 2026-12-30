@@ -36,13 +36,13 @@ export function ScheduleClearConfirmModal({
     try {
       await moveScheduleToTrash(department, entries, selectedLevel);
       toast.success(
-        `ลบตารางเรียน ${department.name} เรียบร้อยแล้ว (สำรองเก็บไว้ในถังขยะหมวดหมู่ "${selectedLevel}" สามารถกู้คืนได้ตลอดเวลา)`
+        `ลบตารางเรียน ${department.name} เรียบร้อยแล้ว (สำรองเก็บไว้ในถังขยะหมวดหมู่ "${selectedLevel}" สำเนาอยู่ในเบราว์เซอร์นี้)`
       );
       onCleared();
       onOpenChange(false);
     } catch (err) {
       console.error(err);
-      toast.error('เกิดข้อผิดพลาดในการลบตาราง');
+      toast.error('ล้างตารางไม่ได้ โปรดตรวจสอบประวัติเช็กชื่อและพื้นที่สำรองในเบราว์เซอร์');
     } finally {
       setIsDeleting(false);
     }
@@ -74,7 +74,7 @@ export function ScheduleClearConfirmModal({
               <span>ข้อมูลจะไม่สูญหาย! ระบบจะสำรองเก็บในถังขยะอัตโนมัติ</span>
             </div>
             <p className="text-[11px] leading-relaxed opacity-90">
-              เมื่อกดลบ ข้อมูลตารางทั้งหมดจำนวน <strong>{entries.length} คาบเรียน</strong> จะถูกย้ายไปเก็บไว้ใน <strong>"ถังขยะตารางเรียน"</strong> เพื่อความปลอดภัย และคุณสามารถกดกู้คืนกลับมาเหมือนเดิมได้ตลอดเวลา
+              เมื่อกดลบ ข้อมูลตารางทั้งหมดจำนวน <strong>{entries.length} คาบเรียน</strong> จะถูกย้ายไปเก็บไว้ใน <strong>"ถังขยะตารางเรียน"</strong> ในเบราว์เซอร์นี้เท่านั้น คาบที่มีประวัติเช็กชื่อจะลบไม่ได้
             </p>
           </div>
 

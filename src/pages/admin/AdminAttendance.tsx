@@ -1,6 +1,6 @@
 import { useStaff } from '@/components/StaffBoundary';
-import { hasDuty } from '@/utils/staffAccess';
-import { useState, useEffect } from 'react';
+
+import { useState, useEffect, useRef } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import { ClipboardCheck, Search, Loader2, Check, X, Clock, AlertCircle, FileDown, CalendarIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,10 @@ import { usePdfExport } from '@/hooks/usePdfExport';
 import { useExcelExport } from '@/hooks/useExcelExport';
 import { cn } from '@/lib/utils';
 import { normalizeScheduleEntry } from '@/services/scheduleService';
+
+const bangkokDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' });
+const bangkokTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', timeStyle: 'medium', hourCycle: 'h23' });
+const checkTime = (day: string) => `${day}T${bangkokTime.format(new Date())}+07:00`;
 
 interface Student {
   id: string;
@@ -67,7 +71,7 @@ const AdminAttendance = () => {
   const { toast } = useToast();
   const { user } = useAuth();
   const access = useStaff();
-  const scoped = !hasDuty(access, 'academic');
+
   const { exportAttendanceToPdf } = usePdfExport();
   const { exportAttendanceToExcel } = useExcelExport();
   const [students, setStudents] = useState<Student[]>([]);
@@ -78,10 +82,11 @@ const AdminAttendance = () => {
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState<string>('all');
+  const [loaded, setLoaded] = useState('');
   const [selectedSchedule, setSelectedSchedule] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [selectedDate, setSelectedDate] = useState(() => bangkokDate.format(new Date()));
   const [viewMode, setViewMode] = useState<'daily' | 'sheet'>('daily');
-  const [sheetAttendance, setSheetAttendance] = useState<any[]>([]);
+  const [sheetAttendance, setSheetAttendance] = useState<AttendanceRecord[]>([]);
   const [absenceCount, setAbsenceCount] = useState<Map<string, number>>(new Map()); // Track monthly absences per student
 
   // Fetch initial data
@@ -89,68 +94,20 @@ const AdminAttendance = () => {
     fetchData();
   }, []);
 
+  const sequence = useRef(0);
+  const requestKey = selectedSchedule + ':' + selectedDate + ':' + viewMode;
+  const currentRequest = useRef(requestKey);
+  currentRequest.current = requestKey;
+  const ready = loaded === requestKey;
   // Fetch attendance when date or schedule changes
   useEffect(() => {
-    if (selectedSchedule) {
-      fetchAttendance();
-      fetchMonthlyAbsences(); // Fetch absence counts for alerts
-      if (viewMode === 'sheet') {
-        fetchSheetAttendance();
-      }
-    }
-  }, [selectedDate, selectedSchedule, viewMode]);
-
-  const fetchSheetAttendance = async () => {
-    if (!selectedSchedule || !selectedDate) return;
-
-    try {
-      const date = new Date(selectedDate);
-      const firstDay = format(new Date(date.getFullYear(), date.getMonth(), 1), 'yyyy-MM-dd') + 'T00:00:00';
-      const lastDay = format(new Date(date.getFullYear(), date.getMonth() + 1, 0), 'yyyy-MM-dd') + 'T23:59:59';
-
-      const { data, error } = await supabase
-        .from('attendance')
-        .select('*')
-        .eq('schedule_entry_id', selectedSchedule)
-        .gte('check_in_time', firstDay)
-        .lte('check_in_time', lastDay);
-
-      if (error) throw error;
-      setSheetAttendance(data || []);
-    } catch (error) {
-      console.error('Error fetching sheet attendance:', error);
-    }
-  };
-
-  // Fetch monthly absence counts for all students (for warning alerts)
-  const fetchMonthlyAbsences = async () => {
-    if (!selectedSchedule || !selectedDate) return;
-
-    try {
-      const date = new Date(selectedDate);
-      const firstDay = format(new Date(date.getFullYear(), date.getMonth(), 1), 'yyyy-MM-dd') + 'T00:00:00';
-      const lastDay = format(new Date(date.getFullYear(), date.getMonth() + 1, 0), 'yyyy-MM-dd') + 'T23:59:59';
-
-      const { data, error } = await supabase
-        .from('attendance')
-        .select('student_id, status')
-        .eq('schedule_entry_id', selectedSchedule)
-        .eq('status', 'absent')
-        .gte('check_in_time', firstDay)
-        .lte('check_in_time', lastDay);
-
-      if (error) throw error;
-
-      // Count absences per student
-      const counts = new Map<string, number>();
-      (data || []).forEach((record: any) => {
-        counts.set(record.student_id, (counts.get(record.student_id) || 0) + 1);
-      });
-      setAbsenceCount(counts);
-    } catch (error) {
-      console.error('Error fetching monthly absences:', error);
-    }
-  };
+    setLoaded('');
+    setAttendance(new Map());
+    setSheetAttendance([]);
+    setAbsenceCount(new Map());
+    if (!selectedSchedule) return;
+    void fetchAttendance();
+  }, [requestKey]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -183,34 +140,41 @@ const AdminAttendance = () => {
   };
 
   const fetchAttendance = async () => {
-    if (!selectedSchedule || !selectedDate) return;
-
-    try {
-      const startOfDay = `${selectedDate}T00:00:00`;
-      const endOfDay = `${selectedDate}T23:59:59`;
-
-      const { data, error } = await supabase
-        .from('attendance')
-        .select('*')
+    if (requestKey !== currentRequest.current || !selectedSchedule || !selectedDate) return;
+    const batch = ++sequence.current;
+    const month = selectedDate.slice(0, 7);
+    const next = new Date(month + '-01T00:00:00Z');
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    const records: AttendanceRecord[] = [];
+    const counts = new Map<string, number>();
+    const daily = new Map<string, AttendanceRecord>();
+    for (;;) {
+      const { data, error } = await supabase.from('attendance').select('*')
         .eq('schedule_entry_id', selectedSchedule)
-        .gte('check_in_time', startOfDay)
-        .lte('check_in_time', endOfDay);
-
-      if (error) throw error;
-
-      const attendanceMap = new Map<string, AttendanceRecord>();
-      (data || []).forEach((record: AttendanceRecord) => {
-        attendanceMap.set(record.student_id, record);
-      });
-      setAttendance(attendanceMap);
-    } catch (error) {
-      console.error('Error fetching attendance:', error);
+        .gte('check_in_time', month + '-01T00:00:00+07:00')
+        .lt('check_in_time', next.toISOString().slice(0, 10) + 'T00:00:00+07:00')
+        .order('id').range(records.length, records.length + 499);
+      if (sequence.current !== batch || requestKey !== currentRequest.current) return;
+      if (error) {
+        setLoaded('');
+        toast({ title: 'โหลดข้อมูลเช็กชื่อไม่ได้ กรุณาโหลดใหม่', variant: 'destructive' });
+        return;
+      }
+      records.push(...data);
+      if (data.length < 500) break;
     }
+    for (const row of records) {
+      if (row.status === 'absent') counts.set(row.student_id, (counts.get(row.student_id) ?? 0) + 1);
+      if (bangkokDate.format(new Date(row.check_in_time)) === selectedDate) daily.set(row.student_id, row);
+    }
+    setSheetAttendance(records);
+    setAbsenceCount(counts);
+    setAttendance(daily);
+    setLoaded(requestKey);
   };
 
-
   const handleMarkAttendance = async (studentId: string, status: 'present' | 'late' | 'absent' | 'excused' | null, targetDate?: string) => {
-    if (!selectedSchedule || !user) {
+    if (!ready || !selectedSchedule || !user || !filteredStudents.some(row => row.id === studentId)) {
       toast({
         title: "กรุณาเลือกวิชา",
         description: "เลือกคาบเรียนก่อนเช็คชื่อ",
@@ -221,9 +185,9 @@ const AdminAttendance = () => {
 
     setSaving(true);
     try {
-      // Use targetDate if provided, otherwise use selectedDate
+      // A class day is always interpreted in Bangkok time.
       const dateToUse = targetDate || selectedDate;
-      const checkInTime = `${dateToUse}T${new Date().toTimeString().slice(0, 8)}`;
+      const checkInTime = checkTime(dateToUse);
 
       // Find existing record for this student on this specific date
       let existingRecord = null;
@@ -232,7 +196,7 @@ const AdminAttendance = () => {
         // In sheet view, always search by both student ID AND date
         existingRecord = sheetAttendance.find(r =>
           r.student_id === studentId &&
-          r.check_in_time && r.check_in_time.substring(0, 10) === dateToUse
+          r.check_in_time && bangkokDate.format(new Date(r.check_in_time)) === dateToUse
         );
       } else {
         // In daily view, use the attendance map (date is already filtered)
@@ -244,12 +208,11 @@ const AdminAttendance = () => {
           const { error } = await supabase
             .from('attendance')
             .delete()
-            .eq('id', existingRecord.id);
+            .eq('id', existingRecord.id).eq('schedule_entry_id', selectedSchedule).select('id').single();
           if (error) throw error;
           toast({ title: "ยกเลิกการเช็คชื่อสำเร็จ", description: "ลบข้อมูลการมาเรียนเรียบร้อย" });
           // Refresh after delete
           await fetchAttendance();
-          await fetchSheetAttendance();
         } else {
           toast({ title: "ไม่มีข้อมูล", description: "ไม่พบข้อมูลการเช็คชื่อที่จะลบ", variant: "destructive" });
         }
@@ -258,13 +221,12 @@ const AdminAttendance = () => {
         const { error } = await supabase
           .from('attendance')
           .update({ status, check_in_time: checkInTime, recorded_by: user.id })
-          .eq('id', existingRecord.id);
+          .eq('id', existingRecord.id).eq('schedule_entry_id', selectedSchedule).select('id').single();
 
         if (error) throw error;
         toast({ title: "บันทึกสำเร็จ", description: `เช็คชื่อเรียบร้อย: ${getStatusLabel(status)}` });
         // Refresh after update
         await fetchAttendance();
-        await fetchSheetAttendance();
       } else {
         // Insert new record
         const { error } = await supabase
@@ -281,13 +243,12 @@ const AdminAttendance = () => {
         toast({ title: "บันทึกสำเร็จ", description: `เช็คชื่อเรียบร้อย: ${getStatusLabel(status)}` });
         // Refresh after insert
         await fetchAttendance();
-        await fetchSheetAttendance();
       }
     } catch (error: any) {
-      console.error('Error marking attendance:', error);
+      await fetchAttendance();
       toast({
         title: "เกิดข้อผิดพลาด",
-        description: `ไม่สามารถบันทึกการเช็คชื่อได้: ${error.message || 'ข้อผิดพลาดไม่ระบุ'}`,
+        description: error.code === '23505' ? 'มีรายการแล้ว โหลดข้อมูลล่าสุดให้แล้ว' : `ไม่สามารถบันทึกการเช็คชื่อได้: ${error.message || 'ข้อผิดพลาดไม่ระบุ'}`,
         variant: "destructive",
       });
     } finally {
@@ -296,62 +257,21 @@ const AdminAttendance = () => {
   };
 
   const handleMarkAllPresent = async () => {
-    if (!selectedSchedule || !user || filteredStudents.length === 0) return;
-
+    if (!ready || !currentClass || !user) return;
+    const pupils = filteredStudents.filter(student => !attendance.has(student.id)).map(student => student.id);
+    const dept = departments.find(d => d.id === currentClass.department_id);
+    if (!pupils.length || !window.confirm(
+      `${dept?.name ?? ''} ปี ${currentClass.year} · ${currentClass.subject_name} คาบ ${currentClass.period_start} วันที่ ${selectedDate}\n` +
+      `บันทึกมาเรียนเฉพาะ ${pupils.length} คนที่ยังไม่เช็ก โดยคงสถานะเดิมของคนอื่นไว้หรือไม่?`
+    )) return;
     setSaving(true);
     try {
-      // Use selectedDate with current time to avoid timezone issues
-      const checkInTime = `${selectedDate}T${new Date().toTimeString().slice(0, 8)}`;
-
-      // Separate existing records (update) from new records (insert)
-      const recordsToUpdate: any[] = [];
-      const recordsToInsert: any[] = [];
-
-      filteredStudents.forEach(student => {
-        const existing = attendance.get(student.id);
-        if (existing) {
-          recordsToUpdate.push({
-            id: existing.id,
-            student_id: student.id,
-            schedule_entry_id: selectedSchedule,
-            status: 'present',
-            check_in_time: checkInTime,
-            recorded_by: user.id
-          });
-        } else {
-          recordsToInsert.push({
-            student_id: student.id,
-            schedule_entry_id: selectedSchedule,
-            status: 'present',
-            check_in_time: checkInTime,
-            recorded_by: user.id
-          });
-        }
+      const { data, error } = await supabase.rpc('mark_unchecked_present', {
+        entry_id: selectedSchedule, pupils, at_time: checkTime(selectedDate),
       });
-
-      // Update existing records
-      if (recordsToUpdate.length > 0) {
-        const { error: updateError } = await supabase
-          .from('attendance')
-          .upsert(recordsToUpdate, { onConflict: 'id' });
-        if (updateError) throw updateError;
-      }
-
-      // Insert new records
-      if (recordsToInsert.length > 0) {
-        const { error: insertError } = await supabase
-          .from('attendance')
-          .insert(recordsToInsert);
-        if (insertError) throw insertError;
-      }
-
-      toast({
-        title: "เช็คชื่อสำเร็จ",
-        description: `เช็คชื่อนักศึกษา ${filteredStudents.length} คน เป็น: มาเรียน`,
-      });
-
+      if (error) throw error;
+      toast({ title: `บันทึกมาเรียนเพิ่ม ${data} คน` });
       await fetchAttendance();
-      await fetchSheetAttendance();
     } catch (error: any) {
       console.error('Error marking all present:', error);
       toast({
@@ -409,7 +329,7 @@ const AdminAttendance = () => {
 
   const currentClass = scheduleEntries.find(e => e.id === selectedSchedule);
   const filteredStudents = students.filter(student => {
-    if (scoped && currentClass && (currentClass.department_id !== student.department_id || currentClass.year !== student.year)) return false;
+    if (!ready || !currentClass || currentClass.department_id !== student.department_id || currentClass.year !== student.year) return false;
     const matchesSearch =
       student.student_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       student.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -453,11 +373,11 @@ const AdminAttendance = () => {
             <Button
               variant="default"
               onClick={handleMarkAllPresent}
-              disabled={saving || !selectedSchedule || filteredStudents.length === 0}
+              disabled={saving || !ready || stats.unchecked === 0}
               className="bg-green-600 hover:bg-green-700 gap-2"
             >
               <Check size={18} />
-              มาเรียนทั้งหมด
+              มาเรียนเฉพาะที่ยังไม่เช็ก ({stats.unchecked})
             </Button>
           )}
           <Button
@@ -572,7 +492,7 @@ const AdminAttendance = () => {
             <SelectContent>
               {scheduleEntries.map((entry) => (
                 <SelectItem key={entry.id} value={entry.id}>
-                  {entry.subject_name || 'ไม่ระบุวิชา'} - {getDayOfWeekThai(entry.day_of_week)} คาบ {entry.period_start}
+                  {departments.find(d => d.id === entry.department_id)?.code} ปี {entry.year} · {entry.subject_name || 'ไม่ระบุวิชา'} - {getDayOfWeekThai(entry.day_of_week)} คาบ {entry.period_start}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -805,7 +725,7 @@ const AdminAttendance = () => {
                         // Use string prefix matching to avoid timezone issues
                         const record = sheetAttendance.find(r =>
                           r.student_id === student.id &&
-                          r.check_in_time && r.check_in_time.substring(0, 10) === currentMatrixDate
+                          r.check_in_time && bangkokDate.format(new Date(r.check_in_time)) === currentMatrixDate
                         );
                         const status = record?.status;
 

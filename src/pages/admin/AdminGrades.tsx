@@ -485,6 +485,7 @@ const AdminGrades = () => {
           if (error) throw error;
         } else {
           const { error } = await supabase.from('grades').insert(payload);
+          if (error?.code === '23505') throw new Error('พบเกรดวิชานี้ในภาคเรียนเดียวกันแล้ว กรุณาโหลดใหม่ก่อนแก้ไข');
           if (error) throw error;
         }
       }

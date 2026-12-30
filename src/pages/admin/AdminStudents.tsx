@@ -1,8 +1,9 @@
+import { AcademicArchive, ArchiveImpact, changeArchive } from '@/components/admin/AcademicArchive';
 import { useStaff } from '@/components/StaffBoundary';
 import { hasDuty } from '@/utils/staffAccess';
 import { useState, useEffect } from 'react';
 import AdminLayout from '@/components/AdminLayout';
-import { Users, Plus, Search, Edit, Trash2, Loader2, FileDown, KeyRound, Copy, RefreshCw, Lock, UserCheck, TrendingUp, Award, LogIn } from 'lucide-react';
+import { Users, Plus, Search, Edit, Archive, Loader2, FileDown, KeyRound, Copy, RefreshCw, Lock, UserCheck, TrendingUp, Award, LogIn } from 'lucide-react';
 import { studentAuthService, generateEasyPassword } from '@/services/studentAuthService';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -224,11 +225,6 @@ const AdminStudents = () => {
 
       // Auto-assign missing department_id & resolve education_level/profile fields from matched application or address metadata
       const enrichedStudents = (studentsRes.data || []).map(s => {
-        const dbPatch: {
-          department_id?: string | null;
-          birth_date?: string | null;
-          avatar_url?: string | null;
-        } = {};
         let updatedStudent: Student = {
           ...s,
           gpa: allGrades && !gradesRes?.error ? computeGpa(gradesByStudent.get(s.id) || []) ?? 0 : s.gpa,
@@ -244,7 +240,6 @@ const AdminStudents = () => {
           else if (upper.startsWith('ACCT')) deptId = '08112e4b-653e-43d0-bf16-d124cd2bb672';
 
           if (deptId) {
-            dbPatch.department_id = deptId;
             updatedStudent.department_id = deptId;
           }
         }
@@ -279,17 +274,13 @@ const AdminStudents = () => {
 
         if (matchingApp) {
           if (!s.birth_date && matchingApp.birth_date) {
-            dbPatch.birth_date = matchingApp.birth_date;
             updatedStudent.birth_date = matchingApp.birth_date;
           }
 
           // ไม่คัดลอกรูปจากใบสมัครมาเป็น avatar สาธารณะ (รูปเป็นข้อมูลส่วนบุคคล)
         }
 
-        if (Object.keys(dbPatch).length > 0) {
-          supabase.from('students').update(dbPatch).eq('id', s.id).then();
-        }
-
+        // Refreshing the list after an archive or restore must not write inferred profile data.
         return updatedStudent;
       });
 
@@ -452,16 +443,10 @@ const AdminStudents = () => {
 
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('students')
-        .delete()
-        .eq('id', selectedStudent.id);
-
-      if (error) throw error;
-
+      await changeArchive('students', selectedStudent.id);
       toast({
-        title: "ลบสำเร็จ",
-        description: "ลบข้อมูลนักศึกษาเรียบร้อยแล้ว",
+        title: "เก็บถาวรแล้ว",
+        description: "เก็บถาวรข้อมูลนักศึกษาเรียบร้อยแล้ว",
       });
 
       setIsDeleteDialogOpen(false);
@@ -471,7 +456,7 @@ const AdminStudents = () => {
       console.error('Error deleting student:', error);
       toast({
         title: "เกิดข้อผิดพลาด",
-        description: "ไม่สามารถลบข้อมูลได้",
+        description: "เก็บถาวรไม่ได้ กรุณาตรวจสอบสิทธิ์และตารางเรียน",
         variant: "destructive",
       });
     } finally {
@@ -565,6 +550,7 @@ const AdminStudents = () => {
 
   return (
     <AdminLayout>
+      <AcademicArchive kind="students" reload={fetchData} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3.5">
@@ -845,9 +831,9 @@ const AdminStudents = () => {
                           size="sm"
                           onClick={() => openDeleteDialog(student)}
                           className="text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
-                          title="ลบข้อมูลนักศึกษา"
+                          title="เก็บถาวรข้อมูลนักศึกษา"
                         >
-                          <Trash2 size={15} />
+                          <Archive size={15} />
                         </Button>
                       </div>
                     </td>
@@ -1086,18 +1072,19 @@ const AdminStudents = () => {
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>ยืนยันการลบ</DialogTitle>
+            <DialogTitle>ยืนยันการเก็บถาวร</DialogTitle>
           </DialogHeader>
           <p className="text-muted-foreground">
-            คุณต้องการลบข้อมูลนักศึกษา "{selectedStudent?.first_name} {selectedStudent?.last_name}" ใช่หรือไม่?
+            คุณต้องการเก็บถาวรข้อมูลนักศึกษา "{selectedStudent?.first_name} {selectedStudent?.last_name}" ใช่หรือไม่?
           </p>
+          {selectedStudent && <ArchiveImpact kind="students" id={selectedStudent.id} />}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
               ยกเลิก
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={saving}>
               {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              ลบ
+              เก็บถาวร
             </Button>
           </DialogFooter>
         </DialogContent>

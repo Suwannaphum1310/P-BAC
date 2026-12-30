@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      academic_archive: {
+        Row: {kind: string; item: string; label: string; previous_status: string | null; archived_at: string}
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       attendance: {
         Row: {
           check_in_time: string
@@ -226,6 +232,7 @@ export type Database = {
       }
       schedule_entries: {
         Row: {
+          term_key?: number
           created_at: string
           day_of_week: string
           year: number
@@ -242,6 +249,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          term_key?: number
           created_at?: string
           day_of_week: string
           year?: number
@@ -258,6 +266,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          term_key?: number
           created_at?: string
           day_of_week?: string
           year?: number
@@ -1004,6 +1013,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      academic_impact: {Args: {k: string; target: string}; Returns: {grades: number; attendance: number; scheduled: boolean}}
+      archive_academic: {Args: {k: string; target: string; restore: boolean}; Returns: undefined}
+      active_schedule_term: {Args: Record<never, never>; Returns: number}
+      switch_schedule_term: {Args: {expected: number; target: number}; Returns: undefined}
+      mark_unchecked_present: {Args: {entry_id: string; pupils: string[]; at_time: string}; Returns: number}
       staff_portal_access: {
         Args: Record<never, never>
         Returns: {user_id: string; role: string; level: string; duties: string[]}
