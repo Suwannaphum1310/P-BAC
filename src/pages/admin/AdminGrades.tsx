@@ -1,3 +1,5 @@
+import type { Json } from '@/integrations/supabase/types';
+import AcademicHistory from '@/components/admin/AcademicHistory';
 import { loadPages } from '@/services/loadAcademicPages';
 import { normalizeScheduleEntry } from '@/services/scheduleService';
 import { useStaff } from '@/components/StaffBoundary';
@@ -69,6 +71,7 @@ interface Subject {
 }
 
 interface GradeRow {
+  revision: string;
   id: string;
   student_id: string;
   subject_id: string;
@@ -95,6 +98,7 @@ interface SubjectRow {
 }
 
 interface GradeRecord {
+  revision: string;
   id: string;
   student_id: string;
   subject_id: string;
@@ -129,6 +133,8 @@ interface GradeEntry {
   teacher_name: string | null;
   score: string;
   initialScore: string;
+  revision?: string;
+  changed?: boolean;
   max_score: string;
   conduct: string;
   analysis: string;
@@ -167,7 +173,7 @@ const gradeBadgeClass = (letter: string): string => {
 
 const loadGrades = (studentId?: string) => loadPages<GradeRecord>((start, end) => {
   const query = supabase.from('grades').select(
-    'id,student_id,subject_id,semester,academic_year,grade_letter,grade_point,score,max_score,credits,conduct,analysis',
+    'id,revision,student_id,subject_id,semester,academic_year,grade_letter,grade_point,score,max_score,credits,conduct,analysis',
     { count: 'exact' }
   );
   if (studentId) query.eq('student_id', studentId);
@@ -196,6 +202,7 @@ const AdminGrades = () => {
   const [gradeModalOpen, setGradeModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [gradeEntries, setGradeEntries] = useState<GradeEntry[]>([]);
+  const [conflict, setConflict] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedSemester, setSelectedSemester] = useState(1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear() + 543);
@@ -247,6 +254,7 @@ const AdminGrades = () => {
 
       const normalizedGrades: GradeRow[] = grades.map((grade) => ({
         id: grade.id,
+        revision: grade.revision,
         student_id: grade.student_id,
         subject_id: grade.subject_id,
         semester: grade.semester,
@@ -349,6 +357,7 @@ const AdminGrades = () => {
   }, [gradesByStudent, selectedYear, selectedSemester]);
 
   const handleGiveGrade = (student: Student) => {
+    setConflict(false);
     setSelectedStudent(student);
     const existing = termGrades.get(student.id) ?? [];
 
@@ -394,6 +403,7 @@ const AdminGrades = () => {
         conduct: grade?.conduct !== null && grade?.conduct !== undefined ? String(grade.conduct) : '',
         analysis: grade?.analysis !== null && grade?.analysis !== undefined ? String(grade.analysis) : '',
         existingId: grade?.id,
+        revision: grade?.revision,
       };
     });
 
@@ -401,9 +411,15 @@ const AdminGrades = () => {
     setGradeModalOpen(true);
   };
 
+  const closeGradeModal = () => {
+    if (saving) return;
+    setGradeModalOpen(false);
+    if (conflict) void fetchData();
+  };
+
   const updateEntry = (subjectId: string, patch: Partial<GradeEntry>) => {
     setGradeEntries((prev) =>
-      prev.map((entry) => (entry.subject_id === subjectId ? { ...entry, ...patch } : entry))
+      prev.map((entry) => (entry.subject_id === subjectId ? { ...entry, ...patch, changed: true } : entry))
     );
   };
 
@@ -439,7 +455,7 @@ const AdminGrades = () => {
   }, [gradeEntries]);
 
   const handleSaveGrades = async () => {
-    if (!selectedStudent) return;
+    if (!selectedStudent || saving || conflict) return;
 
     for (const entry of gradeEntries) {
       if (entry.score.trim() === '') continue;
@@ -473,14 +489,15 @@ const AdminGrades = () => {
 
     setSaving(true);
     try {
+      const changes: Json[] = [];
       for (const entry of gradeEntries) {
+        if (!entry.changed) continue;
         const hasScore = entry.score.trim() !== '';
 
         if (!hasScore) {
           // Only remove a grade the admin deliberately cleared.
           if (entry.existingId && entry.initialScore !== '') {
-            const { error } = await supabase.from('grades').delete().eq('id', entry.existingId);
-            if (error) throw error;
+            changes.push({ id: entry.existingId, revision: entry.revision, subject_id: entry.subject_id, remove: true });
           }
           continue;
         }
@@ -490,11 +507,10 @@ const AdminGrades = () => {
           ? { letter: scoreToActivityResult(entry.score, maxScore) || 'มผ', point: null }
           : scoreToGrade(entry.score, maxScore) || { letter: '0', point: 0 };
 
-        const payload = {
-          student_id: selectedStudent.id,
+        changes.push({
+          id: entry.existingId,
+          revision: entry.revision,
           subject_id: entry.subject_id,
-          semester: selectedSemester,
-          academic_year: selectedYear,
           score: Number(entry.score),
           max_score: maxScore,
           credits: Number(entry.credits) || 0,
@@ -502,28 +518,16 @@ const AdminGrades = () => {
           grade_point: result.point,
           conduct: entry.conduct === '' ? null : Number(entry.conduct),
           analysis: entry.analysis === '' ? null : Number(entry.analysis),
-        };
-
-        if (entry.existingId) {
-          const { error } = await supabase.from('grades').update(payload).eq('id', entry.existingId);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from('grades').insert(payload);
-          if (error?.code === '23505') throw new Error('พบเกรดวิชานี้ในภาคเรียนเดียวกันแล้ว กรุณาโหลดใหม่ก่อนแก้ไข');
-          if (error) throw error;
-        }
+        });
       }
-
-      // The new schema refreshes GPA in a trigger. Older databases need the full student history.
-      if (access.legacy) {
-        const data = await loadGrades(selectedStudent.id);
-        const gpa = computeGpa(data.map(row => ({
-          ...row, credits: row.credits ?? subjectById.get(row.subject_id)?.credits ?? 3,
-        }))) ?? 0;
-        const result = await supabase.from('students').update({ gpa: Number(gpa.toFixed(2)) })
-          .eq('id', selectedStudent.id);
-        if (result.error) throw result.error;
+      if (!changes.length) {
+        setGradeModalOpen(false);
+        return;
       }
+      const { error } = await supabase.rpc('save_grade_changes', {
+        p_student: selectedStudent.id, p_year: selectedYear, p_term: selectedSemester, p_changes: changes,
+      });
+      if (error) throw error;
       toast({
         title: 'บันทึกผลการเรียนสำเร็จ',
         description: `บันทึกคะแนนของ ${selectedStudent.first_name} ${selectedStudent.last_name} เรียบร้อยแล้ว`,
@@ -531,6 +535,10 @@ const AdminGrades = () => {
       setGradeModalOpen(false);
       await fetchData();
     } catch (error: unknown) {
+      if (['PT409', '23505'].includes((error as { code?: string })?.code ?? '')) {
+        setConflict(true);
+        return;
+      }
       console.error('Error saving grades:', error);
       const message = extractErrorMessage(error);
       const missingColumns = isMissingGradeSchemaError(message);
@@ -1003,7 +1011,7 @@ const AdminGrades = () => {
       </div>
 
       {/* Grade Modal */}
-      <Dialog open={gradeModalOpen} onOpenChange={setGradeModalOpen}>
+      <Dialog open={gradeModalOpen} onOpenChange={open => { if (!open) closeGradeModal(); }}>
         <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -1043,6 +1051,13 @@ const AdminGrades = () => {
               </span>
             </div>
 
+            {conflict && (
+              <div role="alert" className="mb-4 rounded-lg border border-amber-600 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+                <strong>ข้อมูลเกรดเปลี่ยนไป ยังไม่ได้บันทึกทั้งชุด</strong>
+                <p>ค่าที่กรอกยังอยู่ ตรวจประวัติแต่ละวิชาก่อนโหลดใหม่ การโหลดใหม่จะล้างค่าที่กรอก</p>
+                <Button type="button" className="mt-2" onClick={closeGradeModal}>ล้างร่างและโหลดข้อมูลล่าสุด</Button>
+              </div>
+            )}
             {/* Subjects Table */}
             {gradeEntries.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground ">
@@ -1076,6 +1091,9 @@ const AdminGrades = () => {
                                 {SUBJECT_CATEGORY_LABELS[entry.category]}
                                 {entry.teacher_name ? ` • ${entry.teacher_name}` : ''}
                               </span>
+                              {selectedStudent && <AcademicHistory kind="grades" student={selectedStudent.id}
+                                scope={entry.subject_id} label={selectedStudent.student_id + ' · ' + entry.name}
+                                year={selectedYear} term={selectedSemester} />}
                             </div>
                           </td>
                           <td className="px-3 py-2.5 text-sm text-center tabular-nums">
@@ -1152,14 +1170,14 @@ const AdminGrades = () => {
 
             <div className="flex flex-wrap gap-3 justify-end">
               <button
-                onClick={() => setGradeModalOpen(false)}
+                onClick={closeGradeModal}
                 className="px-4 py-2 border border-border rounded-lg hover:bg-muted transition-colors"
               >
                 ยกเลิก
               </button>
               <button
                 onClick={handleSaveGrades}
-                disabled={saving || gradeEntries.length === 0}
+                disabled={saving || conflict || gradeEntries.length === 0}
                 className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 font-medium text-sm inline-flex items-center gap-2"
               >
                 {saving ? (

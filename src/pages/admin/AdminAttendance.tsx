@@ -1,3 +1,4 @@
+import AcademicHistory from '@/components/admin/AcademicHistory';
 import { useStaff } from '@/components/StaffBoundary';
 
 import { useState, useEffect, useRef } from 'react';
@@ -60,6 +61,7 @@ interface ScheduleEntry {
 }
 
 interface AttendanceRecord {
+  revision: string;
   id: string;
   student_id: string;
   status: string;
@@ -203,31 +205,14 @@ const AdminAttendance = () => {
         existingRecord = attendance.get(studentId);
       }
 
-      if (status === null) {
-        if (existingRecord) {
-          const { error } = await supabase
-            .from('attendance')
-            .delete()
-            .eq('id', existingRecord.id).eq('schedule_entry_id', selectedSchedule).select('id').single();
-          if (error) throw error;
-          toast({ title: "ยกเลิกการเช็คชื่อสำเร็จ", description: "ลบข้อมูลการมาเรียนเรียบร้อย" });
-          // Refresh after delete
-          await fetchAttendance();
-        } else {
-          toast({ title: "ไม่มีข้อมูล", description: "ไม่พบข้อมูลการเช็คชื่อที่จะลบ", variant: "destructive" });
-        }
-      } else if (existingRecord) {
-        // Update existing record
-        const { error } = await supabase
-          .from('attendance')
-          .update({ status, check_in_time: checkInTime, recorded_by: user.id })
-          .eq('id', existingRecord.id).eq('schedule_entry_id', selectedSchedule).select('id').single();
-
+      if (existingRecord) {
+        const { error } = await supabase.rpc('edit_attendance', {
+          p_id: existingRecord.id, p_entry: selectedSchedule, p_revision: existingRecord.revision, p_status: status,
+        });
         if (error) throw error;
-        toast({ title: "บันทึกสำเร็จ", description: `เช็คชื่อเรียบร้อย: ${getStatusLabel(status)}` });
-        // Refresh after update
+        toast({ title: 'บันทึกสำเร็จ', description: status ? getStatusLabel(status) : 'ยกเลิกการเช็กชื่อแล้ว' });
         await fetchAttendance();
-      } else {
+      } else if (status !== null) {
         // Insert new record
         const { error } = await supabase
           .from('attendance')
@@ -247,8 +232,8 @@ const AdminAttendance = () => {
     } catch (error: any) {
       await fetchAttendance();
       toast({
-        title: "เกิดข้อผิดพลาด",
-        description: error.code === '23505' ? 'มีรายการแล้ว โหลดข้อมูลล่าสุดให้แล้ว' : `ไม่สามารถบันทึกการเช็คชื่อได้: ${error.message || 'ข้อผิดพลาดไม่ระบุ'}`,
+        title: ['PT409', '23505'].includes(error.code) ? 'ข้อมูลเช็กชื่อเปลี่ยนไป' : 'เกิดข้อผิดพลาด',
+        description: ['PT409', '23505'].includes(error.code) ? 'ไม่ได้บันทึกทับ กรุณาตรวจข้อมูลล่าสุดและประวัติก่อนลองอีกครั้ง' : `ไม่สามารถบันทึกการเช็คชื่อได้: ${error.message || 'ข้อผิดพลาดไม่ระบุ'}`,
         variant: "destructive",
       });
     } finally {
@@ -616,7 +601,10 @@ const AdminAttendance = () => {
                         </td>
                         <td className="px-4 py-4 text-sm">{getDepartmentName(student.department_id)}</td>
                         <td className="px-4 py-4 text-sm whitespace-nowrap">ปี {student.year}</td>
-                        <td className="px-4 py-3">{getStatusBadge(record?.status || '')}</td>
+                        <td className="px-4 py-3">{getStatusBadge(record?.status || '')}
+                          <div><AcademicHistory kind="attendance" scope={selectedSchedule} student={student.id}
+                            month={selectedDate.slice(0, 7)} label={student.student_id + ' · ' + (currentClass?.subject_name ?? '')} /></div>
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-center gap-1">
                             <Button
@@ -709,6 +697,8 @@ const AdminAttendance = () => {
                       <td className="px-4 py-3 font-medium sticky left-0 bg-background z-10 shadow-[1px_0_0_0_rgba(0,0,0,0.1)] whitespace-nowrap">
                         <div className="text-sm font-semibold">{student.first_name} {student.last_name}</div>
                         <div className="text-xs text-muted-foreground">{student.student_id}</div>
+                        <AcademicHistory kind="attendance" scope={selectedSchedule} student={student.id}
+                          month={selectedDate.slice(0, 7)} label={student.student_id + ' · ' + (currentClass?.subject_name ?? '')} />
                       </td>
                       {[...Array(new Date(new Date(selectedDate).getFullYear(), new Date(selectedDate).getMonth() + 1, 0).getDate())].map((_, i) => {
                         const day = i + 1;

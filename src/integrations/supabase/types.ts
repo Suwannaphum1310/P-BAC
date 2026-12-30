@@ -22,6 +22,7 @@ export type Database = {
       }
       attendance: {
         Row: {
+          revision: string
           check_in_time: string
           created_at: string
           id: string
@@ -549,6 +550,7 @@ export type Database = {
       }
       grades: {
         Row: {
+          revision: string
           academic_year: number
           analysis: number | null
           conduct: number | null
@@ -1013,6 +1015,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      edit_attendance: {Args: {p_id: string; p_entry: string; p_revision: string; p_status: string | null}; Returns: undefined}
+      save_grade_changes: {Args: {p_student: string; p_year: number; p_term: number; p_changes: Json}; Returns: undefined}
+      academic_history: {
+        Args: {p_kind: string; p_student: string; p_scope: string; p_year?: number; p_term?: number; p_month?: string; p_before?: number}
+        Returns: {event_id: number; changed_at: string; editor: string; operation: string; class_day: string | null; previous_value: Json; next_value: Json}[]
+      }
       academic_impact: {Args: {k: string; target: string}; Returns: {grades: number; attendance: number; scheduled: boolean}}
       archive_academic: {Args: {k: string; target: string; restore: boolean}; Returns: undefined}
       active_schedule_term: {Args: Record<never, never>; Returns: number}
