@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { publicWebsite } from '@/utils/basePath';
 import { useSEO } from '@/hooks/useSEO';
 import { useLanguage } from '@/hooks/useLanguage';
 import LegalDraftLayout, {
@@ -14,6 +15,7 @@ const linkClass = 'font-semibold text-[#8b0000] dark:text-[#FFD166] underline de
 
 const TermsOfUsePage: React.FC = () => {
   const { lang } = useLanguage();
+  const website = publicWebsite();
 
   useSEO({
     title: lang === 'th' ? 'ข้อกำหนดการใช้งาน ฉบับร่าง | P-BAC' : 'Terms of Use Draft | P-BAC',
@@ -32,12 +34,12 @@ const TermsOfUsePage: React.FC = () => {
       label: lang === 'th' ? 'เว็บไซต์' : 'Website',
       value: (
         <a
-          href="https://suwannaphum1310.github.io/P-BAC/"
+          href={website}
           target="_blank"
           rel="noopener noreferrer"
           className={linkClass}
         >
-          https://suwannaphum1310.github.io/P-BAC/
+          {website}
         </a>
       ),
     },

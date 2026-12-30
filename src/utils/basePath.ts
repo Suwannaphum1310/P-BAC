@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import deployment from './deployment.json';
+
 /**
  * Deployment base path helpers.
  *
@@ -48,4 +51,10 @@ export const stripBase = (pathname: string): string => {
 export const siteUrl = (path = '/'): string => {
   if (typeof window === 'undefined') return withBase(path);
   return `${window.location.origin}${withBase(path)}`;
+};
+
+// Packaged apps run on file: or a local webview, not the public website.
+export const publicWebsite = (): string => {
+  if (window.location.protocol !== 'file:' && !Capacitor.isNativePlatform()) return siteUrl();
+  return deployment.nativeDefault === 'college' ? deployment.college : deployment.legacy;
 };

@@ -6,75 +6,12 @@
  */
 import { copyFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { staticRoutes } from './pages-routes.mjs';
 
 const distDir = path.resolve(process.cwd(), 'dist');
 const indexFile = path.join(distDir, 'index.html');
 
 await stat(indexFile);
-
-// Static routes from src/App.tsx (parameterised routes such as /teacher/:id
-// rely on the 404.html fallback instead).
-const staticRoutes = [
-  'grades',
-  'news',
-  'activities-calendar',
-  'news/calendar',
-  'events-calendar',
-  'about',
-  'calendar',
-  'courses',
-  'campus-life',
-  'life',
-  'downloads',
-  'teachers',
-  'student-portal',
-  'reg',
-  'elearning',
-  'login',
-  'force-change-password',
-  'student-login',
-  'student-register',
-  'auth/signup',
-  'signup',
-  'register',
-  'check-status',
-  'application-status',
-  'privacy-policy',
-  'terms-of-use',
-  'sitemap',
-  'profile',
-  'redirect',
-  'dashboard',
-  'dashboard/news',
-  'dashboard/hero-slides',
-  'dashboard/students',
-  'dashboard/attendance',
-  'dashboard/grades',
-  'dashboard/schedule',
-  'dashboard/calendar',
-  'dashboard/activities',
-  'dashboard/subjects',
-  'dashboard/programs',
-  'dashboard/teachers',
-  'dashboard/rooms',
-  'dashboard/user-roles',
-  'dashboard/applications',
-  'dashboard/documents',
-  'dashboard/database',
-  'dashboard/studio',
-  'teacher',
-  'teacher/schedule',
-  'teacher/attendance',
-  'teacher/students',
-  'teacher/documents',
-  'teacher/committees',
-  'teacher/activities',
-  'student',
-  'student/schedule',
-  'student/attendance',
-  'student/grades',
-  'student/documents',
-];
 
 for (const route of staticRoutes) {
   const targetDir = path.join(distDir, ...route.split('/'));
