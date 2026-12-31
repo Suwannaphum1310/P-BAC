@@ -154,8 +154,8 @@ const StudentDashboard = () => {
       setPasswordError('กรุณากรอกรหัสผ่านปัจจุบัน');
       return;
     }
-    if (!passwordForm.newPassword || passwordForm.newPassword.length < 4) {
-      setPasswordError('รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 4 ตัวอักษร');
+    if (!passwordForm.newPassword || passwordForm.newPassword.length < 8) {
+      setPasswordError('รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร');
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
@@ -914,7 +914,7 @@ const StudentDashboard = () => {
               </div>
 
               <div>
-                <Label htmlFor="new-pass">รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)</Label>
+                <Label htmlFor="new-pass">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</Label>
                 <div className="relative mt-1">
                   <Input
                     id="new-pass"

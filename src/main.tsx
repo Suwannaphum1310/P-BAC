@@ -1,4 +1,4 @@
-import './utils/recoveryEntry';
+import { studentRecoveryCode } from './utils/recoveryEntry';
 import { stripBase } from './utils/basePath';
 import { ThemeProvider } from './contexts/ThemeContext';
 import React from "react";
@@ -32,14 +32,22 @@ if (!isNativeContainer) {
 
 const entry = stripBase(location.pathname).replace(/\/$/, '');
 const recovery = entry === '/login/forgot-password' || entry === '/login/reset-password';
+const StudentRecovery = React.lazy(() => import('./pages/auth/StudentRecovery'));
 const StaffRecovery = React.lazy(() => import('./pages/auth/StaffRecovery'));
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {recovery ? (
+    {recovery || studentRecoveryCode ? (
       <ThemeProvider>
         <React.Suspense fallback={<p role="status">กำลังโหลด…</p>}>
-          <StaffRecovery reset={entry === '/login/reset-password'} />
+          {studentRecoveryCode ? (
+            <main className="min-h-screen bg-background text-foreground grid place-items-center p-4">
+              <section className="w-full max-w-md rounded-2xl border bg-card p-6">
+                <h1 className="text-xl font-bold mb-5">ตั้งรหัสผ่านใหม่สำหรับนักศึกษา</h1>
+                <StudentRecovery code={studentRecoveryCode} />
+              </section>
+            </main>
+          ) : <StaffRecovery reset={entry === '/login/reset-password'} />}
         </React.Suspense>
       </ThemeProvider>
     ) : <App />}

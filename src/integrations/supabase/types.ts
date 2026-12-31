@@ -1066,9 +1066,13 @@ export type Database = {
         Args: { _token: string; _old_password: string; _new_password: string }
         Returns: Json
       }
-      student_forgot_password: {
-        Args: { _student_id: string; _verification: string; _new_password: string }
+      issue_student_recovery: {
+        Args: { _student_id: string; _email: string; _target_id?: string }
         Returns: Json
+      }
+      redeem_student_recovery: {
+        Args: { _code: string; _new_password: string }
+        Returns: boolean
       }
       student_logout: {
         Args: { _token: string }

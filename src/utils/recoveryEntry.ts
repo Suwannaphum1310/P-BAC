@@ -1,5 +1,15 @@
 import { stripBase, withBase } from './basePath';
 
+// Remove the fragment before any router, auth client or analytics can read it.
+function readStudentCode() {
+  if (stripBase(location.pathname).replace(/\/$/, '') !== '/student-login') return;
+  const value = new URLSearchParams(location.hash.slice(1)).get('student_reset');
+  if (value === null) return;
+  history.replaceState(null, '', location.pathname);
+  return /^[a-f0-9]{32}$/.test(value) ? value : 'invalid';
+}
+export const studentRecoveryCode = readStudentCode();
+
 // Run before the normal Supabase client can persist a recovery session over
 // the account already signed in on this device. Signup links stay untouched.
 function readRecoveryLink() {

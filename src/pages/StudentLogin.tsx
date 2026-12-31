@@ -4,12 +4,10 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { z } from 'zod';
-import { ArrowRight, HelpCircle, KeyRound, Eye, EyeOff, ShieldCheck, Loader2 } from 'lucide-react';
+import { ArrowRight, HelpCircle, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { studentAuthService } from '@/services/studentAuthService';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import StudentRecovery from './auth/StudentRecovery';
 
 const loginSchema = z.object({
     studentId: z.string().min(1, 'กรุณากรอกรหัสนักศึกษา หรืออีเมล'),
@@ -29,63 +27,6 @@ const StudentLogin = () => {
 
     // Forgot password state
     const [forgotModalOpen, setForgotModalOpen] = useState(false);
-    const [forgotForm, setForgotForm] = useState({
-        studentId: '',
-        verification: '', // Email or 13-digit National ID Card
-        newPassword: '',
-        confirmPassword: '',
-    });
-    const [isResetting, setIsResetting] = useState(false);
-    const [forgotError, setForgotError] = useState('');
-    const [showForgotPass, setShowForgotPass] = useState(false);
-    const [showForgotConfirmPass, setShowForgotConfirmPass] = useState(false);
-
-    const handleForgotSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setForgotError('');
-
-        if (!forgotForm.studentId.trim()) {
-            setForgotError('กรุณากรอกรหัสนักศึกษา');
-            return;
-        }
-        if (!forgotForm.verification.trim()) {
-            setForgotError('กรุณากรอกอีเมลที่ลงทะเบียน หรือเลขบัตรประชาชน 13 หลัก');
-            return;
-        }
-        if (!forgotForm.newPassword || forgotForm.newPassword.length < 4) {
-            setForgotError('รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 4 ตัวอักษร');
-            return;
-        }
-        if (forgotForm.newPassword !== forgotForm.confirmPassword) {
-            setForgotError('รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน');
-            return;
-        }
-
-        setIsResetting(true);
-        try {
-            const res = await studentAuthService.changePassword(
-                forgotForm.studentId.trim(),
-                forgotForm.verification.trim(),
-                forgotForm.newPassword.trim()
-            );
-
-            if (!res.success) {
-                setForgotError(res.error || 'ข้อมูลยืนยันตัวตนไม่ถูกต้อง');
-                return;
-            }
-
-            toast.success('รีเซ็ตรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่');
-            setStudentId(forgotForm.studentId.trim());
-            setPassword('');
-            setForgotModalOpen(false);
-            setForgotForm({ studentId: '', verification: '', newPassword: '', confirmPassword: '' });
-        } catch (err: any) {
-            setForgotError(err.message || 'เกิดข้อผิดพลาดในการรีเซ็ตรหัสผ่าน');
-        } finally {
-            setIsResetting(false);
-        }
-    };
-
     // Redirect if already logged in
     useEffect(() => {
         const prefillId = searchParams.get('studentId');
@@ -266,16 +207,7 @@ const StudentLogin = () => {
                             </label>
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setForgotError('');
-                                    setShowForgotPass(false);
-                                    setShowForgotConfirmPass(false);
-                                    setForgotForm(prev => ({
-                                        ...prev,
-                                        studentId: studentId.trim() || prev.studentId,
-                                    }));
-                                    setForgotModalOpen(true);
-                                }}
+                                onClick={() => setForgotModalOpen(true)}
                                 className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 hover:underline font-medium"
                             >
                                 ลืมรหัสผ่าน?
@@ -341,9 +273,9 @@ const StudentLogin = () => {
                         </Link>
                     </div>
                     <p>
-                        พบปัญหาเข้าสู่ระบบ หรือลืมรหัสผ่าน?{' '}
+                        หากไม่มีอีเมลหรือรับลิงก์ไม่ได้{' '}
                         <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                            ติดต่ออาจารย์ประจำสาขาหรือฝ่ายทะเบียนเพื่อขอรีเซ็ตรหัสผ่าน
+                            ติดต่อฝ่ายทะเบียนเพื่อยืนยันตัวตนและขอรหัสกู้คืน
                         </span>
                     </p>
                     <div className="flex items-center justify-between pt-2">
@@ -357,137 +289,17 @@ const StudentLogin = () => {
                 </div>
             </div>
 
-            {/* Forgot Password Modal (Verify with Email or Citizen ID) */}
+            {/* Forgot Password Modal */}
             <Dialog open={forgotModalOpen} onOpenChange={setForgotModalOpen}>
-                <DialogContent className="sm:max-w-md dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+                <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto dark:bg-slate-900 border-slate-200 dark:border-slate-800">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-prompt">
                             <KeyRound className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                            ตั้งรหัสผ่านใหม่ด้วยตนเอง
+                            กู้รหัสผ่านนักศึกษา
                         </DialogTitle>
                     </DialogHeader>
 
-                    <form onSubmit={handleForgotSubmit} className="space-y-4 py-2">
-                        <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl p-3 text-xs text-emerald-800 dark:text-emerald-200 space-y-1">
-                            <div className="font-semibold flex items-center gap-1.5">
-                                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                                ยืนยันตัวตนเพื่อตั้งรหัสผ่านใหม่
-                            </div>
-                            <div className="text-[11px] opacity-90">
-                                กรณีจำรหัสผ่านเดิมไม่ได้ ท่านสามารถใช้ <strong>อีเมลที่ลงทะเบียน</strong> หรือ <strong>เลขบัตรประชาชน 13 หลัก</strong> เพื่อชดเชยการยืนยันตัวตนได้
-                            </div>
-                        </div>
-
-                        <div className="space-y-3">
-                            <div>
-                                <Label htmlFor="forgot-student-id" className="text-xs font-semibold">
-                                    รหัสนักศึกษา (Student ID) *
-                                </Label>
-                                <Input
-                                    id="forgot-student-id"
-                                    value={forgotForm.studentId}
-                                    onChange={(e) => setForgotForm(p => ({ ...p, studentId: e.target.value }))}
-                                    placeholder="กรอกรหัสนักศึกษาของคุณ"
-                                    className="font-mono mt-1 text-sm tracking-wider"
-                                    required
-                                />
-                            </div>
-
-                            <div>
-                                <Label htmlFor="forgot-verification" className="text-xs font-semibold">
-                                    อีเมลที่ลงทะเบียน หรือ เลขบัตรประชาชน 13 หลัก *
-                                </Label>
-                                <Input
-                                    id="forgot-verification"
-                                    value={forgotForm.verification}
-                                    onChange={(e) => setForgotForm(p => ({ ...p, verification: e.target.value }))}
-                                    placeholder="กรอกอีเมลที่ลงทะเบียน หรือ เลขบัตรประชาชน 13 หลัก"
-                                    className="mt-1 text-sm"
-                                    required
-                                />
-                                <p className="text-[11px] text-muted-foreground mt-1">
-                                    ใช้ตรวจสอบความถูกต้องกับข้อมูลในระบบ
-                                </p>
-                            </div>
-
-                            <div>
-                                <Label htmlFor="forgot-new-pass" className="text-xs font-semibold">
-                                    รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร) *
-                                </Label>
-                                <div className="relative mt-1">
-                                    <Input
-                                        id="forgot-new-pass"
-                                        type={showForgotPass ? 'text' : 'password'}
-                                        value={forgotForm.newPassword}
-                                        onChange={(e) => setForgotForm(p => ({ ...p, newPassword: e.target.value }))}
-                                        placeholder="ระบุรหัสผ่านใหม่ที่ต้องการ"
-                                        className="pr-10 text-sm font-mono"
-                                        required
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowForgotPass(!showForgotPass)}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                                        aria-label={showForgotPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
-                                        title={showForgotPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
-                                    >
-                                        {showForgotPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div>
-                                <Label htmlFor="forgot-confirm-pass" className="text-xs font-semibold">
-                                    ยืนยันรหัสผ่านใหม่อีกครั้ง *
-                                </Label>
-                                <div className="relative mt-1">
-                                    <Input
-                                        id="forgot-confirm-pass"
-                                        type={showForgotConfirmPass ? 'text' : 'password'}
-                                        value={forgotForm.confirmPassword}
-                                        onChange={(e) => setForgotForm(p => ({ ...p, confirmPassword: e.target.value }))}
-                                        placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง"
-                                        className="pr-10 text-sm font-mono"
-                                        required
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowForgotConfirmPass(!showForgotConfirmPass)}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                                        aria-label={showForgotConfirmPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
-                                        title={showForgotConfirmPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
-                                    >
-                                        {showForgotConfirmPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        {forgotError && (
-                            <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs text-red-600 dark:text-red-400 font-medium">
-                                {forgotError}
-                            </div>
-                        )}
-
-                        <div className="flex gap-2 pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setForgotModalOpen(false)}
-                                className="flex-1"
-                            >
-                                ยกเลิก
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={isResetting}
-                                className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-medium"
-                            >
-                                {isResetting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                                ตั้งรหัสผ่านใหม่
-                            </Button>
-                        </div>
-                    </form>
+                    <StudentRecovery studentId={studentId.includes('@') ? '' : studentId.trim()} />
                 </DialogContent>
             </Dialog>
         </div>

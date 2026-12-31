@@ -4,7 +4,7 @@ import AdminLayout from '@/components/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Eye, Check, X, Download, Search, Printer, UserPlus, KeyRound, Copy, RefreshCw, FileText, Clock, CheckCircle2, XCircle, FileDown, Trash2, RotateCcw, AlertTriangle, Loader2 } from 'lucide-react';
-import { studentAuthService, generateEasyPassword } from '@/services/studentAuthService';
+import { studentAuthService, generateStudentPassword } from '@/services/studentAuthService';
 import {
     fetchApplicationTrash,
     getApplicationTrashCount,
@@ -462,7 +462,7 @@ const AdminApplications = () => {
             isOpen: true,
             app,
             studentId: generateStudentId(app.course),
-            initialPassword: generateEasyPassword(),
+            initialPassword: generateStudentPassword(),
             isSubmitting: false,
         });
     };
@@ -472,6 +472,11 @@ const AdminApplications = () => {
         const cleanId = approvalDialog.studentId.trim();
         if (!cleanId) {
             toast.error('กรุณาระบุรหัสนักศึกษา');
+            return;
+        }
+        const initial = approvalDialog.initialPassword.trim();
+        if (initial && (Array.from(initial).length < 8 || new TextEncoder().encode(initial).length > 72)) {
+            toast.error('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์');
             return;
         }
         setApprovalDialog(prev => ({ ...prev, isSubmitting: true }));
@@ -1421,13 +1426,13 @@ const AdminApplications = () => {
                                         type="text"
                                         value={approvalDialog.initialPassword}
                                         onChange={(e) => setApprovalDialog(p => ({ ...p, initialPassword: e.target.value }))}
-                                        placeholder="เช่น 123456"
+                                        placeholder="อย่างน้อย 8 ตัวอักษร"
                                         className="flex-1 px-3 py-2 border border-border bg-background rounded-lg font-mono font-semibold text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/25 "
                                     />
                                     <button
                                         type="button"
-                                        onClick={() => setApprovalDialog(p => ({ ...p, initialPassword: generateEasyPassword() }))}
-                                        title="สุ่มรหัสผ่าน 6 หลัก"
+                                        onClick={() => setApprovalDialog(p => ({ ...p, initialPassword: generateStudentPassword() }))}
+                                        title="สุ่มรหัสผ่านเริ่มต้น"
                                         className="px-3 py-1.5 text-xs bg-muted hover:bg-muted/80 text-foreground border border-border rounded-lg flex items-center gap-1 shrink-0 transition-colors"
                                     >
                                         <RefreshCw size={13} />

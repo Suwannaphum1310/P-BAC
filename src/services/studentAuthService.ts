@@ -163,6 +163,10 @@ export function generateEasyPassword(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
+export function generateStudentPassword() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(8)), n => n.toString(16).padStart(2, '0')).join('');
+}
+
 const asRecord = (value: unknown): Record<string, any> => (
   value && typeof value === 'object' ? (value as Record<string, any>) : {}
 );
@@ -581,18 +585,15 @@ export const studentAuthService = {
     return { success: true, user: userSession, student: savedStudent };
   },
 
-  /**
-   * Change password using the current session (old password) or, when no
-   * session exists, the forgot-password verification path.
-   */
+  // Password changes require a live session. Recovery uses a separate one-time grant.
   async changePassword(
     studentId: string,
     verificationInput: string,
     newPasswordInput: string
   ): Promise<{ success: boolean; error?: string; verifiedBy?: string }> {
     const cleanNewPass = newPasswordInput?.trim();
-    if (!cleanNewPass || cleanNewPass.length < 4) {
-      return { success: false, error: 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 4 ตัวอักษร' };
+    if (!cleanNewPass || Array.from(cleanNewPass).length < 8 || new TextEncoder().encode(cleanNewPass).length > 72) {
+      return { success: false, error: 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร และไม่เกิน 72 ไบต์' };
     }
 
     try {
@@ -624,24 +625,7 @@ export const studentAuthService = {
         return { success: true, verifiedBy: 'password' };
       }
 
-      const { data, error } = await supabase.rpc('student_forgot_password', {
-        _student_id: studentId.trim(),
-        _verification: verificationInput.trim(),
-        _new_password: cleanNewPass,
-      });
-      const result = asRecord(data);
-      if (error) {
-        return { success: false, error: 'เกิดข้อผิดพลาดในการรีเซ็ตรหัสผ่าน' };
-      }
-      if (!result.ok) {
-        return {
-          success: false,
-          error: result.error === 'weak_password'
-            ? 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 4 ตัวอักษร'
-            : 'ข้อมูลยืนยันตัวตนไม่ถูกต้อง (กรุณาระบุรหัสผ่านเดิม อีเมลที่ลงทะเบียน หรือเลขบัตรประชาชน 13 หลัก)',
-        };
-      }
-      return { success: true, verifiedBy: 'reset' };
+      return { success: false, error: 'กรุณาเข้าสู่ระบบใหม่ก่อนเปลี่ยนรหัสผ่าน' };
     } catch (err: any) {
       console.error('Change password error:', err);
       return { success: false, error: err.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ' };
@@ -649,12 +633,12 @@ export const studentAuthService = {
   },
 
   /**
-   * Admin updates a student ID and/or resets the password.
+   * Registrar updates a student ID without changing credentials.
    */
   async adminUpdateCredentials(
     studentDbId: string,
-    updates: { newStudentId?: string; newPassword?: string }
-  ): Promise<{ success: boolean; studentId?: string; newPassword?: string; error?: string }> {
+    updates: { newStudentId?: string }
+  ): Promise<{ success: boolean; studentId?: string; error?: string }> {
     try {
       const { data: student, error: findError } = await supabase
         .from('students')
@@ -695,43 +679,16 @@ export const studentAuthService = {
         finalStudentId = cleanId;
       }
 
-      const finalPassword = updates.newPassword?.trim();
-      if (finalPassword) {
-        if (finalPassword.length < 4) {
-          return { success: false, error: 'รหัสผ่านต้องมีความยาวอย่างน้อย 4 ตัวอักษร' };
-        }
-
-        const { data, error } = await supabase.rpc('admin_set_student_password', {
-          _student_db_id: studentDbId,
-          _new_password: finalPassword,
-        });
-        const result = asRecord(data);
-        if (error || !result.ok) {
-          return {
-            success: false,
-            error: result.error === 'forbidden'
-              ? 'คุณไม่มีสิทธิ์ตั้งรหัสผ่านนักศึกษา'
-              : 'ไม่สามารถตั้งรหัสผ่านได้',
-          };
-        }
-      }
-
       const saved = this.getSavedSession();
       if (saved?.student?.id === studentDbId && finalStudentId !== saved.student.student_id) {
         this.updateSavedStudentSession({ student_id: finalStudentId });
       }
 
-      return { success: true, studentId: finalStudentId, newPassword: finalPassword };
+      return { success: true, studentId: finalStudentId };
     } catch (err: any) {
       console.error('adminUpdateCredentials error:', err);
       return { success: false, error: err.message || 'ไม่สามารถอัปเดตข้อมูลได้' };
     }
-  },
-
-  async adminResetPassword(studentDbId: string, customNewPassword?: string): Promise<{ success: boolean; newPassword?: string; error?: string }> {
-    const newPass = customNewPassword || generateEasyPassword();
-    const res = await this.adminUpdateCredentials(studentDbId, { newPassword: newPass });
-    return { success: res.success, newPassword: res.newPassword || newPass, error: res.error };
   },
 
   async saveStudentEducationLevel(studentDbId: string, educationLevel: string): Promise<void> {
@@ -755,7 +712,7 @@ export const studentAuthService = {
     _applicationId?: string,
     educationLevel?: string
   ): Promise<{ initialPassword: string }> {
-    const initPass = customInitialPassword || generateEasyPassword();
+    const initPass = customInitialPassword || generateStudentPassword();
 
     const { data, error } = await supabase.rpc('admin_set_student_password', {
       _student_db_id: studentDbId,

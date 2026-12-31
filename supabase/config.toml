@@ -1,1 +1,4 @@
 project_id = "adqfgtizpkonkfpkaquk"
+
+[functions.student-recovery]
+verify_jwt = false

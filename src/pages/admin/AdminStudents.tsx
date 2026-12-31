@@ -4,8 +4,8 @@ import { useStaff } from '@/components/StaffBoundary';
 import { hasDuty } from '@/utils/staffAccess';
 import { useState, useEffect } from 'react';
 import AdminLayout from '@/components/AdminLayout';
-import { Users, Plus, Search, Edit, Archive, Loader2, FileDown, KeyRound, Copy, RefreshCw, Lock, UserCheck, TrendingUp, Award, LogIn } from 'lucide-react';
-import { studentAuthService, generateEasyPassword } from '@/services/studentAuthService';
+import { Users, Plus, Search, Edit, Archive, Loader2, FileDown, KeyRound, Lock, UserCheck, TrendingUp, Award, LogIn } from 'lucide-react';
+import { studentAuthService } from '@/services/studentAuthService';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -61,14 +61,14 @@ const AdminStudents = () => {
     isOpen: boolean;
     student: Student | null;
     studentIdInput: string;
-    newPassword: string;
+    recoveryCode: string;
     isSaving: boolean;
     credentialUpdatedAt: string | null;
   }>({
     isOpen: false,
     student: null,
     studentIdInput: '',
-    newPassword: '',
+    recoveryCode: '',
     isSaving: false,
     credentialUpdatedAt: null,
   });
@@ -95,7 +95,7 @@ const AdminStudents = () => {
       isOpen: true,
       student,
       studentIdInput: student.student_id,
-      newPassword: generateEasyPassword(),
+      recoveryCode: '',
       isSaving: false,
       credentialUpdatedAt: null,
     });
@@ -116,24 +116,33 @@ const AdminStudents = () => {
     }
   };
 
-  const handleResetPassword = async () => {
+  const issueRecovery = async () => {
+    const target = passwordDialog.student;
+    if (!target || passwordDialog.isSaving || !window.confirm('ยืนยันว่าตรวจสอบตัวตนนักศึกษาแล้ว และต้องการออกรหัสกู้คืนใหม่แทนรหัสเดิม?')) return;
+    setPasswordDialog(prev => ({ ...prev, isSaving: true, recoveryCode: '' }));
+    try {
+      const { data, error } = await supabase.rpc('issue_student_recovery', {
+        _student_id: target.student_id, _email: '', _target_id: target.id,
+      });
+      const code = (data as { code?: string } | null)?.code;
+      if (error || !code) throw new Error();
+      setPasswordDialog(prev => prev.isOpen && prev.student?.id === target.id
+        ? { ...prev, recoveryCode: code } : prev);
+    } catch {
+      toast({ title: 'ออกรหัสกู้คืนไม่ได้ กรุณาตรวจสิทธิ์ฝ่ายทะเบียนและสถานะนักศึกษา', variant: 'destructive' });
+    } finally {
+      setPasswordDialog(prev => ({ ...prev, isSaving: false }));
+    }
+  };
+
+  const saveStudentId = async () => {
     if (!passwordDialog.student) return;
     const cleanId = passwordDialog.studentIdInput.trim();
-    const cleanPass = passwordDialog.newPassword.trim();
 
     if (!cleanId) {
       toast({
         title: "กรุณาระบุรหัสนักศึกษา",
         description: "รหัสนักศึกษาไม่สามารถเว้นว่างได้",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (cleanPass && cleanPass.length < 4) {
-      toast({
-        title: "รหัสผ่านสั้นเกินไป",
-        description: "รหัสผ่านต้องมีความยาวอย่างน้อย 4 ตัวอักษร",
         variant: "destructive",
       });
       return;
@@ -145,16 +154,13 @@ const AdminStudents = () => {
         passwordDialog.student.id,
         {
           newStudentId: cleanId,
-          newPassword: cleanPass || undefined,
         }
       );
       if (!res.success) throw new Error(res.error);
 
       toast({
         title: "สำเร็จ",
-        description: cleanPass
-          ? `อัปเดตรหัสนักศึกษา (${cleanId}) และตั้งรหัสผ่านใหม่เรียบร้อยแล้ว`
-          : `อัปเดตรหัสนักศึกษา (${cleanId}) เรียบร้อยแล้ว`,
+        description: 'อัปเดตรหัสนักศึกษาเรียบร้อยแล้ว',
       });
       fetchData();
 
@@ -162,7 +168,7 @@ const AdminStudents = () => {
         ...prev,
         student: prev.student ? { ...prev.student, student_id: cleanId } : null,
         studentIdInput: cleanId,
-        credentialUpdatedAt: cleanPass ? new Date().toISOString() : prev.credentialUpdatedAt,
+        recoveryCode: '',
       }));
     } catch (err: any) {
       toast({
@@ -1095,7 +1101,7 @@ const AdminStudents = () => {
       {/* Password & Student ID Management Dialog */}
       <Dialog
         open={passwordDialog.isOpen}
-        onOpenChange={(open) => !open && setPasswordDialog(prev => ({ ...prev, isOpen: false }))}
+        onOpenChange={(open) => !open && setPasswordDialog(prev => ({ ...prev, isOpen: false, recoveryCode: '' }))}
       >
         <DialogContent className="sm:max-w-3xl md:max-w-4xl max-h-[92vh] flex flex-col p-0 overflow-hidden dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xl">
           {/* Header */}
@@ -1109,7 +1115,7 @@ const AdminStudents = () => {
                   จัดการรหัสนักศึกษาและรหัสผ่าน
                 </DialogTitle>
                 <p className="text-xs text-muted-foreground">
-                  กำหนดรหัสนักศึกษา ตั้งรหัสผ่านใหม่ และตรวจสอบประวัติการเปลี่ยนรหัสผ่าน
+                  กำหนดรหัสนักศึกษา ออกรหัสกู้คืน และตรวจสอบประวัติการเปลี่ยนรหัสผ่าน
                 </p>
               </div>
             </div>
@@ -1192,70 +1198,21 @@ const AdminStudents = () => {
                     </p>
                   </div>
 
-                  {/* Set New Password */}
-                  <div className="space-y-1.5 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/60 ">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="admin-new-pass" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        กำหนดรหัสผ่านใหม่ (New Password)
-                      </Label>
-                    </div>
-                    <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <Input
-                          id="admin-new-pass"
-                          type="text"
-                          value={passwordDialog.newPassword}
-                          onChange={(e) => setPasswordDialog(prev => ({ ...prev, newPassword: e.target.value }))}
-                          placeholder="เช่น 123456"
-                          className="font-mono tracking-wider font-bold text-base dark:bg-slate-800 dark:border-slate-700 dark:text-white "
-                        />
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setPasswordDialog(prev => ({ ...prev, newPassword: generateEasyPassword() }))}
-                        title="สุ่มรหัสผ่าน 6 หลักใหม่"
-                        className="gap-1.5 px-3 text-xs shrink-0 dark:border-slate-700 dark:hover:bg-slate-800"
-                      >
-                        <RefreshCw size={14} />
-                        สุ่มรหัส
+                  <div className="space-y-3 pt-1">
+                    <Button onClick={saveStudentId} disabled={passwordDialog.isSaving || switchingStudent || passwordDialog.studentIdInput.trim() === passwordDialog.student.student_id} className="w-full">
+                      บันทึกรหัสนักศึกษา
+                    </Button>
+                    <div className="rounded-xl border p-3 space-y-2 text-sm">
+                      <p>สำหรับผู้ที่ไม่มีอีเมลหรือรับอีเมลไม่ได้ ให้ตรวจสอบตัวตนก่อนออกรหัส แล้วมอบให้นักศึกษาเป็นการส่วนตัว</p>
+                      <Button type="button" variant="outline" className="w-full" onClick={issueRecovery}
+                        disabled={passwordDialog.isSaving || switchingStudent || passwordDialog.studentIdInput.trim() !== passwordDialog.student.student_id}>
+                        ออกรหัสกู้คืนชั่วคราว
                       </Button>
+                      {passwordDialog.recoveryCode && <div role="status">
+                        <code className="block select-all break-all font-bold">{passwordDialog.recoveryCode}</code>
+                        ใช้ได้ครั้งเดียวภายใน 15 นาที ที่หน้าเข้าสู่ระบบนักศึกษา → ลืมรหัสผ่าน → มีรหัสกู้คืนแล้ว
+                      </div>}
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
-                      เมื่อกดบันทึก รหัสผ่านนี้จะใช้เป็นรหัสเข้าสู่ระบบทันที
-                    </p>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="space-y-2 pt-1">
-                    <Button
-                      onClick={handleResetPassword}
-                      disabled={passwordDialog.isSaving || switchingStudent}
-                      className="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-medium shadow-md shadow-amber-600/20 py-2.5 text-sm"
-                    >
-                      {passwordDialog.isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                      บันทึกรหัสนักศึกษาและรหัสผ่านใหม่
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={passwordDialog.isSaving || switchingStudent}
-                      onClick={() => {
-                        const activeStudentId = passwordDialog.studentIdInput.trim() || passwordDialog.student?.student_id;
-                        const textToCopy = `ข้อมูลเข้าสู่ระบบ P-BAC\nชื่อ-นามสกุล: ${passwordDialog.student?.first_name} ${passwordDialog.student?.last_name}\nรหัสนักศึกษา (Username): ${activeStudentId}\nรหัสผ่าน (Password): ${passwordDialog.newPassword}\nเข้าสู่ระบบได้ที่: ${window.location.origin}${withBase('/student-login')}`;
-                        navigator.clipboard.writeText(textToCopy);
-                        toast({
-                          title: "คัดลอกแล้ว",
-                          description: "คัดลอกรหัสนักศึกษาและรหัสผ่านไปยังคลิปบอร์ดเรียบร้อยแล้ว",
-                        });
-                      }}
-                      className="w-full gap-2 text-slate-700 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-800 text-xs py-2"
-                    >
-                      <Copy size={15} />
-                      คัดลอกข้อมูลรหัสผ่านส่งให้นักศึกษา
-                    </Button>
-
                     <div className="pt-1.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
                       <Button
                         type="button"
@@ -1318,8 +1275,7 @@ const AdminStudents = () => {
                     <ul className="space-y-2 list-disc pl-4">
                       <li>รหัสผ่านถูกเก็บเป็นค่าแฮชในตาราง <span className="font-mono">student_credentials</span> ซึ่งผู้ใช้ทั่วไปอ่านไม่ได้</li>
                       <li>เมื่อตั้งรหัสผ่านใหม่ ระบบจะยกเลิกเซสชันเดิมของนักศึกษาและบังคับให้เข้าสู่ระบบใหม่</li>
-                      <li>หากนักศึกษาลืมรหัสผ่าน ให้ใช้เมนู “ลืมรหัสผ่าน” ที่หน้าเข้าสู่ระบบนักศึกษา หรือให้ผู้ดูแลตั้งรหัสใหม่จากหน้านี้</li>
-                      <li>ควรคัดลอกรหัสผ่านที่ตั้งใหม่ส่งให้นักศึกษาเป็นการส่วนตัว และไม่เก็บไว้ในเอกสารสาธารณะ</li>
+                      <li>การออกรหัสใหม่จะยกเลิกลิงก์และรหัสกู้คืนเดิมทันที รหัสผ่านจะเปลี่ยนเมื่อนักศึกษาตั้งรหัสสำเร็จเท่านั้น</li>
                     </ul>
                   </div>
                 </div>
