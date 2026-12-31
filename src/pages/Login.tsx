@@ -9,7 +9,7 @@ import {
   fetchTeacherDirectoryByEmail,
 } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { withBase } from '@/utils/basePath';
+import { publicWebsite, withBase } from '@/utils/basePath';
 import { z } from 'zod';
 
 const loginSchema = z.object({
@@ -292,6 +292,11 @@ const Login = () => {
             {errors.password && (
               <p className="text-destructive text-xs mt-1">{errors.password}</p>
             )}
+          </div>
+          <div className="text-right">
+            <a href={publicWebsite() + 'login/forgot-password/'} className="inline-flex min-h-11 items-center text-sm font-semibold text-red-800 dark:text-amber-300 hover:underline">
+              ลืมรหัสผ่าน?
+            </a>
           </div>
           <button
             type="submit"

@@ -17,6 +17,8 @@ export const staticRoutes = [
   'reg',
   'elearning',
   'login',
+  'login/forgot-password',
+  'login/reset-password',
   'force-change-password',
   'student-login',
   'student-register',

@@ -1,3 +1,6 @@
+import './utils/recoveryEntry';
+import { stripBase } from './utils/basePath';
+import { ThemeProvider } from './contexts/ThemeContext';
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Capacitor } from "@capacitor/core";
@@ -27,8 +30,18 @@ if (!isNativeContainer) {
   });
 }
 
+const entry = stripBase(location.pathname).replace(/\/$/, '');
+const recovery = entry === '/login/forgot-password' || entry === '/login/reset-password';
+const StaffRecovery = React.lazy(() => import('./pages/auth/StaffRecovery'));
+
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    {recovery ? (
+      <ThemeProvider>
+        <React.Suspense fallback={<p role="status">กำลังโหลด…</p>}>
+          <StaffRecovery reset={entry === '/login/reset-password'} />
+        </React.Suspense>
+      </ThemeProvider>
+    ) : <App />}
   </React.StrictMode>
 );
