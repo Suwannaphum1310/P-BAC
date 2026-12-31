@@ -49,8 +49,17 @@ export default function StaffRecovery({ reset }: { reset: boolean }) {
         const email = String(fields.get('email')).trim();
         const { error: failure } = await client.auth.resetPasswordForEmail(email, { redirectTo: publicWebsite() });
         if (failure?.status === 429) {
-          setSeconds(60);
-          setError('ระบบจำกัดการส่งอีเมล กรุณาลองภายหลังหรือติดต่อผู้ดูแลวิทยาลัย');
+          // Supabase can return the same code for different limits. Only count down
+          // when it explicitly reports the per-address cooldown.
+          const wait = failure.message.match(/after (\d+) seconds?\b/i);
+          if (wait && Number(wait[1]) > 0 && Number(wait[1]) <= 60) {
+            setSeconds(Number(wait[1]));
+            setError('มีการขอลิงก์สำหรับอีเมลนี้แล้ว กรุณาตรวจกล่องจดหมายและจดหมายขยะก่อนขอใหม่');
+          } else if (/^email rate limit exceeded[.!]?$/i.test(failure.message.trim())) {
+            setError('ระบบส่งอีเมลครบโควตารายชั่วโมงแล้ว กรุณาลองใหม่ภายหลัง หากเร่งด่วนให้ติดต่อผู้ดูแลวิทยาลัย');
+          } else {
+            setError('มีคำขอมากเกินไป กรุณาเว้นระยะแล้วลองใหม่ หากยังไม่ได้รับอีเมลให้ติดต่อผู้ดูแลวิทยาลัย');
+          }
           return;
         }
         if (failure && (!failure.status || failure.status >= 500)) throw failure;
