@@ -6,7 +6,7 @@ export const dutyLabels = {
   documents: 'เอกสารและคู่มือ',
   registrar: 'ทะเบียนนักศึกษาและรับสมัคร',
   academic: 'วิชาการและจัดตารางเรียนทั้งวิทยาลัย',
-  personnel: 'ทำเนียบบุคลากร',
+  personnel: 'ทำเนียบและบัญชีครู',
 } as const;
 
 export type Duty = keyof typeof dutyLabels;
@@ -44,7 +44,7 @@ const routes = new Map<string, Duty | 'staff' | 'super_admin'>([
   ['/dashboard/students', 'registrar'], ['/dashboard/applications', 'registrar'],
   ['/dashboard/term', 'academic'], ['/dashboard/subjects', 'academic'], ['/dashboard/programs', 'academic'],
   ['/dashboard/rooms', 'academic'], ['/dashboard/teachers', 'personnel'],
-  ['/dashboard/user-roles', 'super_admin'],
+  ['/dashboard/user-roles', 'personnel'],
 ]);
 
 export function canVisit(access: StaffAccess | null, path: string) {

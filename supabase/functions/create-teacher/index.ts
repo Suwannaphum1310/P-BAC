@@ -95,38 +95,32 @@ Deno.serve(async (req) => {
 
     const callerId = userData.user.id
 
-    const { data: callerProfile, error: callerProfileError } = await supabaseAdmin
-      .from('profiles')
-      .select('status')
-      .eq('user_id', callerId)
-      .maybeSingle()
-
-    if (callerProfileError) {
-      return json({ error: callerProfileError.message }, 500)
-    }
-    if (callerProfile?.status !== 'active') {
-      return json({ error: 'Forbidden: admin only' }, 403)
-    }
-
-    const { data: callerRole, error: callerRoleError } = await supabaseAdmin
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', callerId)
-      .eq('role', 'admin')
-      .limit(1)
-
-    if (callerRoleError) {
-      return json({ error: callerRoleError.message }, 500)
-    }
-    if (!callerRole || callerRole.length === 0) {
-      return json({ error: 'Forbidden: admin only' }, 403)
+    const { data: access, error: accessError } = await supabaseUser.rpc('staff_portal_access')
+    const owner = access?.level === 'super_admin' && access.role === 'admin'
+    const personnel = access?.level === 'admin' && access.role === 'teacher' &&
+      Array.isArray(access.duties) && access.duties.includes('personnel')
+    if (accessError || access?.user_id !== callerId || (!owner && !personnel)) {
+      return json({ error: 'Forbidden' }, 403)
     }
 
     const parsedBody = await req.json().catch(() => ({}))
     const body = parsedBody && typeof parsedBody === 'object' ? parsedBody : {}
     const action = cleanText(body.action || 'create').toLowerCase()
 
+    if (!owner && (
+      !['create', 'reset_password', 'set_status'].includes(action) ||
+      (action === 'set_status' && body.status !== 'inactive') ||
+      (action === 'create' && (body.teacher_id || body.teacherId)) ||
+      body.role || body.level || body.duties || body.user_id || body.userId
+    )) return json({ error: 'Forbidden' }, 403)
+
+    const manage = (op: string, target: string, teacher: string | null, details = {}) =>
+      supabaseAdmin.rpc('manage_teacher_account', {
+        caller: callerId, op, target_user: target, teacher_id: teacher, details,
+      })
     const resolveTargetAccount = async (): Promise<TargetAccount | null> => {
+      // Delegates must identify the exact linked teacher, never resolve a privileged user by email.
+      if (!owner && !isUuid(cleanText(body.teacher_id))) return null
       const teacherId = cleanText(body.teacher_id ?? body.teacherId)
       if (teacherId) {
         if (!isUuid(teacherId)) return null
@@ -138,7 +132,7 @@ Deno.serve(async (req) => {
         if (!teacher) return null
 
         let userId = (teacher.user_id as string | null) || null
-        if (!userId && teacher.email) {
+        if (owner && !userId && teacher.email) {
           const { data: profile } = await supabaseAdmin
             .from('profiles')
             .select('user_id, email')
@@ -219,6 +213,7 @@ Deno.serve(async (req) => {
       if (!isValidEmail(email)) {
         return json({ error: 'รูปแบบอีเมลไม่ถูกต้อง' }, 400)
       }
+      if (!owner && providedPassword && providedPassword.length < 12) return json({ error: 'รหัสชั่วคราวต้องมีอย่างน้อย 12 ตัวอักษร' }, 400)
       if (providedPassword && providedPassword.length < 6) {
         return json({ error: 'รหัสผ่านชั่วคราวต้องมีอย่างน้อย 6 ตัวอักษร' }, 400)
       }
@@ -293,89 +288,21 @@ Deno.serve(async (req) => {
       }
 
       const userId = createdAuth.user.id
-      let createdTeacherId: string | null = null
-
       try {
-        // 2) Profile (trigger may already have inserted a default row), force password change.
-        const { error: profileError } = await supabaseAdmin
-          .from('profiles')
-          .upsert(
-            {
-              user_id: userId,
-              full_name: fullName,
-              email,
-              phone,
-              position,
-              status: 'active',
-              must_change_password: true,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: 'user_id' }
-          )
-
-        if (profileError) {
-          throw new Error(`บันทึกโปรไฟล์ไม่สำเร็จ: ${profileError.message}`)
-        }
-
-        // 3) Teacher role only (never student/admin from this provisioning flow).
-        const { error: roleError } = await supabaseAdmin
-          .from('user_roles')
-          .upsert(
-            { user_id: userId, role: 'teacher' },
-            { onConflict: 'user_id,role' }
-          )
-
-        if (roleError) {
-          throw new Error(`กำหนดบทบาทอาจารย์ไม่สำเร็จ: ${roleError.message}`)
-        }
-
-        // 4) Link or insert the teacher directory row.
-        let savedTeacher: Record<string, unknown> | null = null
-        if (existingTeacher?.id) {
-          const { data: updatedTeacher, error: teacherError } = await supabaseAdmin
-            .from('teachers')
-            .update({
-              user_id: userId,
-              name: fullName,
-              email,
-              phone,
-              position,
-              department_id: departmentId,
-              employee_code: employeeCode,
-              status: 'active',
-              is_active: true,
-            })
-            .eq('id', String(existingTeacher.id))
-            .select('*')
-            .single()
-
-          if (teacherError || !updatedTeacher) {
-            throw new Error(`อัปเดตข้อมูลอาจารย์ไม่สำเร็จ: ${teacherError?.message || 'unknown error'}`)
+        const { data: result, error } = await manage(body.source === 'excel' ? 'import' : 'create',
+          userId, teacherIdRaw || null, {
+            name: fullName, email, phone, position, department_id: departmentId, employee_code: employeeCode,
+          })
+        if (error || !result?.teacher) {
+          // Only compensate a confirmed transaction failure. A lost response may mean it committed.
+          if (error && /^[A-Z0-9]{5}$/.test(error.code)) {
+            const removed = await supabaseAdmin.auth.admin.deleteUser(userId)
+            if (removed.error) throw new Error('cleanup')
+            return json({ error: 'เพิ่มบัญชีไม่ได้ โปรดตรวจสิทธิ์และรหัสบุคลากร' }, 409)
           }
-          savedTeacher = updatedTeacher as Record<string, unknown>
-        } else {
-          const { data: insertedTeacher, error: teacherError } = await supabaseAdmin
-            .from('teachers')
-            .insert({
-              user_id: userId,
-              name: fullName,
-              email,
-              phone,
-              position,
-              department_id: departmentId,
-              employee_code: employeeCode,
-              status: 'active',
-              is_active: true,
-            })
-            .select('*')
-            .single()
-
-          if (teacherError || !insertedTeacher) {
-            throw new Error(`บันทึกข้อมูลอาจารย์ไม่สำเร็จ: ${teacherError?.message || 'unknown error'}`)
-          }
-          savedTeacher = insertedTeacher as Record<string, unknown>
-          createdTeacherId = String(insertedTeacher.id)
+          throw new Error('unconfirmed')
         }
+        const savedTeacher = result.teacher
 
         return json({
           success: true,
@@ -393,21 +320,8 @@ Deno.serve(async (req) => {
           temp_password: tempPassword,
           password: tempPassword,
         })
-      } catch (provisionError) {
-        // Compensating rollback ONLY for the brand-new auth user created above
-        // when provisioning fails before the account is ever usable.
-        if (createdTeacherId) {
-          await supabaseAdmin.from('teachers').delete().eq('id', createdTeacherId)
-        }
-        await supabaseAdmin.from('user_roles').delete().eq('user_id', userId)
-        await supabaseAdmin.from('profiles').delete().eq('user_id', userId)
-        await supabaseAdmin.auth.admin.deleteUser(userId).catch(() => {})
-
-        const message = provisionError instanceof Error
-          ? provisionError.message
-          : 'ไม่สามารถสร้างบัญชีอาจารย์ได้'
-        console.error('[create-teacher] provisioning failed:', message)
-        return json({ error: message }, 500)
+      } catch {
+        return json({ error: 'ยังไม่ยืนยันผล โปรดให้ผู้ดูแลตรวจสอบบัญชีก่อนลองอีกครั้ง' }, 500)
       }
     }
 
@@ -425,43 +339,9 @@ Deno.serve(async (req) => {
         return json({ error: 'ไม่สามารถระงับบัญชีของตนเองได้' }, 400)
       }
 
-      const { data: targetProfile, error: targetProfileError } = await supabaseAdmin
-        .from('profiles')
-        .select('status')
-        .eq('user_id', target.userId)
-        .maybeSingle()
-      if (targetProfileError) {
-        return json({ error: targetProfileError.message }, 500)
-      }
-      if (!targetProfile) {
-        return json({ error: 'ไม่พบโปรไฟล์ผู้ใช้' }, 404)
-      }
-
-      const previousStatus = targetProfile.status || 'active'
-      const { error: profileError } = await supabaseAdmin
-        .from('profiles')
-        .update({ status, updated_at: new Date().toISOString() })
-        .eq('user_id', target.userId)
-
-      if (profileError) {
-        return json({ error: profileError.message }, 400)
-      }
-
-      const teacherId = cleanText(body.teacher_id ?? body.teacherId) || (target.teacher?.id ? String(target.teacher.id) : '')
-      let teacherQuery = supabaseAdmin.from('teachers').update({ status })
-      teacherQuery = teacherId
-        ? teacherQuery.eq('id', teacherId)
-        : teacherQuery.eq('user_id', target.userId)
-
-      const { error: teacherError } = await teacherQuery
-      if (teacherError) {
-        // Keep profile status consistent if the teacher row update fails.
-        await supabaseAdmin
-          .from('profiles')
-          .update({ status: previousStatus, updated_at: new Date().toISOString() })
-          .eq('user_id', target.userId)
-        return json({ error: teacherError.message }, 400)
-      }
+      const { error } = await manage(status === 'inactive' ? 'suspend' : 'activate',
+        target.userId, target.teacher ? String(target.teacher.id) : null)
+      if (error) return json({ error: 'ไม่สามารถเปลี่ยนสถานะบัญชีนี้ได้' }, 403)
 
       return json({
         success: true,
@@ -476,6 +356,7 @@ Deno.serve(async (req) => {
       const providedPassword = rawPassword === undefined || rawPassword === null
         ? ''
         : String(rawPassword).trim()
+      if (!owner && providedPassword && providedPassword.length < 12) return json({ error: 'รหัสชั่วคราวต้องมีอย่างน้อย 12 ตัวอักษร' }, 400)
       if (providedPassword && providedPassword.length < 6) {
         return json({ error: 'รหัสผ่านชั่วคราวต้องมีอย่างน้อย 6 ตัวอักษร' }, 400)
       }
@@ -486,22 +367,22 @@ Deno.serve(async (req) => {
         return json({ error: 'ไม่พบบัญชีผู้ใช้ของอาจารย์ท่านนี้' }, 404)
       }
 
+      const { data: reservation, error } = await manage('reset_password', target.userId,
+        target.teacher ? String(target.teacher.id) : null)
+      if (error || !reservation?.event) return json({ error: 'ไม่สามารถรีเซ็ตบัญชีนี้ได้' }, 403)
+
       const { data: updatedAuth, error: authError } = await supabaseAdmin.auth.admin.updateUserById(
-        target.userId,
-        { password: tempPassword }
+        target.userId, { password: tempPassword }
       )
-      if (authError) {
-        return json({ error: mapAuthCreateError(authError.message) }, 400)
+      // Leave uncertain results pending so no second reset or promotion can race this call.
+      if (authError ? !authError.status || authError.status >= 500 || authError.status === 0 : updatedAuth?.user?.id !== target.userId) {
+        return json({ error: 'ยังไม่ยืนยันผล โปรดให้ผู้ดูแลตรวจสอบประวัติก่อนลองอีกครั้ง' }, 503)
       }
-
-      const { error: profileError } = await supabaseAdmin
-        .from('profiles')
-        .update({ must_change_password: true, updated_at: new Date().toISOString() })
-        .eq('user_id', target.userId)
-
-      if (profileError) {
-        return json({ error: `เปลี่ยนรหัสผ่านแล้วแต่ไม่สามารถอัปเดตสถานะบังคับเปลี่ยนรหัสผ่านได้: ${profileError.message}` }, 500)
-      }
+      const { error: finishError } = await supabaseAdmin.rpc('finish_teacher_reset', {
+        ticket: reservation.event, caller: callerId, success: !authError,
+      })
+      if (finishError) return json({ error: 'โปรดให้ผู้ดูแลตรวจสอบประวัติการรีเซ็ตก่อนลองอีกครั้ง' }, 500)
+      if (authError) return json({ error: mapAuthCreateError(authError.message) }, 400)
 
       return json({
         success: true,
@@ -546,8 +427,7 @@ Deno.serve(async (req) => {
     }
 
     return json({ error: 'Unknown action' }, 400)
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    return json({ error: message }, 500)
+  } catch {
+    return json({ error: 'ยังไม่ยืนยันผล โปรดตรวจสอบประวัติก่อนลองอีกครั้ง' }, 500)
   }
 })

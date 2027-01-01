@@ -1,21 +1,17 @@
+import SelfPassword from '@/components/SelfPassword';
 import { StudentResultsRefresh, useStudentResults } from '@/components/StudentResultsRefresh';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Calendar, BookOpen, TrendingUp, CheckCircle, Newspaper, Clock, ArrowRight, KeyRound, Eye, EyeOff, FileText } from 'lucide-react';
+import { Calendar, BookOpen, TrendingUp, CheckCircle, Newspaper, Clock, ArrowRight, FileText } from 'lucide-react';
 import TimeOfDayPill, {
   TimeOfDayBadgeIcon,
   TimeOfDayBannerBackdrop,
   getTimeOfDayInfo,
 } from '@/components/TimeOfDayPill';
 import { studentAuthService } from '@/services/studentAuthService';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useToast } from '@/hooks/use-toast';
 import StudentLayout from '@/components/StudentLayout';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import MediaDisplay from '@/components/MediaDisplay';
 import { parseNewsMedia } from '@/utils/mediaUtils';
 import { parseNewsCategory } from '@/utils/categoryUtils';
@@ -52,15 +48,7 @@ interface GradeRow {
 
 const StudentDashboard = () => {
   const assisted = !!studentAuthService.getSavedSession()?.supportUntil;
-  const { user, profile, signOut } = useAuth();
-  const navigate = useNavigate();
-  const { toast } = useToast();
-  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
-  const [passwordForm, setPasswordForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
-  const [showOldPass, setShowOldPass] = useState(false);
-  const [showNewPass, setShowNewPass] = useState(false);
-  const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
-  const [passwordError, setPasswordError] = useState('');
+  const { user, profile } = useAuth();
   const [student, setStudent] = useState<Student | null>(null);
   const [todaySchedule, setTodaySchedule] = useState<ScheduleEntry[]>([]);
   const results = useStudentResults(user?.id ?? '');
@@ -146,66 +134,6 @@ const StudentDashboard = () => {
       console.error('Error fetching data:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleChangePassword = async () => {
-    setPasswordError('');
-    if (!passwordForm.oldPassword) {
-      setPasswordError('กรุณากรอกรหัสผ่านปัจจุบัน');
-      return;
-    }
-    if (!passwordForm.newPassword || passwordForm.newPassword.length < 8) {
-      setPasswordError('รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร');
-      return;
-    }
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setPasswordError('รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน');
-      return;
-    }
-
-    const currentStudentId = student?.student_id || user?.user_metadata?.student_id;
-    if (!currentStudentId) {
-      setPasswordError('ไม่พบข้อมูลรหัสนักศึกษา');
-      return;
-    }
-
-    setIsSubmittingPassword(true);
-    try {
-      const res = await studentAuthService.changePassword(
-        currentStudentId,
-        passwordForm.oldPassword,
-        passwordForm.newPassword
-      );
-      if (!res.success) {
-        setPasswordError(res.error || 'เปลี่ยนรหัสผ่านไม่สำเร็จ');
-        return;
-      }
-
-      toast({
-        title: "เปลี่ยนรหัสผ่านสำเร็จ",
-        description: "ระบบกำลังนำท่านออกจากระบบ กรุณาเข้าสู่ระบบใหม่ด้วยรหัสผ่านใหม่",
-      });
-      setPasswordModalOpen(false);
-      setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-
-      // Immediate logout as requested by the user:
-      // "เปลี่ยนรหัสแล้วออกจากระบบทันที่"
-      setTimeout(async () => {
-        studentAuthService.logout();
-        if (signOut) {
-          try {
-            await signOut();
-          } catch (e) {
-            console.warn('signOut error:', e);
-          }
-        }
-        navigate(`/student-login?studentId=${encodeURIComponent(currentStudentId)}&changed=true`, { replace: true });
-      }, 1000);
-    } catch (err: any) {
-      setPasswordError(err.message || 'เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน');
-    } finally {
-      setIsSubmittingPassword(false);
     }
   };
 
@@ -379,16 +307,7 @@ const StudentDashboard = () => {
                   </p>
                 </div>
 
-                {!assisted && <button
-                  onClick={() => {
-                    setPasswordError('');
-                    setPasswordModalOpen(true);
-                  }}
-                  className="flex items-center gap-2 bg-white/90 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.12] backdrop-blur-xl rounded-2xl px-4 py-3 transition-all border border-slate-300/80 dark:border-white/[0.08] text-slate-700 dark:text-white/90 text-sm font-medium shadow-sm dark:shadow-none cursor-pointer"
-                >
-                  <KeyRound size={16} className="text-primary dark:text-white/70" />
-                  <span>เปลี่ยนรหัสผ่าน</span>
-                </button>}
+                <SelfPassword />
 
                 <Link
                   to="/student/documents"
@@ -865,116 +784,6 @@ const StudentDashboard = () => {
           </div>
         </div>
       )}
-      {/* Change Password Dialog */}
-      <Dialog open={passwordModalOpen} onOpenChange={setPasswordModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-primary font-prompt">
-              <KeyRound className="w-5 h-5 text-primary" />
-              เปลี่ยนรหัสผ่านเข้าสู่ระบบ
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-800/60 rounded-xl p-3 text-xs text-blue-800 dark:text-blue-200 space-y-1">
-              <div><strong>รหัสนักศึกษา:</strong> {student?.student_id || user?.user_metadata?.student_id}</div>
-              <div>กรุณาระบุรหัสผ่านปัจจุบัน และกำหนดรหัสผ่านใหม่ที่ต้องการ</div>
-            </div>
-
-            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-200">
-              <span className="font-semibold">ข้อควรทราบ:</span> เพื่อความปลอดภัย เมื่อเปลี่ยนรหัสผ่านสำเร็จ ระบบจะนำท่านออกจากระบบทันที เพื่อให้ท่านเข้าสู่ระบบใหม่ด้วยรหัสผ่านใหม่
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <Label htmlFor="old-pass" className="flex items-center justify-between text-xs font-semibold">
-                  <span>รหัสผ่านเดิม หรือ ข้อมูลยืนยันตัวตน</span>
-                  <span className="text-[11px] font-normal text-emerald-600 dark:text-emerald-400">ใช้อีเมล หรือ เลขบัตร ปชช. แทนได้</span>
-                </Label>
-                <div className="relative mt-1">
-                  <Input
-                    id="old-pass"
-                    type={showOldPass ? 'text' : 'password'}
-                    value={passwordForm.oldPassword}
-                    onChange={(e) => setPasswordForm(p => ({ ...p, oldPassword: e.target.value }))}
-                    placeholder="รหัสผ่านปัจจุบัน หรือ อีเมล หรือ เลขบัตร ปชช. 13 หลัก"
-                    className="pr-10 "
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowOldPass(!showOldPass)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    title={showOldPass ? "ซ่อนข้อความ" : "แสดงข้อความ"}
-                  >
-                    {showOldPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-                <div className="text-[11px] text-muted-foreground mt-1.5 flex items-start gap-1">
-                  <span className="text-amber-600 dark:text-amber-400 font-bold shrink-0">จำรหัสเดิมไม่ได้?</span>
-                  <span>สามารถกรอก <strong>อีเมลที่ลงทะเบียน</strong> หรือ <strong>เลขบัตรประชาชน 13 หลัก</strong> เพื่อยืนยันตัวตนแทนได้</span>
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="new-pass">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</Label>
-                <div className="relative mt-1">
-                  <Input
-                    id="new-pass"
-                    type={showNewPass ? 'text' : 'password'}
-                    value={passwordForm.newPassword}
-                    onChange={(e) => setPasswordForm(p => ({ ...p, newPassword: e.target.value }))}
-                    placeholder="ระบุรหัสผ่านใหม่"
-                    className="pr-10 "
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPass(!showNewPass)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showNewPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="confirm-pass">ยืนยันรหัสผ่านใหม่</Label>
-                <Input
-                  id="confirm-pass"
-                  type="password"
-                  value={passwordForm.confirmPassword}
-                  onChange={(e) => setPasswordForm(p => ({ ...p, confirmPassword: e.target.value }))}
-                  placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง"
-                  className="mt-1 "
-                />
-              </div>
-            </div>
-
-            {passwordError && (
-              <p className="text-xs text-red-600 font-medium">{passwordError}</p>
-            )}
-
-            <div className="flex gap-2 pt-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setPasswordModalOpen(false);
-                  setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-                  setPasswordError('');
-                }}
-                className="flex-1"
-              >
-                ยกเลิก
-              </Button>
-              <Button
-                onClick={handleChangePassword}
-                disabled={isSubmittingPassword}
-                className="flex-1 bg-primary hover:bg-primary/90 text-white font-medium"
-              >
-                {isSubmittingPassword ? 'กำลังบันทึก...' : 'บันทึกรหัสผ่านใหม่'}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </StudentLayout>
   );
 };

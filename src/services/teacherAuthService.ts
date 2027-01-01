@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { generateEasyPassword } from '@/services/studentAuthService';
+import { generateStudentPassword } from '@/services/studentAuthService';
 
 // ค่า marker เดิมในอดีต ใช้สำหรับล้างข้อมูลเก่าออกจาก bio สาธารณะเท่านั้น
 const LEGACY_AUTH_MARKER_REGEX = /\s*<!--PBAC_AUTH:([\s\S]*?)-->\s*/g;
@@ -28,6 +28,7 @@ export interface TeacherDirectoryRecord {
 }
 
 export interface CreateTeacherAccountParams {
+  source?: 'excel';
   teacherId?: string;
   fullName: string;
   email: string;
@@ -56,7 +57,7 @@ interface CreateTeacherFunctionResponse {
   error?: string;
 }
 
-export const generateTeacherPassword = (): string => generateEasyPassword();
+export const generateTeacherPassword = (): string => generateStudentPassword() + 'Aa!';
 
 export const normalizeTeacherEmail = (raw: string): string => {
   const clean = raw.trim().toLowerCase();
@@ -148,6 +149,7 @@ export const teacherAuthService = {
 
     const res = await invokeTeacherFunction<CreateTeacherFunctionResponse>({
       action: 'create',
+      source: params.source,
       teacher_id: params.teacherId || null,
       full_name: cleanName,
       email: normalizedEmail,

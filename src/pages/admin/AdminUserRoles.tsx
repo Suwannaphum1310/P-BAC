@@ -1,3 +1,4 @@
+import { AccountHistory, PersonnelAccounts } from '@/components/admin/PersonnelAccounts';
 import { StaffDuties, type Assignment } from "@/components/admin/StaffDuties";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState, useEffect } from "react";
@@ -74,6 +75,11 @@ interface DepartmentOption {
 }
 
 const AdminUserRoles = () => {
+  const access = useStaff();
+  return access.level === 'super_admin' ? <OwnerAccounts /> : <PersonnelAccounts />;
+};
+
+const OwnerAccounts = () => {
   const { legacy } = useStaff();
   const { user } = useAuth();
   const [assignments, setAssignments] = useState<Map<string, Assignment> | null>(null);
@@ -559,6 +565,7 @@ const AdminUserRoles = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {!legacy && <AccountHistory />}
             <RosterImport kind="teacher" refresh={fetchAllData} />
             <Button
               variant="outline"

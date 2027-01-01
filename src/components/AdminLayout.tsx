@@ -157,7 +157,7 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
       items: [
         { icon: IconMenuCommittees, label: 'อาจารย์และคณะกรรมการ', href: '/dashboard/teachers' },
         { icon: IconMenuRooms, label: 'จัดการห้องเรียน', href: '/dashboard/rooms' },
-        { icon: IconMenuUserRoles, label: 'บัญชีอาจารย์และสิทธิ์', href: '/dashboard/user-roles' },
+        { icon: IconMenuUserRoles, label: access.level === 'super_admin' ? 'บัญชีอาจารย์และสิทธิ์' : 'บัญชีครู', href: '/dashboard/user-roles' },
       ],
     },
   ];

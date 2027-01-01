@@ -7,10 +7,10 @@ import { canVisit, duties, resolveAccess } from '../src/utils/staffAccess.ts';
 const base = ['/dashboard', '/dashboard/grades', '/dashboard/attendance', '/dashboard/schedule'];
 const byDuty = {
   news: ['news'], slides: ['hero-slides'], calendar: ['calendar'], documents: ['documents'],
-  registrar: ['students', 'applications'], academic: ['subjects', 'programs', 'rooms', 'term'], personnel: ['teachers'],
+  registrar: ['students', 'applications'], academic: ['subjects', 'programs', 'rooms', 'term'], personnel: ['teachers', 'user-roles'],
 };
 const management = ['registrar', 'academic', 'personnel'];
-const ownerOnly = ['/dashboard/user-roles'];
+const ownerOnly = [];
 const links = Object.values(byDuty).flat().map(name => '/dashboard/' + name);
 const all = [...base, ...links, ...ownerOnly].sort();
 

@@ -123,6 +123,7 @@ export function RosterImport({ kind, refresh }: { kind: Kind; refresh: () => Pro
         for (const row of rows) {
           try {
             const account = await teacherAuthService.createOrAssignAccount({
+              source: 'excel',
               fullName: row.first + ' ' + row.last,
               email: row.email,
               employeeCode: row.code,
@@ -155,7 +156,7 @@ export function RosterImport({ kind, refresh }: { kind: Kind; refresh: () => Pro
         <p className="text-sm">
           {student
             ? 'เว้นอีเมลว่างได้ หากพบข้อผิดพลาดจะไม่บันทึกทั้งชุด'
-            : 'สร้างทีละบัญชีในสิทธิ์ครูผู้สอน แถวที่สำเร็จจะคงอยู่หากแถวอื่นล้มเหลว หลังนำเข้าเลือก “จัดหน้าที่” เพื่อมอบหมายสิทธิ์เพิ่มเติม'}
+            : 'สร้างทีละบัญชีในสิทธิ์ครูผู้สอน แถวที่สำเร็จจะคงอยู่หากแถวอื่นล้มเหลว เฉพาะ Super Admin ที่มอบหมายหน้าที่เพิ่มเติมได้'}
         </p>
         {!results.length && (
           <div className="flex flex-wrap gap-3 items-center">

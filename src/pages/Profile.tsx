@@ -1,3 +1,4 @@
+import SelfPassword from '@/components/SelfPassword';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -314,6 +315,7 @@ const ProfilePageContent = () => {
                     <div className="text-center">
                         <h2 className="text-2xl font-bold text-foreground">{displayName}</h2>
                         <p className="text-muted-foreground">{profile?.email}</p>
+                        <div className="mt-4"><SelfPassword /></div>
                     </div>
                 </div>
 

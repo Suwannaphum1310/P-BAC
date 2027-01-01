@@ -1015,6 +1015,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      my_password_changes: { Args: { _token?: string }; Returns: { changed_at: string }[] }
       edit_attendance: {Args: {p_id: string; p_entry: string; p_revision: string; p_status: string | null}; Returns: undefined}
       save_grade_changes: {Args: {p_student: string; p_year: number; p_term: number; p_changes: Json}; Returns: undefined}
       academic_history: {
@@ -1082,6 +1083,8 @@ export type Database = {
         Args: { _student_db_id: string; _new_password: string }
         Returns: Json
       }
+      personnel_directory: { Args: Record<never, never>; Returns: Json }
+      teacher_account_history: { Args: { page_no?: number }; Returns: Json }
       roster_check: { Args: { kind: string; entries: Json }; Returns: Json }
       import_students: { Args: { entries: Json }; Returns: Json }
       student_access_history: { Args: { target: string | null; page_no: number }; Returns: Json }

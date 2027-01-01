@@ -9,9 +9,9 @@ with expected(sig, fingerprint, allow_anon, allow_staff) as (
     ('normal_student_change_password(uuid,text,text)','fdde830b1a6236df0b9344165cd4b8bb',false,false),
     ('normal_student_update_profile(uuid,jsonb)','844fa046075cd85c41c72845e2b2fbd6',false,false),
     ('pbac_student_from_token(uuid)','a438bc1c4915c970fdfbb375ee08a10d',true,true),
-    ('roster_check(text,jsonb)','e114cf70010cb7c0eefeff66e31c601a',false,true),
+    ('roster_check(text,jsonb)',case when to_regclass('public.teacher_account_events') is null then 'e114cf70010cb7c0eefeff66e31c601a' else '3ded1d7ab99fa07d97b50f43e5be035f' end,false,true),
     ('student_access_history(uuid,integer)','4892450e70c731cecfad5b22fd9225f0',false,true),
-    ('student_change_password(uuid,text,text)','8456f1017135aefebd0d8693dd00077a',true,true),
+    ('student_change_password(uuid,text,text)',case when to_regclass('public.password_change_events') is null then '8456f1017135aefebd0d8693dd00077a' else '6160d03b5353eea48e8f99a317a8eed2' end,true,true),
     ('student_update_profile(uuid,jsonb)','5574e65ab066c03a6ed1a4a5abdc4af0',true,true),
     ('switch_schedule_term(integer,integer,text)','d0484a897dba51a689ca19386bb8d286',false,true),
     ('term_readiness(integer)','9f06fea83dbb08a7cdc2f08abfc7cb3c',false,true)

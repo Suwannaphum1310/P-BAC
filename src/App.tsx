@@ -205,7 +205,7 @@ const App = () => (
                   </ProtectedRoute>
                 } />
                 <Route path="/dashboard/user-roles" element={
-                  <ProtectedRoute requiredRole={['admin']}>
+                  <ProtectedRoute requiredRole={['teacher', 'admin']}>
                     <AdminUserRoles />
                   </ProtectedRoute>
                 } />
