@@ -42,7 +42,7 @@ const routes = new Map<string, Duty | 'staff' | 'super_admin'>([
   ['/dashboard/news', 'news'], ['/dashboard/hero-slides', 'slides'],
   ['/dashboard/calendar', 'calendar'], ['/dashboard/documents', 'documents'],
   ['/dashboard/students', 'registrar'], ['/dashboard/applications', 'registrar'],
-  ['/dashboard/subjects', 'academic'], ['/dashboard/programs', 'academic'],
+  ['/dashboard/term', 'academic'], ['/dashboard/subjects', 'academic'], ['/dashboard/programs', 'academic'],
   ['/dashboard/rooms', 'academic'], ['/dashboard/teachers', 'personnel'],
   ['/dashboard/user-roles', 'super_admin'],
 ]);

@@ -145,6 +145,7 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
         { icon: IconMenuStudents, label: 'ข้อมูลนักศึกษา', href: '/dashboard/students' },
         { icon: IconMenuAttendance, label: 'เช็คชื่อ', href: '/dashboard/attendance' },
         { icon: IconMenuGrades, label: 'จัดการเกรด', href: '/dashboard/grades' },
+        { icon: IconMenuSchedule, label: 'เตรียมเปิดภาคเรียน', href: '/dashboard/term' },
         { icon: IconMenuSchedule, label: hasDuty(access, 'academic') ? 'ตารางเรียน' : 'ตารางสอนของฉัน', href: '/dashboard/schedule' },
         { icon: IconMenuSubjects, label: 'จัดการวิชา', href: '/dashboard/subjects' },
         { icon: IconMenuSubjects, label: 'หลักสูตรที่เปิดสอน', href: '/dashboard/programs' },

@@ -1,3 +1,4 @@
+import { studentAuthService } from '@/services/studentAuthService';
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -50,6 +51,16 @@ const StudentLayout = ({ children, title }: StudentLayoutProps) => {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const [supportUntil] = useState(() => studentAuthService.getSavedSession()?.supportUntil);
+  useEffect(() => {
+    if (!supportUntil) return;
+    const expire = () => {
+      if (Date.now() >= supportUntil) window.location.replace(withBase('/student-login/'));
+    };
+    const timer = window.setTimeout(expire, Math.max(0, supportUntil - Date.now()) + 25);
+    window.addEventListener('pageshow',expire);
+    return () => { clearTimeout(timer); window.removeEventListener('pageshow',expire); };
+  }, [supportUntil]);
   const { toast } = useToast();
   const { profile, user, signOut } = useAuth();
   const [studentName, setStudentName] = useState<string | null>(null);
@@ -338,7 +349,7 @@ const StudentLayout = ({ children, title }: StudentLayoutProps) => {
             <NotificationBell />
             <div className="w-px h-6 bg-border/60 mx-1 hidden sm:block" />
             <Link
-              to="/profile"
+              to={supportUntil ? '/student' : '/profile'}
               className="flex items-center gap-2.5 px-2 sm:px-3 py-1.5 rounded-xl hover:bg-muted/80 transition-all cursor-pointer group"
             >
               {profile?.avatar_url ? (
@@ -367,6 +378,10 @@ const StudentLayout = ({ children, title }: StudentLayoutProps) => {
             key={location.pathname}
             className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-out fill-mode-both"
           >
+            {supportUntil && <aside className="mb-4 p-3 rounded-lg bg-amber-100 text-amber-950 text-sm font-medium">
+              เจ้าหน้าที่กำลังดูแบบอ่านอย่างเดียว · สิ้นสุด {new Date(supportUntil).toLocaleTimeString('th-TH')}
+              <button className="ml-3 underline" onClick={handleLogout}>จบการเข้าแทน</button>
+            </aside>}
             {children}
           </div>
         </main>

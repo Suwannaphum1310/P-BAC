@@ -2,6 +2,7 @@ import { StaffDuties, type Assignment } from "@/components/admin/StaffDuties";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState, useEffect } from "react";
 import { useStaff } from "@/components/StaffBoundary";
+import { RosterImport } from '@/components/admin/RosterImport';
 import AdminLayout from "@/components/AdminLayout";
 import { withBase } from "@/utils/basePath";
 import { Button } from "@/components/ui/button";
@@ -558,6 +559,7 @@ const AdminUserRoles = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <RosterImport kind="teacher" refresh={fetchAllData} />
             <Button
               variant="outline"
               onClick={() => {

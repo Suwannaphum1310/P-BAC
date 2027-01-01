@@ -39,6 +39,7 @@ export interface StudentAuthRecord {
 }
 
 interface StudentSession {
+  supportUntil?: number;
   user: any;
   student: StudentAuthRecord;
   token?: string;
@@ -320,21 +321,29 @@ export const studentAuthService = {
       if (!error && result.ok) {
         const serverStudent = asRecord(result.student) as Partial<StudentAuthRecord>;
         this.updateSavedStudentSession(serverStudent);
-        return this.mergeStudentProfile({ ...saved.student, ...serverStudent } as StudentAuthRecord);
+        const latest = { ...saved.student, ...serverStudent } as StudentAuthRecord;
+        return saved.supportUntil ? latest : this.mergeStudentProfile(latest);
       }
 
       if (!error && result.error === 'invalid_session') {
         // Token expired or was revoked (e.g. admin reset the password).
-        localStorage.removeItem(STORAGE_SESSION_KEY);
+        (saved.supportUntil ? sessionStorage : localStorage).removeItem(STORAGE_SESSION_KEY);
         return null;
       }
     }
 
-    return this.mergeStudentProfile(saved.student);
+    return saved.supportUntil ? null : this.mergeStudentProfile(saved.student);
   },
 
   getSavedSession(): StudentSession | null {
     try {
+      const assisted = sessionStorage.getItem(STORAGE_SESSION_KEY);
+      if (assisted) {
+        const support = JSON.parse(assisted) as StudentSession;
+        if (support.token && support.supportUntil && support.supportUntil > Date.now()) return support;
+        sessionStorage.removeItem(STORAGE_SESSION_KEY);
+        return null;
+      }
       const saved = localStorage.getItem(STORAGE_SESSION_KEY);
       if (!saved) return null;
       const parsed = JSON.parse(saved) as StudentSession;
@@ -364,7 +373,7 @@ export const studentAuthService = {
 
       const updatedStudent: StudentAuthRecord = { ...saved.student, ...partial };
 
-      if (updatedStudent.student_id) {
+      if (updatedStudent.student_id && !saved.supportUntil) {
         this.saveStudentProfileOverride(updatedStudent.student_id, {
           first_name: updatedStudent.first_name,
           last_name: updatedStudent.last_name,
@@ -389,7 +398,7 @@ export const studentAuthService = {
           }
         : saved.user;
 
-      localStorage.setItem(
+      (saved.supportUntil ? sessionStorage : localStorage).setItem(
         STORAGE_SESSION_KEY,
         JSON.stringify({
           ...saved,
@@ -425,6 +434,7 @@ export const studentAuthService = {
       avatar_url?: string | null;
     }
   ): Promise<{ error: Error | null; dbPersisted: boolean }> {
+    if (this.getSavedSession()?.supportUntil) return { error: new Error('เปิดดูได้อย่างเดียว'), dbPersisted: false };
     const payload: Record<string, string | null> = {};
     if (updates.first_name !== undefined) payload.first_name = updates.first_name;
     if (updates.last_name !== undefined) payload.last_name = updates.last_name;
@@ -467,7 +477,7 @@ export const studentAuthService = {
         if (error) console.warn('student_logout failed:', error.message);
       });
     }
-    localStorage.removeItem(STORAGE_SESSION_KEY);
+    (saved?.supportUntil ? sessionStorage : localStorage).removeItem(STORAGE_SESSION_KEY);
   },
 
   clearSession() {
@@ -523,7 +533,7 @@ export const studentAuthService = {
     }
   },
 
-  persistStudentSession(enrichedStudent: any, token?: string) {
+  persistStudentSession(enrichedStudent: any, token?: string, supportUntil?: number) {
     const userSession = {
       id: enrichedStudent.id,
       email: enrichedStudent.email || `${(enrichedStudent.student_id || 'student').toLowerCase()}@student.pbac.ac.th`,
@@ -542,7 +552,8 @@ export const studentAuthService = {
       },
     };
 
-    localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify({
+    (supportUntil ? sessionStorage : localStorage).setItem(STORAGE_SESSION_KEY, JSON.stringify({
+      supportUntil,
       user: userSession,
       student: enrichedStudent,
       token,
@@ -559,30 +570,17 @@ export const studentAuthService = {
     return { success: true, student: this.mergeStudentProfile(studentRecord) };
   },
 
-  /**
-   * Admin/Teacher instant switch into a student account.
-   * The server issues a short-lived student session token for profile actions.
-   */
-  async loginAsStudent(studentRecord: any): Promise<{ success: boolean; user?: any; student?: any; error?: string }> {
-    const prep = await this.prepareStudentForLogin(studentRecord);
-    if (!prep.success || !prep.student) {
-      return { success: false, error: prep.error };
+  async loginAsStudent(studentRecord: StudentAuthRecord, reason: string) {
+    const { data, error } = await supabase.rpc('admin_issue_student_session', {
+      _student_db_id: studentRecord.id, _reason: reason,
+    });
+    const result = asRecord(data);
+    const until = Date.parse(result.expires_at);
+    if (error || !result.ok || !result.token || !Number.isFinite(until)) {
+      return { success: false, error: 'ตรวจสอบสิทธิ์ สถานะนักศึกษา และเหตุผลการเปิดบัญชี' };
     }
-
-    let token: string | undefined;
-    if (prep.student.id) {
-      const { data, error } = await supabase.rpc('admin_issue_student_session', {
-        _student_db_id: prep.student.id,
-      });
-      const result = asRecord(data);
-      if (error || !result.ok) {
-        return { success: false, error: 'ไม่สามารถเปิดเซสชันนักศึกษาได้' };
-      }
-      token = result.token;
-    }
-
-    const { userSession, student: savedStudent } = this.persistStudentSession(prep.student, token);
-    return { success: true, user: userSession, student: savedStudent };
+    this.persistStudentSession({ id: studentRecord.id, student_id: studentRecord.student_id }, result.token, until);
+    return { success: true };
   },
 
   // Password changes require a live session. Recovery uses a separate one-time grant.

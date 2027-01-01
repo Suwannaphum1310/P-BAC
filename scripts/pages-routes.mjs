@@ -39,6 +39,7 @@ export const staticRoutes = [
   'dashboard/attendance',
   'dashboard/grades',
   'dashboard/schedule',
+  'dashboard/term',
   'dashboard/calendar',
   'dashboard/activities',
   'dashboard/subjects',

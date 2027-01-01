@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 
 interface ScheduleEntryModalProps {
   termKey?: number;
+  draft?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   entry?: Partial<ScheduleEntry> | null;
@@ -31,6 +32,7 @@ interface ScheduleEntryModalProps {
 
 export function ScheduleEntryModal({
   termKey,
+  draft = false,
   open,
   onOpenChange,
   entry,
@@ -186,7 +188,11 @@ export function ScheduleEntryModal({
         room_id: formData.room_id || null,
       };
 
-      if (formData.id) {
+      if (draft && termKey !== undefined) {
+        const { error } = await supabase.rpc('edit_term_draft', { target: termKey, entry: payload });
+        if (error) throw error;
+        toast.success('เพิ่มคาบในฉบับร่างแล้ว');
+      } else if (formData.id) {
         // Update existing entry
         const { error } = await supabase
           .from('schedule_entries')

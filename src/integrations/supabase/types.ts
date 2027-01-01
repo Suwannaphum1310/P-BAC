@@ -1024,7 +1024,7 @@ export type Database = {
       academic_impact: {Args: {k: string; target: string}; Returns: {grades: number; attendance: number; scheduled: boolean}}
       archive_academic: {Args: {k: string; target: string; restore: boolean}; Returns: undefined}
       active_schedule_term: {Args: Record<never, never>; Returns: number}
-      switch_schedule_term: {Args: {expected: number; target: number}; Returns: undefined}
+      switch_schedule_term: {Args: {expected: number; target: number; preview_version: string}; Returns: undefined}
       mark_unchecked_present: {Args: {entry_id: string; pupils: string[]; at_time: string}; Returns: number}
       staff_portal_access: {
         Args: Record<never, never>
@@ -1082,8 +1082,13 @@ export type Database = {
         Args: { _student_db_id: string; _new_password: string }
         Returns: Json
       }
+      roster_check: { Args: { kind: string; entries: Json }; Returns: Json }
+      import_students: { Args: { entries: Json }; Returns: Json }
+      student_access_history: { Args: { target: string | null; page_no: number }; Returns: Json }
+      term_readiness: { Args: { target: number }; Returns: Json }
+      edit_term_draft: { Args: { target: number; entry: Json; remove_id?: string }; Returns: undefined }
       admin_issue_student_session: {
-        Args: { _student_db_id: string }
+        Args: { _student_db_id: string; _reason: string }
         Returns: Json
       }
       admin_student_credential_status: {

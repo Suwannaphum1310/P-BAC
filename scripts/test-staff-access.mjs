@@ -7,7 +7,7 @@ import { canVisit, duties, resolveAccess } from '../src/utils/staffAccess.ts';
 const base = ['/dashboard', '/dashboard/grades', '/dashboard/attendance', '/dashboard/schedule'];
 const byDuty = {
   news: ['news'], slides: ['hero-slides'], calendar: ['calendar'], documents: ['documents'],
-  registrar: ['students', 'applications'], academic: ['subjects', 'programs', 'rooms'], personnel: ['teachers'],
+  registrar: ['students', 'applications'], academic: ['subjects', 'programs', 'rooms', 'term'], personnel: ['teachers'],
 };
 const management = ['registrar', 'academic', 'personnel'];
 const ownerOnly = ['/dashboard/user-roles'];

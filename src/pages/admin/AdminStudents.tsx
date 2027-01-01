@@ -1,3 +1,5 @@
+import { RosterImport } from '@/components/admin/RosterImport';
+import { StudentAccessHistory } from '@/components/admin/StudentAccessHistory';
 import { loadPages } from '@/services/loadAcademicPages';
 import { AcademicArchive, ArchiveImpact, changeArchive } from '@/components/admin/AcademicArchive';
 import { useStaff } from '@/components/StaffBoundary';
@@ -43,7 +45,9 @@ interface Department {
 }
 
 const AdminStudents = () => {
-  const allGrades = hasDuty(useStaff(), 'academic');
+  const access = useStaff();
+  const allGrades = hasDuty(access, 'academic');
+  const [reason,setReason] = useState('');
   const { toast } = useToast();
   const { exportTableToPdf } = usePdfExport();
   const { exportTableToExcel } = useExcelExport();
@@ -91,6 +95,7 @@ const AdminStudents = () => {
   };
 
   const handleOpenPasswordDialog = async (student: Student) => {
+    setReason('');
     setPasswordDialog({
       isOpen: true,
       student,
@@ -636,6 +641,8 @@ const AdminStudents = () => {
             <FileDown size={18} />
             Export Excel
           </Button>
+          <RosterImport kind="student" refresh={fetchData} />
+          {access.level==='super_admin' && <StudentAccessHistory student={null} />}
           <Button onClick={() => handleOpenModal()} className="gap-2">
             <Plus size={18} />
             เพิ่มนักศึกษา
@@ -1214,14 +1221,19 @@ const AdminStudents = () => {
                       </div>}
                     </div>
                     <div className="pt-1.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+                      <StudentAccessHistory student={passwordDialog.student.id} />
+                      <Label className="block mt-3" htmlFor="access-reason">เหตุผลที่ต้องเปิดบัญชีแทนนักศึกษา</Label>
+                      <Input id="access-reason" placeholder="เช่น ตรวจสอบตารางเรียนตามคำร้อง" value={reason} maxLength={300}
+                        onChange={e=>setReason(e.target.value)} />
+                      <p className="text-xs text-muted-foreground">ระบุ 8–300 ตัวอักษร ห้ามใส่รหัสผ่านหรือข้อมูลส่วนตัวเพิ่มเติม</p>
                       <Button
                         type="button"
-                        disabled={passwordDialog.isSaving || switchingStudent || !passwordDialog.student}
+                        disabled={passwordDialog.isSaving || switchingStudent || !passwordDialog.student || Array.from(reason.trim()).length<8}
                         onClick={async () => {
                           if (!passwordDialog.student || switchingStudent) return;
                           setSwitchingStudent(true);
                           try {
-                            const res = await studentAuthService.loginAsStudent(passwordDialog.student);
+                            const res = await studentAuthService.loginAsStudent(passwordDialog.student, reason.trim());
                             if (!res.success) {
                               toast({
                                 title: "ไม่สามารถเข้าสู่ระบบบัญชีนักศึกษาได้",
@@ -1232,7 +1244,8 @@ const AdminStudents = () => {
                               return;
                             }
                             // Keep the newly issued student session; only end the staff Auth session.
-                            await supabase.auth.signOut();
+                            const { error } = await supabase.auth.signOut({ scope:'local' });
+                            if (error) { studentAuthService.clearSession(); throw error; }
                             window.location.assign(withBase('/student'));
                           } catch (err: any) {
                             toast({
@@ -1250,10 +1263,10 @@ const AdminStudents = () => {
                         ) : (
                           <LogIn size={16} />
                         )}
-                        เข้าสู่ระบบบัญชีนักศึกษานี้ทันที
+                        เปิดดูบัญชีแบบอ่านอย่างเดียว
                       </Button>
                       <p className="text-[11px] text-center text-slate-500 dark:text-slate-400">
-                        * ระบบจะออกจากระบบบัญชีอาจารย์ / ผู้ดูแลระบบปัจจุบันให้อัตโนมัติ
+                        ระบบจะบันทึกผู้เปิด เหตุผลและเวลา ออกจากบัญชีเจ้าหน้าที่ แล้วเปิดดูได้ 10 นาที
                       </p>
                     </div>
                   </div>

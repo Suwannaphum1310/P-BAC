@@ -1,3 +1,4 @@
+import { studentAuthService } from '@/services/studentAuthService';
 import { StaffBoundary } from './StaffBoundary';
 import { Navigate, Link } from 'react-router-dom';
 import { useAuth, AppRole } from '@/contexts/AuthContext';
@@ -26,6 +27,10 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   const loginPath = requiredRole === 'student' ? '/student-login' : '/login';
   if (!user) {
     return <Navigate to={loginPath} replace />;
+  }
+
+  if (role === 'student' && !requiredRole && studentAuthService.getSavedSession()?.supportUntil) {
+    return <Navigate to="/student" replace />;
   }
 
   // Suspended accounts are rejected by AuthContext; never allow protected pages to render.

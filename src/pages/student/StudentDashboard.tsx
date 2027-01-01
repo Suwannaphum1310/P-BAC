@@ -51,6 +51,7 @@ interface GradeRow {
 }
 
 const StudentDashboard = () => {
+  const assisted = !!studentAuthService.getSavedSession()?.supportUntil;
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -378,7 +379,7 @@ const StudentDashboard = () => {
                   </p>
                 </div>
 
-                <button
+                {!assisted && <button
                   onClick={() => {
                     setPasswordError('');
                     setPasswordModalOpen(true);
@@ -387,7 +388,7 @@ const StudentDashboard = () => {
                 >
                   <KeyRound size={16} className="text-primary dark:text-white/70" />
                   <span>เปลี่ยนรหัสผ่าน</span>
-                </button>
+                </button>}
 
                 <Link
                   to="/student/documents"
@@ -397,13 +398,13 @@ const StudentDashboard = () => {
                   <span>เอกสารและคู่มือ</span>
                 </Link>
 
-                <Link
+                {!assisted && <Link
                   to="/profile"
                   className="hidden md:flex items-center gap-2 bg-primary/10 dark:bg-white/[0.08] hover:bg-primary/20 dark:hover:bg-white/[0.14] backdrop-blur-xl rounded-2xl px-4 py-3 transition-all border border-primary/20 dark:border-white/[0.1] text-primary dark:text-white text-sm font-medium"
                 >
                   <span>ดูโปรไฟล์</span>
                   <ArrowRight size={16} />
-                </Link>
+                </Link>}
               </div>
             </div>
           </div>

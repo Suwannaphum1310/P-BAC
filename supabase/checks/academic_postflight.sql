@@ -19,7 +19,9 @@ begin
    or has_table_privilege('authenticated','public.academic_archive','INSERT,UPDATE,DELETE')
    or has_function_privilege('anon','public.mark_unchecked_present(uuid,uuid[],timestamptz)','EXECUTE')
    or has_function_privilege('anon','public.archive_academic(text,uuid,boolean)','EXECUTE')
-   or has_function_privilege('anon','public.switch_schedule_term(integer,integer)','EXECUTE')
+   or coalesce(has_function_privilege('anon',coalesce(
+     to_regprocedure('public.switch_schedule_term(integer,integer,text)'),
+     to_regprocedure('public.switch_schedule_term(integer,integer)')),'EXECUTE'),true)
    then raise exception 'Check academic privileges'; end if;
 end $$;
 select 'VERIFIED' as academic_checks;

@@ -283,7 +283,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const applyStudentSession = (student: StudentAuthRecord) => {
     if (!student) return;
-    const mergedStudent = studentAuthService.mergeStudentProfile(student);
+    const mergedStudent = studentAuthService.getSavedSession()?.supportUntil
+      ? student : studentAuthService.mergeStudentProfile(student);
     const studentId = mergedStudent.student_id || 'student';
     const studentEmail = mergedStudent.email || `${studentId.toLowerCase()}@student.pbac.ac.th`;
     const fullName =
@@ -360,12 +361,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // 1. Check if student is logged in via studentAuthService first
     const saved = studentAuthService.getSavedSession();
     if (saved?.student) {
-      applyStudentSession(saved.student);
-      setLoading(false);
+      // Never render an assisted view from a cached record until the server confirms access.
+      if (!saved.supportUntil) {
+        applyStudentSession(saved.student);
+        setLoading(false);
+      }
       // Async refresh student row from Supabase DB (plus application photo / overrides)
       studentAuthService
         .getCurrentStudent({ id: saved.student.id, user_metadata: { student_id: saved.student.student_id } })
+        .catch(() => saved.supportUntil ? null : undefined)
         .then((freshStudent) => {
+          if (freshStudent === undefined) return;
+          if (saved.supportUntil && studentAuthService.getSavedSession()?.token !== saved.token) {
+            setProfileLoading(false);
+            setRoleLoading(false);
+            return;
+          }
           if (freshStudent) {
             studentAuthService.updateSavedStudentSession(freshStudent);
             applyStudentSession(freshStudent);
@@ -376,9 +387,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setProfile(null);
             setResolvedRole(null);
             setRoleLoading(false);
+            setProfileLoading(false);
           }
-        })
-        .catch(() => {});
+        });
     }
 
     // 2. Staff/teacher ต้องมี Supabase Auth session เท่านั้น

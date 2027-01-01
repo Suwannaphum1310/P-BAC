@@ -15,12 +15,30 @@ insert into rooms(id,name) select pg_temp.qa(n),'QA-R'||n from generate_series(9
 insert into students(id,student_id,first_name,last_name,year,department_id,status)
  select pg_temp.qa(n),'QA'||n,'QA','QA',case when n=13 then 2 else 1 end,pg_temp.qa(case when n=14 then 5 else 4 end),'active' from generate_series(11,16)n;
 insert into student_sessions(token,student_db_id) values(pg_temp.qa(90),pg_temp.qa(11)),(pg_temp.qa(91),pg_temp.qa(12));
+-- The staff operations release requires credentials and a complete draft.
+-- Only add credentials to this test's own fixtures.
+do $$ begin
+ if to_regprocedure('public.term_readiness(integer)') is not null then
+   insert into student_credentials(student_db_id,password_hash)
+     select pg_temp.qa(n),public.pbac_hash_password(gen_random_uuid()::text) from generate_series(11,16)n;
+   insert into subjects(id,name,code,department_id,credits) values(pg_temp.qa(18),'QA Draft','QA-DRAFT',pg_temp.qa(4),3);
+ end if;
+end $$;
+create function pg_temp.qa_switch(current_key int,new_key int) returns void language plpgsql as $$
+begin
+ if to_regprocedure('public.term_readiness(integer)') is not null then
+   perform public.switch_schedule_term(current_key,new_key,public.term_readiness(new_key)->>'version');
+ else
+   perform public.switch_schedule_term(current_key,new_key);
+ end if;
+end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub',pg_temp.qa(1)::text,true);
 do $$
 declare
  d uuid:=pg_temp.qa(4); u uuid:=pg_temp.qa(8); c uuid:=pg_temp.qa(20);
  s uuid:=pg_temp.qa(11); t uuid:=pg_temp.qa(12); w uuid:=pg_temp.qa(13); v uuid:=pg_temp.qa(14);
+ pupil_group record; slot int:=0;
  dt timestamptz:='2026-12-09 19:00+07'; res int;
 begin
  if not public.staff_can('academic') then raise exception 'owner unavailable'; end if;
@@ -82,7 +100,18 @@ begin
  if exists(select from staff_class_roster() where id=s) or exists(select from students where id=s) then raise exception 'student visible'; end if;
  perform archive_academic('students',s,true);
  if (select status from students where id=s) is distinct from 'active' then raise exception 'student restore'; end if;
- perform switch_schedule_term(0,25691);
+ if to_regprocedure('public.term_readiness(integer)') is not null then
+   for pupil_group in select distinct department_id,year from students where status='active' loop
+     slot:=slot+1;
+     insert into schedule_entries(department_id,year,day_of_week,period_start,subject_id,teacher_id)
+       values(pupil_group.department_id,pupil_group.year,'อังคาร',slot,pg_temp.qa(18),pg_temp.qa(7));
+     perform public.edit_term_draft(25691,jsonb_build_object(
+       'department_id',pupil_group.department_id,'year',pupil_group.year,'day_of_week','อังคาร',
+       'period_start',slot,'period_span',1,'subject_id',pg_temp.qa(18),'teacher_id',pg_temp.qa(7)));
+   end loop;
+   if exists(select from schedule_entries where term_key=25691) then raise exception 'draft visible'; end if;
+ end if;
+ perform pg_temp.qa_switch(0,25691);
  if exists(select from staff_schedule() where id=c) or exists(select from schedule_entries where id=c) then raise exception 'term isolation'; end if;
  if student_results(pg_temp.qa(91))#>>'{attendance,0,subject_name}' is distinct from 'QA' then raise exception 'lost previous subject name'; end if;
  perform archive_academic('subjects',u);
@@ -91,17 +120,17 @@ begin
  insert into schedule_entries(department_id,year,day_of_week,period_start,subject_id,teacher_id,room_id)
  values(d,1,'พุธ',1,u,pg_temp.qa(6),pg_temp.qa(9));
  begin
-   perform switch_schedule_term(0,25692);
+   perform pg_temp.qa_switch(0,25692);
    raise exception 'stale switch accepted' using errcode='XX000';
  exception when raise_exception then null; end;
- perform switch_schedule_term(25691,0);
+ perform pg_temp.qa_switch(25691,0);
  if (select count(*) from grades where student_id=s)<>3 or (select count(*) from attendance where schedule_entry_id=c)<>5 then raise exception 'lost history'; end if;
 end $$;
 select set_config('request.jwt.claim.sub',pg_temp.qa(2)::text,true);
 do $$ begin
  if (select count(*) from staff_class_roster())<>4 then raise exception 'teacher roster'; end if;
  begin perform archive_academic('students',pg_temp.qa(11)); raise exception 'role escalation'; exception when insufficient_privilege then null; end;
- begin perform switch_schedule_term(0,25691); raise exception 'term escalation'; exception when insufficient_privilege then null; end;
+ begin perform pg_temp.qa_switch(0,25691); raise exception 'term escalation'; exception when insufficient_privilege then null; end;
  if mark_unchecked_present(pg_temp.qa(20),array[pg_temp.qa(11)],'2026-12-11 09:00+07')<>1 then raise exception 'teacher bulk'; end if;
 end $$;
 rollback;

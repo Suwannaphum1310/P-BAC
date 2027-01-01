@@ -33,6 +33,7 @@ const AdminNews = lazy(() => import("./pages/admin/AdminNews"));
 const AdminStudents = lazy(() => import("./pages/admin/AdminStudents"));
 const AdminAttendance = lazy(() => import("./pages/admin/AdminAttendance"));
 const AdminGrades = lazy(() => import("./pages/admin/AdminGrades"));
+const AdminTerm = lazy(() => import("./pages/admin/AdminTerm"));
 const AdminSchedule = lazy(() => import("./pages/admin/AdminSchedule"));
 const AdminSubjects = lazy(() => import("./pages/admin/AdminSubjects"));
 const AdminTeachers = lazy(() => import("./pages/admin/AdminTeachers"));
@@ -178,6 +179,11 @@ const App = () => (
                   </ProtectedRoute>
                 } />
                 <Route path="/dashboard/activities" element={<Navigate to="/dashboard" replace />} />
+                <Route path="/dashboard/term" element={
+                  <ProtectedRoute requiredRole={['teacher', 'admin']}>
+                    <AdminTerm />
+                  </ProtectedRoute>
+                } />
                 <Route path="/dashboard/subjects" element={
                   <ProtectedRoute requiredRole={['teacher', 'admin']}>
                     <AdminSubjects />
