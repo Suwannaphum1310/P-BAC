@@ -18,7 +18,6 @@ import Index from "./pages/Index";
 
 // Secondary and portal pages are split into separate chunks so the public
 // homepage does not download admin/student/reporting libraries up front.
-const StaffHome = lazy(() => import("./components/StaffPages").then(m => ({ default: m.StaffHome })));
 const StaffSchedule = lazy(() => import("./components/StaffPages").then(m => ({ default: m.StaffSchedule })));
 const Login = lazy(() => import("./pages/Login"));
 const StudentLogin = lazy(() => import("./pages/StudentLogin"));
@@ -140,7 +139,7 @@ const App = () => (
                 {/* StaffBoundary checks each dashboard path against the same rules as the sidebar. */}
                 <Route path="/dashboard" element={
                   <ProtectedRoute requiredRole={['teacher', 'admin']}>
-                    <StaffHome><AdminDashboard /></StaffHome>
+                    <AdminDashboard />
                   </ProtectedRoute>
                 } />
                 <Route path="/dashboard/news" element={

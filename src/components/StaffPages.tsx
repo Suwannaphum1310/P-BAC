@@ -7,13 +7,6 @@ import { hasDuty } from '@/utils/staffAccess';
 import { useStaff } from './StaffBoundary';
 import AdminLayout from './AdminLayout';
 
-export function StaffHome({ children }: { children: ReactNode }) {
-  const access = useStaff();
-  // Mount the aggregate dashboard and release tools only for website Super Admins.
-  if (access.level === 'super_admin') return <>{children}</>;
-  return <AdminLayout title="แดชบอร์ด" home>{null}</AdminLayout>;
-}
-
 export function StaffSchedule({ children }: { children: ReactNode }) {
   const access = useStaff();
   return hasDuty(access, 'academic') ? <>{children}</> : <PersonalSchedule />;

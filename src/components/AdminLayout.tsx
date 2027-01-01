@@ -1,5 +1,5 @@
 import { useStaff } from './StaffBoundary';
-import { canVisit, dutyLabels, hasDuty, levelLabels } from '@/utils/staffAccess';
+import { canVisit, hasDuty, levelLabels } from '@/utils/staffAccess';
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -400,12 +400,8 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
             key={location.pathname}
             className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-out fill-mode-both"
           >
-            {home && <div className="space-y-6">
-              <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-red-950 text-white p-6 border border-white/10">
-                <p className="text-xs font-semibold text-gold-300">P-BAC Staff Portal · {levelLabels[access.level]}</p>
-                <h1 className="mt-2 text-2xl font-bold">{displayName}</h1>
-                <p className="mt-2 text-sm text-slate-200">{['งานสอน', ...access.duties.map(d => dutyLabels[d])].join(' · ')}</p>
-              </div>
+            {children}
+            {home && <div className="mt-6 space-y-6">
               {visibleMenuGroups.filter(group => group.id !== 'overview').map(group => <section key={group.id}>
                 <h2 className="mb-3 text-base font-bold">{group.label}</h2>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -416,7 +412,6 @@ const AdminLayout = ({ children, title, home }: AdminLayoutProps) => {
                 </div>
               </section>)}
             </div>}
-            {children}
           </div>
         </main>
       </div>

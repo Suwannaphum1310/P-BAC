@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useStaff } from '@/components/StaffBoundary';
+import { hasDuty, levelLabels } from '@/utils/staffAccess';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { supabase } from '@/integrations/supabase/client';
 import AdminLayout from '@/components/AdminLayout';
 import { RefreshCw, BarChart3, Maximize2, Clock, TrendingUp, Activity, Smartphone, Sparkles, Monitor, UploadCloud } from 'lucide-react';
@@ -45,14 +48,8 @@ interface RecentStudent {
   status: 'approved' | 'pending';
 }
 
-interface DashboardCacheData {
-  stats: StatItem[];
-  recentStudents: RecentStudent[];
-  barChartData: { name: string; value: number }[];
-  pieChartData: { name: string; value: number; color: string }[];
-}
-
-let cachedDashboardData: DashboardCacheData | null = null;
+type StudentSummary = { name: string; status: string };
+type Lesson = { id: string; day_of_week: string; period_start: number; period_span: number; subject_name: string | null; room_name: string | null };
 
 const initialDefaultStats: StatItem[] = [
   {
@@ -92,13 +89,20 @@ const initialDefaultStats: StatItem[] = [
 
 const AdminDashboard: React.FC = () => {
   const { toast } = useToast();
-  const { profile, role } = useAuth();
+  const { profile } = useAuth();
+  const access = useStaff();
+  const owner = access.level === 'super_admin';
+  const academic = hasDuty(access, 'academic');
+  const mobile = useIsMobile();
+  const chartTitle = owner ? 'นักศึกษาแยกตามสาขา' : 'นักศึกษาแยกตามชั้นปี';
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [stats, setStats] = useState<StatItem[]>(() => cachedDashboardData?.stats || initialDefaultStats);
-  const [recentStudents, setRecentStudents] = useState<RecentStudent[]>(() => cachedDashboardData?.recentStudents || []);
-  const [barChartData, setBarChartData] = useState<{ name: string; value: number }[]>(() => cachedDashboardData?.barChartData || []);
-  const [pieChartData, setPieChartData] = useState<{ name: string; value: number; color: string }[]>(() => cachedDashboardData?.pieChartData || []);
-  const [loading, setLoading] = useState<boolean>(() => !cachedDashboardData);
+  const [stats, setStats] = useState(initialDefaultStats);
+  const [recentStudents, setRecentStudents] = useState<RecentStudent[]>([]);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [barChartData, setBarChartData] = useState<{ name: string; value: number }[]>([]);
+  const [pieChartData, setPieChartData] = useState<{ name: string; value: number; color: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const [expandChartOpen, setExpandChartOpen] = useState(false);
 
@@ -113,6 +117,7 @@ const AdminDashboard: React.FC = () => {
   const [releaseForceUpdate, setReleaseForceUpdate] = useState(false);
 
   const openReleaseModal = async () => {
+    if (!owner) return;
     setReleaseModalOpen(true);
     setLoadingReleaseInfo(true);
     try {
@@ -137,6 +142,7 @@ const AdminDashboard: React.FC = () => {
 
   const handlePublishRelease = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!owner) return;
     const cleanedVersion = releaseVersion.trim().replace(/^v/i, '');
     if (!/^\d+\.\d+\.\d+$/.test(cleanedVersion)) {
       toast({
@@ -193,127 +199,84 @@ const AdminDashboard: React.FC = () => {
   }, []);
 
   const fetchDashboardData = async () => {
-    // Only set loading to true if we don't have cached data to prevent flickering
-    if (!cachedDashboardData) {
-      setLoading(true);
-    }
+    setLoading(true);
+    setFailed(false);
     try {
-      // Fetch counts
-      const [studentsCount, teachersCount, programsCount] = await Promise.all([
-        supabase.from('students').select('*', { count: 'exact', head: true }),
-        supabase.from('teachers').select('*', { count: 'exact', head: true }),
-        supabase.from('programs').select('*', { count: 'exact', head: true }),
-      ]);
+      let students: StudentSummary[];
+      if (owner) {
+        const [teachers, programs, recent, roster] = await Promise.all([
+          supabase.from('teachers').select('id', { count: 'exact', head: true }),
+          supabase.from('programs').select('id', { count: 'exact', head: true }),
+          supabase.from('students').select('student_id, first_name, last_name, created_at, status, departments(name)')
+            .order('created_at', { ascending: false }).limit(5),
+          supabase.from('students').select('status, departments(name)', { count: 'exact' }),
+        ]);
+        if (teachers.error || programs.error || recent.error || roster.error) throw new Error('Dashboard unavailable');
+        const counts = [roster.count ?? roster.data.length, teachers.count ?? 0, programs.count ?? 0];
+        setStats(initialDefaultStats.map((stat, i) => ({
+          ...stat, value: counts[i].toLocaleString(), badgeText: counts[i] + ' ' + ['คน', 'ท่าน', 'หลักสูตร'][i],
+        })));
+        setRecentStudents(recent.data.map(s => ({
+          id: s.student_id, name: s.first_name + ' ' + s.last_name,
+          major: s.departments?.name || 'ไม่ระบุ', date: new Date(s.created_at).toLocaleDateString('th-TH'),
+          status: s.status === 'active' ? 'approved' : 'pending',
+        })));
+        students = roster.data.map(s => ({ name: s.departments?.name || 'ไม่ระบุ', status: s.status }));
+      } else {
+        // These RPCs enforce the teaching or academic scope in Postgres. Never fall back to a global query.
+        const [roster, schedule] = await Promise.all([
+          supabase.rpc('staff_class_roster').select('year,status'),
+          supabase.rpc('staff_schedule').select('id,day_of_week,period_start,period_span,subject_id,subject_name,room_name'),
+        ]);
+        if (roster.error || schedule.error) throw new Error('Teaching overview unavailable');
+        students = roster.data.map(s => ({ name: 'ชั้นปีที่ ' + s.year, status: s.status }));
+        const rows = schedule.data;
+        setLessons(rows);
+        const scope = academic ? 'ทั้งวิทยาลัย' : 'ตามตารางสอนของฉัน';
+        const counts = [students.length, rows.reduce((n, row) => n + (row.period_span || 1), 0),
+          new Set(rows.map(row => row.subject_id || row.subject_name).filter(Boolean)).size];
+        setStats(initialDefaultStats.map((stat, i) => ({
+          ...stat, value: counts[i].toLocaleString(), badgeText: counts[i] + ' ' + ['คน', 'คาบ', 'วิชา'][i],
+          label: ['นักศึกษา', 'คาบสอนต่อสัปดาห์', 'รายวิชาที่สอน'][i], subLabel: scope,
+        })));
+      }
 
-      const newStats: StatItem[] = [
-        {
-          icon: StatStudentIcon,
-          value: (studentsCount.count || 0).toLocaleString(),
-          label: 'นักศึกษาทั้งหมด',
-          subLabel: 'ในระบบทะเบียนและวิชาการ',
-          badgeText: `${(studentsCount.count || 0)} คน`,
-          badgeClass: 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10',
-          accentGlow: 'from-transparent to-transparent',
-          borderGlow: 'hover:border-slate-300 dark:hover:border-white/20',
-          key: 'students',
-        },
-        {
-          icon: StatTeacherIcon,
-          value: (teachersCount.count || 0).toLocaleString(),
-          label: 'อาจารย์และบุคลากร',
-          subLabel: 'คณาจารย์ประจำและพิเศษ',
-          badgeText: `${(teachersCount.count || 0)} ท่าน`,
-          badgeClass: 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10',
-          accentGlow: 'from-transparent to-transparent',
-          borderGlow: 'hover:border-slate-300 dark:hover:border-white/20',
-          key: 'teachers',
-        },
-        {
-          icon: StatCourseIcon,
-          value: (programsCount.count || 0).toLocaleString(),
-          label: 'หลักสูตรที่เปิดสอน',
-          subLabel: 'ระดับ ปวช. และ ปวส.',
-          badgeText: `${(programsCount.count || 0)} หลักสูตร`,
-          badgeClass: 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10',
-          accentGlow: 'from-transparent to-transparent',
-          borderGlow: 'hover:border-slate-300 dark:hover:border-white/20',
-          key: 'courses',
-        },
+      const deptCounts: Record<string, number> = Object.create(null);
+      const statusCounts = {
+        studying: 0,
+        onLeave: 0,
+        graduated: 0
+      };
+
+      students.forEach(s => {
+        let deptName = s.name;
+        deptName = deptName.replace('สาขาวิชา', '').trim();
+        if (deptName.length > 20) {
+          deptName = deptName.substring(0, 18) + '...';
+        }
+        deptCounts[deptName] = (deptCounts[deptName] || 0) + 1;
+
+        const status = s.status || '';
+        if (status === 'กำลังศึกษา' || status === 'active') {
+          statusCounts.studying++;
+        } else if (status === 'ลาพัก' || status === 'ลาออก' || status === 'inactive') {
+          statusCounts.onLeave++;
+        } else if (status === 'สำเร็จการศึกษา' || status === 'graduated') {
+          statusCounts.graduated++;
+        }
+      });
+
+      const newBarData = Object.entries(deptCounts).map(([name, value]) => ({ name, value }));
+      const newPieData = [
+        { name: 'กำลังศึกษา', value: statusCounts.studying, color: '#10B981' },
+        { name: 'ลาพัก/ลาออก', value: statusCounts.onLeave, color: '#F59E0B' },
+        { name: 'สำเร็จการศึกษา', value: statusCounts.graduated, color: '#6366F1' },
       ];
 
-      setStats(newStats);
-
-      // Fetch recent students
-      const { data: recent } = await supabase
-        .from('students')
-        .select('*, departments(name)')
-        .order('created_at', { ascending: false })
-        .limit(5);
-
-      let parsedRecent: RecentStudent[] = [];
-      if (recent) {
-        parsedRecent = recent.map(s => ({
-          id: s.student_id,
-          name: `${s.first_name} ${s.last_name}`,
-          major: (s as any).departments?.name || 'ไม่ระบุ',
-          date: new Date(s.created_at).toLocaleDateString('th-TH'),
-          status: s.status === 'active' ? 'approved' : 'pending',
-        }));
-        setRecentStudents(parsedRecent);
-      }
-
-      // Fetch chart data
-      const { data: allStudents } = await supabase.from('students').select('status, departments(name)');
-
-      let newBarData: { name: string; value: number }[] = [];
-      let newPieData: { name: string; value: number; color: string }[] = [];
-
-      if (allStudents) {
-        const deptCounts: Record<string, number> = {};
-        const statusCounts = {
-          studying: 0,
-          onLeave: 0,
-          graduated: 0
-        };
-
-        allStudents.forEach(s => {
-          let deptName = (s as any).departments?.name || 'ไม่ระบุ';
-          deptName = deptName.replace('สาขาวิชา', '').trim();
-          if (deptName.length > 20) {
-            deptName = deptName.substring(0, 18) + '...';
-          }
-          deptCounts[deptName] = (deptCounts[deptName] || 0) + 1;
-
-          const status = s.status || '';
-          if (status === 'กำลังศึกษา' || status === 'active') {
-            statusCounts.studying++;
-          } else if (status === 'ลาพัก' || status === 'ลาออก' || status === 'inactive') {
-            statusCounts.onLeave++;
-          } else if (status === 'สำเร็จการศึกษา' || status === 'graduated') {
-            statusCounts.graduated++;
-          }
-        });
-
-        newBarData = Object.entries(deptCounts).map(([name, value]) => ({ name, value }));
-        newPieData = [
-          { name: 'กำลังศึกษา', value: statusCounts.studying, color: '#10B981' },
-          { name: 'ลาพัก/ลาออก', value: statusCounts.onLeave, color: '#F59E0B' },
-          { name: 'สำเร็จการศึกษา', value: statusCounts.graduated, color: '#6366F1' },
-        ];
-
-        setBarChartData(newBarData);
-        setPieChartData(newPieData);
-      }
-
-      // Save to memory cache for instantaneous zero-flicker re-rendering
-      cachedDashboardData = {
-        stats: newStats,
-        recentStudents: parsedRecent,
-        barChartData: newBarData,
-        pieChartData: newPieData,
-      };
-    } catch (error) {
-      console.error('Error fetching dashboard data:', error);
+      setBarChartData(newBarData);
+      setPieChartData(newPieData);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -352,19 +315,20 @@ const AdminDashboard: React.FC = () => {
 
   const periodTheme = periodBannerThemes[timeInfo.period] || periodBannerThemes.midnight;
 
-  if (loading && !cachedDashboardData) {
+  if (loading || failed) {
     return (
       <AdminLayout>
-        <div className="flex flex-col items-center justify-center min-h-[50vh] animate-in fade-in duration-300">
-          <div className="w-12 h-12 border-3 border-primary/20 border-t-primary rounded-full animate-spin mb-4" />
-          <p className="text-muted-foreground text-xs animate-pulse">กำลังโหลดข้อมูลแดชบอร์ด...</p>
+        <div className="flex min-h-[50vh] items-center justify-center">
+          {failed ? <button className="rounded-xl border bg-card p-4" onClick={fetchDashboardData}>
+            โหลดข้อมูลไม่สำเร็จ · ลองอีกครั้ง
+          </button> : <p role="status" className="text-muted-foreground animate-pulse">กำลังโหลดข้อมูลแดชบอร์ด...</p>}
         </div>
       </AdminLayout>
     );
   }
 
   return (
-    <AdminLayout>
+    <AdminLayout home>
       {/* ═══════════ WELCOME BANNER — Dynamic Real-Time Sky Lighting with Rectangular Border Beam ═══════════ */}
       <div className={`relative overflow-hidden rounded-3xl mb-8 border transition-all duration-1000 shadow-xl shadow-slate-200/40 dark:shadow-2xl dark:shadow-black/40 bg-white/50 dark:bg-slate-950/45 backdrop-blur-2xl ${periodTheme.border} animate-in fade-in slide-in-from-bottom-2 duration-500 ease-out `}>
         {/* Dynamic real-time sky tint gradient that transitions smoothly through morning, noon, afternoon, evening, and midnight */}
@@ -427,25 +391,26 @@ const AdminDashboard: React.FC = () => {
         {/* Noise texture */}
         <div className="absolute inset-0 opacity-[0.03] bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJhIiB4PSIwIiB5PSIwIj48ZmVUdXJidWxlbmNlIGJhc2VGcmVxdWVuY3k9Ii43NSIgc3RpdGNoVGlsZXM9InN0aXRjaCIgdHlwZT0iZnJhY3RhbE5vaXNlIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbHRlcj0idXJsKCNhKSIgb3BhY2l0eT0iMC4wNSIvPjwvc3ZnPg==')]" />
 
-        <div className="relative z-10 p-6 md:p-8">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <div className="relative z-10 p-4 sm:p-6 xl:p-8">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
             {/* Left — Greeting */}
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 dark:bg-white/[0.06] border border-primary/25 dark:border-white/[0.08] mb-4 backdrop-blur-md shadow-xs">
                 <TimeOfDayBadgeIcon period={timeInfo.period} size={14} />
                 <span className="text-primary dark:text-white/75 text-xs font-semibold">{timeInfo.greeting}</span>
               </div>
-              <h2 className="text-2xl md:text-3xl font-bold text-slate-800 dark:text-white mb-1.5 tracking-tight">
-                {profile?.full_name || (role === 'admin' ? 'ผู้ดูแลระบบ' : 'อาจารย์ผู้สอน')}
+              <h2 className="break-words text-xl sm:text-2xl md:text-3xl font-bold text-slate-800 dark:text-white mb-1.5 tracking-tight">
+                {profile?.full_name || levelLabels[access.level]}
               </h2>
-              <p className="text-slate-600 dark:text-white/40 text-sm">
-                ยินดีต้อนรับเข้าสู่ระบบสารสนเทศอาจารย์และบุคลากร P-BAC
+              <p className="text-slate-600 dark:text-white/75 text-sm">
+                ยินดีต้อนรับสู่ระบบบุคลากร <span className="whitespace-nowrap">P-BAC</span>
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
+                {owner && (
                 <button
                   type="button"
                   onClick={openReleaseModal}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/70 dark:bg-white/[0.08] backdrop-blur-md hover:bg-primary hover:text-white dark:hover:bg-primary border border-slate-200/80 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-white/85 shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all"
+                  className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-xl bg-white/70 dark:bg-white/[0.08] backdrop-blur-md hover:bg-primary hover:text-white dark:hover:bg-primary border border-slate-200/80 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-white/85 shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all"
                 >
                   <UploadCloud size={14} className="shrink-0" />
                   <span>ประกาศอัปเดตแอป (.exe / .apk)</span>
@@ -453,6 +418,7 @@ const AdminDashboard: React.FC = () => {
                     v{APP_VERSION}
                   </span>
                 </button>
+                )}
                 <button
                   type="button"
                   onClick={() => triggerManualUpdateCheck()}
@@ -465,21 +431,21 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Right — Floating weather-style time status on upper background + Clock & Quick stat */}
-            <div className="flex flex-col items-start md:items-end gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-start xl:items-end">
               <div className="pl-3">
                 <TimeOfDayPill date={currentTime} variant="adaptive" />
               </div>
 
               <div className="flex items-center gap-3 flex-wrap">
                 {/* Clock */}
-                <div className="bg-white/60 dark:bg-slate-900/40 backdrop-blur-xl border border-slate-200/70 dark:border-white/10 rounded-2xl px-5 py-3 shadow-md shadow-slate-200/40 dark:shadow-none ring-1 ring-slate-900/5 ">
+                <div className="bg-white/60 dark:bg-slate-900/40 backdrop-blur-xl border border-slate-200/70 dark:border-white/10 rounded-2xl px-3 sm:px-5 py-3 shadow-md shadow-slate-200/40 dark:shadow-none ring-1 ring-slate-900/5 ">
                   <div className="flex items-center gap-2.5">
-                    <Clock size={16} className="text-primary/70 dark:text-white/30" />
+                    <Clock size={16} className="text-primary/70 dark:text-white/70" />
                     <span className="text-xl font-mono font-bold text-slate-800 dark:text-white tracking-wider">
                       {currentTime.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-white/30 mt-1 text-right">
+                  <p className="text-[11px] text-slate-500 dark:text-white/70 mt-1 text-right">
                     {dayMapping[currentTime.getDay()]}ที่ {currentTime.getDate()} {currentTime.toLocaleDateString('th-TH', { month: 'short', year: 'numeric' })}
                   </p>
                 </div>
@@ -490,8 +456,8 @@ const AdminDashboard: React.FC = () => {
                     <TrendingUp size={18} className="text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-white/40 font-medium">นักศึกษาในระบบ</p>
-                    <p className="font-bold text-lg text-slate-800 dark:text-white leading-tight">{stats[0]?.value || '0'} <span className="text-sm font-normal text-slate-500 dark:text-white/40">คน</span></p>
+                    <p className="text-[11px] text-slate-500 dark:text-white/75 font-medium">{academic ? 'นักศึกษาในระบบ' : 'นักศึกษาในชั้นเรียน'}</p>
+                    <p className="font-bold text-lg text-slate-800 dark:text-white leading-tight">{stats[0]?.value || '0'} <span className="text-sm font-normal text-slate-500 dark:text-white/75">คน</span></p>
                   </div>
                 </div>
               </div>
@@ -501,13 +467,13 @@ const AdminDashboard: React.FC = () => {
       </div>
 
           {/* ═══════════ STAT CARDS — Luxury Bento Glassmorphism Style (No Emojis) ═══════════ */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 mb-8">
+      <div className="grid grid-cols-3 gap-2 lg:gap-5 mb-8">
         {stats.map((stat, index) => (
           <div
             key={index}
             style={{ animationDelay: `${120 + index * 80}ms` }}
             title="ตัวเลขจริงจากฐานข้อมูล Supabase (อ่านอย่างเดียว)"
-            className={`group relative bg-white/60 dark:bg-slate-950/45 backdrop-blur-2xl rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 shadow-[0_4px_24px_-2px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] transition-all duration-300 overflow-hidden animate-in fade-in slide-in-from-bottom-3 fill-mode-both ${stat.borderGlow} `}
+            className={`group relative bg-white/60 dark:bg-slate-950/45 backdrop-blur-2xl min-w-0 rounded-2xl lg:rounded-3xl p-2.5 sm:p-4 xl:p-6 border border-slate-200/80 dark:border-white/10 shadow-[0_4px_24px_-2px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] transition-all duration-300 overflow-hidden animate-in fade-in slide-in-from-bottom-3 fill-mode-both ${stat.borderGlow} `}
           >
             {/* Subtle Frosted Glass Reflection */}
             <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-transparent to-transparent dark:from-white/[0.02] pointer-events-none" />
@@ -515,26 +481,26 @@ const AdminDashboard: React.FC = () => {
             {/* Shimmer Light Sweep on Hover */}
             <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-white/15 dark:via-white/[0.04] to-transparent pointer-events-none" />
 
-            <div className="relative z-10 flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
+            <div className="relative z-10 flex items-start justify-between gap-2">
+              <div className="space-y-1 min-w-0">
+                <div className="hidden sm:flex items-center gap-2">
                   <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border shadow-2xs transition-colors ${stat.badgeClass}`}>
                     {stat.badgeText}
                   </span>
                 </div>
-                <h3 className="text-slate-500 dark:text-slate-400 text-xs font-semibold pt-1.5 tracking-wide">
+                <h3 className="text-slate-700 dark:text-slate-300 text-xs font-semibold sm:pt-1.5 max-sm:min-h-8">
                   {stat.label}
                 </h3>
-                <p className="text-4xl font-extrabold text-slate-800 dark:text-white tracking-tight pt-0.5 group-hover:text-primary transition-colors duration-300">
+                <p className="text-2xl lg:text-4xl break-words font-extrabold text-slate-800 dark:text-white tracking-tight pt-0.5 group-hover:text-primary dark:group-hover:text-amber-300 transition-colors duration-300">
                   {stat.value}
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+                <p className="hidden sm:block text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                   {stat.subLabel}
                 </p>
               </div>
 
               {/* Custom Transparent Vector Emblem — NO SOLID COLOR / 100% TRANSPARENT */}
-              <div className="relative shrink-0 text-slate-700 dark:text-slate-200 group-hover:scale-110 group-hover:rotate-2 transition-transform duration-300 ease-out">
+              <div className="relative hidden lg:block shrink-0 text-slate-700 dark:text-slate-200 group-hover:scale-110 group-hover:rotate-2 transition-transform duration-300 ease-out">
                 <stat.icon size={48} className="text-slate-700 dark:text-slate-200" />
               </div>
             </div>
@@ -547,7 +513,7 @@ const AdminDashboard: React.FC = () => {
 
       <div className="flex items-center gap-2 -mt-4 mb-8 text-[11px] text-slate-500 dark:text-slate-400">
         <Activity size={12} className="text-emerald-500" />
-        <span>ตัวเลขทั้งหมดคำนวณจริงจากฐานข้อมูล Supabase (อ่านอย่างเดียว ไม่สามารถแก้ไขด้วยตนเอง)</span>
+        <span>{academic ? 'ข้อมูลภาพรวมวิทยาลัย' : 'แสดงเฉพาะข้อมูลในชั้นเรียนที่ได้รับมอบหมาย'}</span>
       </div>
 
       {/* ═══════════ CHARTS — Premium Glass Cards ═══════════ */}
@@ -563,19 +529,20 @@ const AdminDashboard: React.FC = () => {
                 <IconMenuStudents size={19} active />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-800 dark:text-foreground">นักศึกษาแยกตามสาขา</h3>
-                <p className="text-[11px] text-slate-500 dark:text-muted-foreground">จำนวนนักศึกษาในแต่ละสาขาวิชา</p>
+                <h3 className="text-sm font-semibold text-slate-800 dark:text-foreground">{chartTitle}</h3>
+                <p className="text-[11px] text-slate-500 dark:text-muted-foreground">{owner ? 'จำนวนนักศึกษาในแต่ละสาขาวิชา' : 'จำนวนนักศึกษาตามสิทธิ์การสอน'}</p>
               </div>
             </div>
             <button
               onClick={() => setExpandChartOpen(true)}
               className="p-2 hover:bg-slate-100 dark:hover:bg-muted border border-slate-200/60 dark:border-border/40 rounded-xl shadow-xs transition-colors text-muted-foreground hover:text-foreground"
-              title="ขยายกราฟ"
+              disabled={!barChartData.length} title="ขยายกราฟ"
             >
               <Maximize2 size={16} />
             </button>
           </div>
           <div className="p-5 pt-3">
+            {barChartData.length === 0 ? <p className="py-16 text-center text-muted-foreground">ยังไม่มีนักศึกษาในขอบเขตที่ดูได้</p> : (
             <ResponsiveContainer width="100%" height={barChartData.length * 38 + 40}>
               <BarChart data={barChartData} layout="vertical" margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
                 <defs>
@@ -585,14 +552,14 @@ const AdminDashboard: React.FC = () => {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={true} stroke="hsl(var(--border))" opacity={0.4} />
-                <XAxis type="number" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
+                <XAxis allowDecimals={false} type="number" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
                 <YAxis
                   dataKey="name"
                   type="category"
                   tick={{ fontSize: 12, fill: 'hsl(var(--foreground))', fontWeight: 500 }}
                   axisLine={false}
                   tickLine={false}
-                  width={180}
+                  width={mobile ? 92 : 160}
                 />
                 <Tooltip
                   content={({ active, payload, label }) => {
@@ -617,6 +584,7 @@ const AdminDashboard: React.FC = () => {
                 />
               </BarChart>
             </ResponsiveContainer>
+            )}
           </div>
         </div>
 
@@ -632,6 +600,7 @@ const AdminDashboard: React.FC = () => {
             </div>
           </div>
           <div className="p-5 pt-2">
+            {!pieChartData.some(d => d.value) ? <p className="py-16 text-center text-muted-foreground">ยังไม่มีข้อมูลสถานะนักศึกษา</p> : (
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <defs>
@@ -650,10 +619,10 @@ const AdminDashboard: React.FC = () => {
                 </defs>
                 <Pie
                   data={pieChartData}
-                  cx="42%"
+                  cx={mobile ? "50%" : "42%"}
                   cy="50%"
-                  innerRadius={60}
-                  outerRadius={110}
+                  innerRadius="45%"
+                  outerRadius="80%"
                   paddingAngle={5}
                   dataKey="value"
                   animationDuration={1000}
@@ -685,15 +654,16 @@ const AdminDashboard: React.FC = () => {
                   }}
                 />
                 <Legend
-                  layout="vertical"
-                  align="right"
-                  verticalAlign="middle"
+                  layout={mobile ? "horizontal" : "vertical"}
+                  align={mobile ? "center" : "right"}
+                  verticalAlign={mobile ? "bottom" : "middle"}
                   iconType="circle"
                   iconSize={10}
                   formatter={(value) => <span className="text-sm font-medium text-foreground ml-2">{value}</span>}
                 />
               </PieChart>
             </ResponsiveContainer>
+            )}
           </div>
         </div>
       </div>
@@ -703,14 +673,14 @@ const AdminDashboard: React.FC = () => {
         style={{ animationDelay: '420ms' }}
         className="bg-white/60 dark:bg-slate-950/45 backdrop-blur-2xl rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.08)] hover:shadow-xl transition-all duration-300 overflow-hidden animate-in fade-in slide-in-from-bottom-3 fill-mode-both "
       >
-        <div className="p-5 flex items-center justify-between">
+        <div className="p-4 flex flex-wrap gap-3 items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-primary/20 border border-primary/25 dark:border-primary/30 flex items-center justify-center shadow-xs ring-2 ring-primary/5">
               <IconMenuStudents className="text-primary" size={19} active />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-foreground">นักศึกษาที่ลงทะเบียนล่าสุด</h3>
-              <p className="text-[11px] text-slate-500 dark:text-muted-foreground">แสดง 5 รายการล่าสุด</p>
+              <h3 className="text-sm font-semibold text-slate-800 dark:text-foreground">{owner ? 'นักศึกษาที่ลงทะเบียนล่าสุด' : academic ? 'ตารางเรียน' : 'ตารางสอนของฉัน'}</h3>
+              <p className="text-[11px] text-slate-500 dark:text-muted-foreground">{owner ? 'แสดง 5 รายการล่าสุด' : 'แสดง 5 รายการแรก'}</p>
             </div>
           </div>
           <button
@@ -723,7 +693,8 @@ const AdminDashboard: React.FC = () => {
           </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full">
+          {owner ? (
+          <table className="w-full min-w-[620px]">
             <thead>
               <tr className="border-t border-b border-slate-200/80 dark:border-border/60 bg-slate-50/60 dark:bg-white/[0.02]">
                 <th className="text-left px-5 py-3 text-[11px] font-semibold text-slate-500 dark:text-muted-foreground uppercase tracking-wider">รหัส</th>
@@ -767,6 +738,16 @@ const AdminDashboard: React.FC = () => {
               )}
             </tbody>
           </table>
+          ) : (
+            <ul className="divide-y divide-border">
+              {lessons.slice(0, 5).map(row => <li key={row.id} className="flex flex-wrap gap-3 px-5 py-4 text-sm">
+                <span className="font-semibold text-primary dark:text-amber-300">{row.day_of_week} · คาบ {row.period_start}{row.period_span > 1 && '–' + (row.period_start + row.period_span - 1)}</span>
+                <span className="flex-1 min-w-36">{row.subject_name || 'ไม่ระบุวิชา'}</span>
+                <span className="text-muted-foreground">{row.room_name || 'ไม่ระบุห้อง'}</span>
+              </li>)}
+              {!lessons.length && <li className="p-8 text-center text-muted-foreground">ยังไม่มีคาบเรียนที่ได้รับมอบหมาย</li>}
+            </ul>
+          )}
         </div>
       </div>
 
@@ -778,21 +759,21 @@ const AdminDashboard: React.FC = () => {
               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
                 <BarChart3 className="text-primary" size={16} />
               </div>
-              นักศึกษาแยกตามสาขา
+              {chartTitle}
             </DialogTitle>
           </DialogHeader>
           <div className="py-4 max-h-[70vh] overflow-y-auto">
             <ResponsiveContainer width="100%" height={Math.max(450, barChartData.length * 45)}>
               <BarChart data={barChartData} layout="vertical" margin={{ left: 30 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.4} />
-                <XAxis type="number" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                <XAxis allowDecimals={false} type="number" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
                 <YAxis
                   dataKey="name"
                   type="category"
                   tick={{ fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
-                  width={250}
+                  width={mobile ? 95 : 210}
                 />
                 <Tooltip
                   content={({ active, payload, label }) => {
@@ -823,6 +804,7 @@ const AdminDashboard: React.FC = () => {
       </Dialog>
 
       {/* ═══════════ APP RELEASE PUBLISHER MODAL (.exe / .apk) ═══════════ */}
+      {owner && (
       <Dialog open={releaseModalOpen} onOpenChange={setReleaseModalOpen}>
         <DialogContent className="bg-card/95 backdrop-blur-2xl border-border/60 rounded-3xl max-w-lg shadow-2xl">
           <DialogHeader>
@@ -937,6 +919,7 @@ const AdminDashboard: React.FC = () => {
           )}
         </DialogContent>
       </Dialog>
+      )}
     </AdminLayout>
   );
 };
