@@ -36,6 +36,8 @@ export default defineConfig(({ mode }) => {
       mode === "development" && componentTagger(),
       !isElectronBuild &&
         VitePWA({
+      // The app controls update timing so an active form is never force-reloaded.
+      injectRegister: false,
       registerType: "autoUpdate",
       devOptions: {
         enabled: false,

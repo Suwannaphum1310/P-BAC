@@ -4,7 +4,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Capacitor } from "@capacitor/core";
-import { registerSW } from "virtual:pwa-register";
+import { startPwaUpdates } from "./lib/pwaUpdates";
 import App from "./App.tsx";
 import "./index.css";
 
@@ -16,22 +16,12 @@ const isNativeContainer =
     Boolean(window.electronAPI) ||
     Capacitor.isNativePlatform());
 
-if (!isNativeContainer) {
-  registerSW({
-    immediate: true,
-    onRegisteredSW(_swUrl, registration) {
-      if (registration) {
-        // Periodically check for updates every hour when app stays open
-        setInterval(() => {
-          registration.update().catch(() => {});
-        }, 60 * 60 * 1000);
-      }
-    },
-  });
-}
-
 const entry = stripBase(location.pathname).replace(/\/$/, '');
 const recovery = entry === '/login/forgot-password' || entry === '/login/reset-password';
+if (import.meta.env.PROD && !isNativeContainer && !recovery && !studentRecoveryCode) {
+  startPwaUpdates();
+}
+
 const StudentRecovery = React.lazy(() => import('./pages/auth/StudentRecovery'));
 const StaffRecovery = React.lazy(() => import('./pages/auth/StaffRecovery'));
 
