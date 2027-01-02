@@ -1,3 +1,4 @@
+import { watchAttendance, readAttendance, type AttendanceRecord } from '@/lib/attendanceRefresh';
 import AcademicHistory from '@/components/admin/AcademicHistory';
 import { useStaff } from '@/components/StaffBoundary';
 
@@ -60,15 +61,6 @@ interface ScheduleEntry {
   department_id: string;
 }
 
-interface AttendanceRecord {
-  revision: string;
-  id: string;
-  student_id: string;
-  status: string;
-  check_in_time: string;
-  note: string | null;
-}
-
 const AdminAttendance = () => {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -97,6 +89,14 @@ const AdminAttendance = () => {
   }, []);
 
   const sequence = useRef(0);
+  const writing = useRef(false);
+  const reading = useRef(0);
+  const snapshot = useRef('');
+  const [syncError, setSyncError] = useState(false);
+  const [checkedAt, setCheckedAt] = useState('');
+  const busy = () => writing.current || !!document.querySelector(
+    '[role="menu"], [role="alertdialog"], [role="dialog"][data-state="open"], [role="listbox"], button:active, [contenteditable="true"]:focus'
+  );
   const requestKey = selectedSchedule + ':' + selectedDate + ':' + viewMode;
   const currentRequest = useRef(requestKey);
   currentRequest.current = requestKey;
@@ -107,8 +107,16 @@ const AdminAttendance = () => {
     setAttendance(new Map());
     setSheetAttendance([]);
     setAbsenceCount(new Map());
-    if (!selectedSchedule) return;
+    setCheckedAt('');
+    setSyncError(false);
+    snapshot.current = '';
+    if (!selectedSchedule || !selectedDate) return;
     void fetchAttendance();
+    const stop = watchAttendance(() => fetchAttendance(true), () => reading.current === sequence.current || busy());
+    return () => {
+      ++sequence.current;
+      stop();
+    };
   }, [requestKey]);
 
   const fetchData = async () => {
@@ -141,41 +149,52 @@ const AdminAttendance = () => {
     }
   };
 
-  const fetchAttendance = async () => {
+  const fetchAttendance = async (background = false) => {
     if (requestKey !== currentRequest.current || !selectedSchedule || !selectedDate) return;
     const batch = ++sequence.current;
-    const month = selectedDate.slice(0, 7);
-    const next = new Date(month + '-01T00:00:00Z');
-    next.setUTCMonth(next.getUTCMonth() + 1);
-    const records: AttendanceRecord[] = [];
-    const counts = new Map<string, number>();
-    const daily = new Map<string, AttendanceRecord>();
-    for (;;) {
-      const { data, error } = await supabase.from('attendance').select('*')
-        .eq('schedule_entry_id', selectedSchedule)
-        .gte('check_in_time', month + '-01T00:00:00+07:00')
-        .lt('check_in_time', next.toISOString().slice(0, 10) + 'T00:00:00+07:00')
-        .order('id').range(records.length, records.length + 499);
-      if (sequence.current !== batch || requestKey !== currentRequest.current) return;
-      if (error) {
-        setLoaded('');
-        toast({ title: 'โหลดข้อมูลเช็กชื่อไม่ได้ กรุณาโหลดใหม่', variant: 'destructive' });
+    reading.current = batch;
+    const current = () => sequence.current === batch && requestKey === currentRequest.current;
+    const canApply = () => current() && (!background || (!document.hidden && navigator.onLine && !busy()));
+    const checked = () => {
+      setSyncError(false);
+      setCheckedAt(bangkokTime.format(new Date()));
+    };
+
+    try {
+      const result = await readAttendance(selectedSchedule, selectedDate, background ? snapshot.current : '', canApply);
+      if (!canApply() || result === undefined) return;
+      if (result === null) {
+        checked();
         return;
       }
-      records.push(...data);
-      if (data.length < 500) break;
+      const { records, version } = result;
+      const counts = new Map<string, number>();
+      const daily = new Map<string, AttendanceRecord>();
+      for (const row of records) {
+        if (row.status === 'absent') counts.set(row.student_id, (counts.get(row.student_id) ?? 0) + 1);
+        if (bangkokDate.format(new Date(row.check_in_time)) === selectedDate) daily.set(row.student_id, row);
+      }
+      snapshot.current = version;
+      setSheetAttendance(records);
+      setAbsenceCount(counts);
+      setAttendance(daily);
+      setLoaded(requestKey);
+      checked();
+    } catch {
+      if (!current()) return;
+      setSyncError(true);
+      if (!background) {
+        snapshot.current = '';
+        setLoaded('');
+        toast({ title: 'โหลดข้อมูลเช็กชื่อไม่ได้ กรุณาโหลดใหม่', variant: 'destructive' });
+      }
+    } finally {
+      if (reading.current === batch) reading.current = 0;
     }
-    for (const row of records) {
-      if (row.status === 'absent') counts.set(row.student_id, (counts.get(row.student_id) ?? 0) + 1);
-      if (bangkokDate.format(new Date(row.check_in_time)) === selectedDate) daily.set(row.student_id, row);
-    }
-    setSheetAttendance(records);
-    setAbsenceCount(counts);
-    setAttendance(daily);
-    setLoaded(requestKey);
   };
 
   const handleMarkAttendance = async (studentId: string, status: 'present' | 'late' | 'absent' | 'excused' | null, targetDate?: string) => {
+    if (writing.current) return;
     if (!ready || !selectedSchedule || !user || !filteredStudents.some(row => row.id === studentId)) {
       toast({
         title: "กรุณาเลือกวิชา",
@@ -185,6 +204,8 @@ const AdminAttendance = () => {
       return;
     }
 
+    writing.current = true;
+    ++sequence.current;
     setSaving(true);
     try {
       // A class day is always interpreted in Bangkok time.
@@ -237,18 +258,21 @@ const AdminAttendance = () => {
         variant: "destructive",
       });
     } finally {
+      writing.current = false;
       setSaving(false);
     }
   };
 
   const handleMarkAllPresent = async () => {
-    if (!ready || !currentClass || !user) return;
+    if (writing.current || !ready || !currentClass || !user) return;
     const pupils = filteredStudents.filter(student => !attendance.has(student.id)).map(student => student.id);
     const dept = departments.find(d => d.id === currentClass.department_id);
     if (!pupils.length || !window.confirm(
       `${dept?.name ?? ''} ปี ${currentClass.year} · ${currentClass.subject_name} คาบ ${currentClass.period_start} วันที่ ${selectedDate}\n` +
       `บันทึกมาเรียนเฉพาะ ${pupils.length} คนที่ยังไม่เช็ก โดยคงสถานะเดิมของคนอื่นไว้หรือไม่?`
     )) return;
+    writing.current = true;
+    ++sequence.current;
     setSaving(true);
     try {
       const { data, error } = await supabase.rpc('mark_unchecked_present', {
@@ -265,6 +289,7 @@ const AdminAttendance = () => {
         variant: "destructive",
       });
     } finally {
+      writing.current = false;
       setSaving(false);
     }
   };
@@ -351,7 +376,14 @@ const AdminAttendance = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
         <div className="flex items-center gap-3">
           <ClipboardCheck className="text-primary" size={28} />
-          <h1 className="text-2xl font-semibold text-foreground">เช็คชื่อนักศึกษา</h1>
+          <div>
+            <h1 className="text-2xl font-semibold text-foreground">เช็คชื่อนักศึกษา</h1>
+            {selectedSchedule && (
+              <p className="text-xs text-muted-foreground">
+                {syncError ? 'ตรวจข้อมูลไม่ได้ จะลองใหม่อัตโนมัติ' : checkedAt && 'ตรวจล่าสุด ' + checkedAt + ' · อัปเดตอัตโนมัติ'}
+              </p>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {viewMode === 'daily' && (
@@ -724,7 +756,7 @@ const AdminAttendance = () => {
                             <DropdownMenu>
                               <TooltipProvider>
                                 <Tooltip>
-                                  <DropdownMenuTrigger asChild>
+                                  <DropdownMenuTrigger asChild disabled={saving || !ready}>
                                     <TooltipTrigger asChild>
                                       <div className={`flex items-center justify-center h-10 w-full hover:bg-muted/50 transition-colors cursor-pointer ${isSelectedDate ? 'bg-primary/5' : ''}`}>
                                         {status === 'present' && <Check size={14} className="text-green-600" />}
